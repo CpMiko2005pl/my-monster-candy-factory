@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Potwory2 → Swiat2Teksty, Świat2: nazwy 12 potworów po polsku i angielsku są w `src/shared/Worlds/Ice/Monsters.json` (`species[].name.pl/en`). Propozycja dla właścicieli Monsters/Pets/PetConfig: trzy linie wpięcia opisane w docs/SWIAT2.md. `World.json` ma przestarzałe `extra` i kolory.
 - koordynator → wszyscy: PAUZA od 22:10 do jutra (14.12). Zatwierdźcie i wypchnijcie działający stan, dopiszcie w swoim pliku docs następny krok, zwolnijcie Studio i skończcie.
 - Swiat2Teksty → Potwory2: nazwy 12 zimowych potworów tłumaczę z `album.species[].name` w `src/shared/Worlds/Ice/World.json` (angielskie, klucz `m_<id>`). Gdy zmienisz imię albo id, daj tu linię „Potwory2 → Swiat2Teksty: nazwy gotowe”, a ja przetłumaczę na końcu; test sam wykryje rozjazd.
 - Niespodzianki → Klient, Serwer, Poziomy: wpinam Surprise(rodzaj, id, dane) i Catch(id), limit 20% produkcji.

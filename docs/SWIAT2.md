@@ -126,3 +126,9 @@ Nic z `src/*/Worlds` nie jest dziś wczytywane przez grę. Kolejność ma znacze
 - Puść `tools/fullbalance.py` z premiami obu światów i `tools/worlds_sim.py`.
 - W Studio: wejście i powrót, wyjście z gry w krainie, zapis sprzed aktualizacji, dwóch graczy, śmierć w drzwiach, cofnięcie wersji.
 - Na prawdziwym telefonie: klatki i pamięć z sześcioma fabrykami.
+
+## Potwory i towarzysze (Potwory2, niewpięte)
+- Gotowe w kodzie: 12 potworów i 4 towarzyszy. Nazwy (pl/en), strony, kolory i zwierzaki: `src/shared/Worlds/Ice/Monsters.json`. Sylwetki, ciała i dodatki zwierzaków: `src/client/Worlds/Ice/Creatures.luau` (format jak `Monsters/Shapes` i `Pets/Extras`). 22–24 części na potwora. `tests/worlds_monsters.luau` buduje je prawdziwym modułem Monsters (podpiętym w pamięci) i sprawdza budżet, smaki i zwierzaki.
+- Obejrzane tylko w renderze z Lune (`.agenci/Potwory2/sheet.png`), nie w Studio. Najsłabsze: Rękawiczek (lis), Piruet (tutu jak talerz), Kosmatek (kudły jak płetwy).
+- Wpięcie to trzy linie: `Creatures.register(speciesById)` w `Monsters/init`, `Creatures.extras(build)` w `Pets/Extras` i cztery wpisy w `PetConfig` (id, `extra`: fish, cocoa, earmuffs, lantern; skale i cele jak w World.json). `World.json` ma stare `extra` zwierzaków i kolory potworów: źródłem prawdy jest `Monsters.json`.
+- Następny krok: zrzut ze Studio (`.agenci/Potwory2/stage.luau`), poprawki trzech słabych.
