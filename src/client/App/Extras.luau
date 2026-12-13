@@ -12,6 +12,9 @@ return function(net: typeof(Network()), hud: any)
 		return if hud.language() == "pl" then "pl" else "en"
 	end
 	local function translate(panel: any)
+		if not panel.setLanguage then
+			return -- the panel follows Language itself
+		end
 		local function update()
 			panel.setLanguage(language())
 		end
