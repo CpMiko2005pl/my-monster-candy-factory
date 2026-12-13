@@ -43,7 +43,7 @@
 - Towarzysze (Claude Opus): mały potwór chodzący za graczem
 - Zadania (Claude Sonnet): zadania dzienne i kody
 - Przepisy (Claude Sonnet): stałe ulepszenia po rebirth
-- Przegląd (Claude Sonnet): przegląd serwera zrobiony (docs/PRZEGLAD.md), czeka na wpięcie Kodów, Zadań, Placu, Towarzyszy i Przepisów
+- Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
 - Przewodnik (Muse), druga tura: kolory i strzałka, ekran wczytywania `src/client/Start`
 - Serwer (gpt3): składanie strony serwera
