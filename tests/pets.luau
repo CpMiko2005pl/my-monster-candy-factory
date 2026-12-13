@@ -8,7 +8,7 @@ local Album = require("../src/shared/Features/Album")
 local Economy = require("../src/shared/Economy")
 local L = require("../src/server/Pets/Logic")
 local M = require("../src/client/Pets/Motion")
-local text = require("../src/client/Pets/Text")
+local Locales = require("../src/shared/Locales")
 
 -- Config: eight pets, each with a reachable goal and a monster to be modelled on.
 assert(table.isfrozen(C) and table.isfrozen(C.list) and #C.list == 8)
@@ -27,23 +27,18 @@ assert(table.concat(goals.purchases, " ") == "5" and #purchases >= 5)
 assert(table.concat(goals.pages, " ") == "1 2 3 4" and F.speciesCount / F.pageSize == 4)
 assert(table.concat(goals.rebirths, " ") == "1 3 5")
 
--- Every text exists in both languages and names the number from the config.
-for key in text.en do
-	assert(text.pl[key], "Polish " .. key)
-end
-for key in text.pl do
-	assert(text.en[key], "English " .. key)
-end
-for _, lang in { "en", "pl" } do
-	local bonus = string.format(text[lang].bonus, 16)
+-- Texts: all nine languages, the goal and the tag name the number from the config.
+for _, lang in Locales.languages do
+	local text = Locales.texts(lang)
+	local bonus = string.format(text.petBonus, 16)
 	assert(bonus:find("+2%", 1, true) and bonus:find("+16%", 1, true), "bonus " .. lang)
-	assert(string.format(text[lang].unlocked, "Nibbles"):find("Nibbles"), "unlocked " .. lang)
-end
-for _, p in C.list do
-	for _, lang in { "en", "pl" } do
-		local goal = text[lang][p.id .. "Goal"]
-		assert(goal and text[lang][p.id .. "Tag"], lang .. " " .. p.id)
-		assert(goal:find(tostring(p.need)) or p.need == 4, lang .. " goal number " .. p.id)
+	assert(string.format(text.petUnlocked, text.m_nibbles):find(text.m_nibbles, 1, true), "unlocked " .. lang)
+	assert(text.petTab and text.petTitle and text.petChoose and text.petWith, "panel " .. lang)
+	for _, p in C.list do
+		for _, key in { "petGoal_", "petTag_" } do
+			local line = text[key .. p.id]
+			assert(line and (line:find(tostring(p.need)) or p.need == 4), lang .. " " .. key .. p.id)
+		end
 	end
 end
 

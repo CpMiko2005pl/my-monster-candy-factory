@@ -8,13 +8,11 @@ local F = require(shared:WaitForChild("FeatureConfig"))
 local Motion = require(script.Motion)
 local Rig = require(script.Rig)
 local Panel = require(script.Panel)
-local text = require(script.Text)
+local Language = require(script.Parent.Language)
 
 export type Options = {
 	monsters: Rig.Provider,
 	choose: (string) -> (), -- sends ChoosePet to the server
-	language: () -> string,
-	languageChanged: RBXScriptSignal,
 	click: (() -> ())?,
 	unlocked: ((string) -> ())?, -- a ready sentence for a toast
 	button: boolean?, -- false when the menu already has a button that calls open()
@@ -68,14 +66,10 @@ function Pets.start(options: Options)
 	ray.FilterType = Enum.RaycastFilterType.Exclude
 	ray.RespectCanCollide = true
 
-	local function t(key: string): string
-		return (text[options.language()] or text.en)[key] or key
-	end
 	local panel = Panel.mount(me:WaitForChild("PlayerGui") :: PlayerGui, {
 		monsters = options.monsters,
 		choose = options.choose,
 		click = options.click or function() end,
-		text = t,
 		button = options.button ~= false,
 	})
 
@@ -90,7 +84,8 @@ function Pets.start(options: Options)
 	local function label(pet: Pet)
 		local tag = pet.tag and pet.tag:FindFirstChildOfClass("TextLabel")
 		if tag then
-			tag.Text = C.byId[pet.id].name .. "\n" .. t(pet.id .. "Tag")
+			tag.Text = Language.t("m_" .. pet.id) .. "\n" .. Language.t("petTag_" .. pet.id)
+			tag.Font = Language.font(tag.Text)
 		end
 	end
 
@@ -194,7 +189,7 @@ function Pets.start(options: Options)
 				if C.has(mask, p.id) and not C.has(before, p.id) then
 					panel.unlocked(p.id)
 					if options.unlocked then
-						options.unlocked(string.format(t("unlocked"), p.name))
+						options.unlocked(string.format(Language.t("petUnlocked"), Language.t("m_" .. p.id)))
 					end
 				end
 			end
@@ -296,7 +291,7 @@ function Pets.start(options: Options)
 		stats.parts = #parts
 		stats.ms += ((os.clock() - started) * 1000 - stats.ms) * 0.05
 	end)
-	local language = options.languageChanged:Connect(function()
+	local language = Language.changed:Connect(function()
 		panel.redraw()
 		for _, pet in pets do
 			label(pet)

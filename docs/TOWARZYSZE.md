@@ -12,8 +12,8 @@ Posiadanie serwer wylicza z postępu, więc nie da się go zgubić ani podrobić
 ## Klient
 ```luau
 local pets = require(client.Pets).start({ monsters = require(client.Monsters), click = Fx.click,
-    choose = function(id) net.send("ChoosePet", id) end, language = hud.language, languageChanged = hud.languageChanged,
+    choose = function(id) net.send("ChoosePet", id) end,
     unlocked = function(sentence) hud.notify(sentence) end })
 ```
 W obsłudze Snapshot wywołaj `pets.setAlbum(data.album)`, na końcu `pets.destroy()`. Zakupy i receptury moduł widzi sam z atrybutów.
-Przycisk „Pupile” jest pod portfelem. Z własnym przyciskiem w menu podaj `button = false` i wołaj `pets.open()`.
+Teksty (`pet...`, 9 języków) są w `Shared/Locales`, a język i jego zmiana w `client/Language`. Przycisk „Pupile” jest pod portfelem. Z własnym przyciskiem w menu podaj `button = false` i wołaj `pets.open()`.

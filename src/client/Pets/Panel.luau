@@ -4,6 +4,7 @@ local Tween = game:GetService("TweenService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local C = require(shared:WaitForChild("PetConfig"))
 local A = require(script.Parent.Parent.Ui.Art)
+local Language = require(script.Parent.Parent.Language)
 local Motion = require(script.Parent.Motion)
 local Rig = require(script.Parent.Rig)
 
@@ -11,7 +12,6 @@ export type Options = {
 	monsters: Rig.Provider,
 	choose: (string) -> (),
 	click: () -> (),
-	text: (string) -> string,
 	button: boolean,
 }
 export type Data = { mask: number, chosen: string, purchases: number, rebirths: number, pages: number }
@@ -96,7 +96,7 @@ local function portrait(view: ViewportFrame, id: string, monsters: Rig.Provider)
 end
 
 function Panel.mount(playerGui: PlayerGui, options: Options)
-	local t = options.text
+	local t = Language.t
 	local data: Data = { mask = 0, chosen = C.none, purchases = 0, rebirths = 0, pages = 0 }
 	local tiles: { [string]: Tile } = {}
 	local bonus: TextLabel? = nil
@@ -132,14 +132,14 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 
 	local open = pressable(entry, "Pets", 10, 116, 56, 56, A.mint)
 	A.icon(open, "monster", 9, 1, 38, 2)
-	local openLabel = label(open, t("tab"), 2, 37, 52, 17, 14, A.ink)
+	local openLabel = label(open, t("petTab"), 2, 37, 52, 17, 14, A.ink)
 	local dot = A.box(open, "New", 43, -6, 19, 19, A.pink, 10)
 	A.stroke(dot, A.ink, 2)
 	dot.Visible = false
 
 	local function refresh()
 		if bonus then
-			bonus.Text = string.format(t("bonus"), math.floor(C.count(data.mask) * C.bonus * 100 + 0.5))
+			bonus.Text = string.format(t("petBonus"), math.floor(C.count(data.mask) * C.bonus * 100 + 0.5))
 		end
 		for _, p in C.list do
 			local tile = tiles[p.id]
@@ -149,14 +149,14 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 			local owned, active = C.has(data.mask, p.id), data.chosen == p.id
 			tile.frame.BackgroundColor3 = if active then A.gold elseif owned then A.white else A.pastel
 			tile.view.ImageColor3 = if owned then A.white else Color3.fromRGB(64, 52, 104)
-			tile.goal.Text = t(p.id .. (if owned then "Tag" else "Goal"))
+			tile.goal.Text = t((if owned then "petTag_" else "petGoal_") .. p.id)
 			local have = C.progress(p, data.purchases, data.rebirths, data.pages)
 			tile.fill.Size = UDim2.fromScale(if owned then 1 else have / p.need, 1)
 			tile.fill.BackgroundColor3 = if active then A.purple else A.mint
 			tile.amount.TextColor3 = if active then A.white else A.ink
 			tile.amount.Text = if active
-				then t("with") .. " ×"
-				elseif owned then t("choose")
+				then t("petWith") .. " ×"
+				elseif owned then t("petChoose")
 				else string.format("%d / %d", have, p.need)
 		end
 	end
@@ -186,7 +186,7 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 		local head = A.box(panel, "Header", 0, 0, pw, 58, A.purple, 22)
 		A.paint(head)
 		A.icon(head, "monster", 10, 7, 44, 2)
-		label(head, t("title"), 64, 3, pw - 128, 32, 27, A.white, Enum.TextXAlignment.Left)
+		label(head, t("petTitle"), 64, 3, pw - 128, 32, 27, A.white, Enum.TextXAlignment.Left)
 		bonus = label(head, "", 64, 34, pw - 128, 19, 16, A.cream, Enum.TextXAlignment.Left)
 		local exit = pressable(head, "Close", pw - 52, 7, 44, 44, A.pink)
 		A.icon(exit, "close", 4, 4, 36)
@@ -219,7 +219,7 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 			local tw = cw - tx - 6
 			local ty = if tall then side + 4 else 5
 			local align = if tall then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-			label(frame, p.name, tx, ty, tw, 21, 19, A.ink, align)
+			label(frame, t("m_" .. p.id), tx, ty, tw, 21, 19, A.ink, align)
 			local goal = label(frame, "", tx, ty + 21, tw, ch - 29 - ty - 21, 15, A.dark, align)
 			goal.TextYAlignment = if tall then Enum.TextYAlignment.Center else Enum.TextYAlignment.Top
 			local bar = A.box(frame, "Progress", 7, ch - 28, cw - 14, 21, A.cream, 10)
@@ -284,7 +284,7 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 			dot.Visible = not opened
 		end,
 		redraw = function()
-			openLabel.Text = t("tab")
+			openLabel.Text = t("petTab")
 			layout()
 		end,
 		destroy = function()
