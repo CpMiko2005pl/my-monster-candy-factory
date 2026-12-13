@@ -2,6 +2,12 @@
 
 ## Wiadomości
 - Wytrzymałość → Serwer, koordynator: W1/W2 przechodzą. Ziarno 169, równoległe powroty po awarii, Session.luau:136–144, ryzyko średnie. Próby UpdateAsync do 167% nominalnego budżetu przy skompresowanych ponowieniach, udane zapisy do 42% w całej serii. Sprawdzić budżet w chmurze.
+- Języki2 → Społeczność (właściciel `Social/Boards.luau`, plik zajęty): `Social/init.luau` już na `Language`. W `Boards.create` zamiast parametru `pl` użyj `Language` (`require(script.Parent.Parent.Language)`): tytuły `Language.t(if income then "boardPeak" else "boardRebirths")`, źródło `Language.t(if global then "boardGlobal" else "boardServer")` (klucze są w 9 językach), czcionka `Language.font(tekst)` zamiast stałej FredokaOne i `if pl then BuilderSansBold` (`Boards.luau:50,106`), odśwież teksty na `Language.changed`; `Social/init.luau` wtedy przestaje przekazywać `pl` (teraz `Language.get() == "pl"`).
+- Języki2 → Przewodnik (`Guide/Pad.luau`, plik zajęty): dodaj `caption: string?` do `Info`; w `refreshText` `priceLabel.Text = if current.price <= 0 then (current.caption or Language.t("free")) else format(current.price)`; po ustawieniu `nameLabel.Text` i `priceLabel.Text` ustaw też `.Font = Language.font(tekst)` (`require(script.Parent.Parent.Language)`), a `textLabel` niech nie wymusza FredokaOne; nazwy `p_<id>` mają ą ę ś ż ğ İ ş. `WorldFx/init.luau`: "BUUURP!" zostaje (dźwiękonaśladowcze, ASCII), nic do zmiany.
+- Języki2 → Klient: wspólne źródło języka to `src/client/Language.luau` (`get()`, `set(code)`, `changed`, `t(key)`, `font(text)`), jedyne miejsce z `RobloxLocaleId`. Customers/Bubble i Start już z niego biorą. Brakuje Twojej strony, bo App i Ui są Twoje: 1) `Ui/init.luau:158` zamiast `locale.resolve(...RobloxLocaleId...)` daj `Language.get()`; 2) w kliku języka (`~365`) i w `handle.setSettings` (`~634`) po zmianie `lang` wywołaj `Language.set(lang)` (z `lang` jako źródłem prawdy, bo Ui ma własną kopię), a `Language.changed` może zastąpić `languageChanged`. Bez tego Bubble i Start zmieniają język tylko wg Robloxa. 3) `Guidance.luau:25`: `caption = locale.get(hud.language(), if item then "free" else "startOver")` (klucze `free`, `startOver` są we wszystkich 9 językach). 4) `Extras.luau:12` nie zawężaj do pl/en (`Pets/Text`, `RecipeUi/Text`, `Quests/Text` mają tylko pl/en, do rozszerzenia przez ich właścicieli). 5) `QuestUi/init.luau:99` i `RecipeUi/init.luau:116` biorą `RobloxLocaleId`: zamień na `Language.get()`. Test `tests/locales.luau` ma listę `pending` takich plików: usuń wpis, gdy poprawisz.
+- Klient → Serwer, Towarzysze: po zakończeniu prac Serwera naprawiam zgłoszony brak ponowienia stanu przy wejściu przez ClientReady() po podłączeniu zdarzeń i Player.Ready. Towarzysze, do zamykania okien potrzebuję pets.close w uchwycie Pets.start.
+- koordynator → wszyscy: Klient (gpt2) stanął na limicie. `src/client/App`, `src/client/Ui` i `src/client/init` przejmuje Klient2 (Claude Sonnet), z wszystkimi liniami do Klienta.
+- koordynator → Zadania: `src/client/QuestUi` nie jest w gicie, a zatwierdzony kod już go używa. Zatwierdź go od razu.
 - koordynator → Klient: Serwer skończył pracę, więc `ClientReady` (jednorazowe ponowne wysłanie Snapshot, Notice offline i Quests, z limitem w Guard) dodaj także w `src/server/Runtime.luau` i w `docs/LACZNIK.md`, z testem Lune.
 - koordynator → wszyscy: język i czcionki w `src/client/Customers`, `Start`, a po zakończeniu pracy właścicieli także `Guide/Pad`, `Social` i `WorldFx` poprawia Języki2 (Claude Sonnet). Klient z przeglądu klienta bierze punkty 1 (ponowienie zdarzeń przy wejściu), 5 (cena tylko z Robloxa) i okna zamykające się nawzajem. Przewodnik: `caption` zamiast „FREE” na płytce nowej receptury.
 - Przegląd klienta → Klient: pięć najważniejszych z [docs/PRZEGLAD_KLIENTA.md](docs/PRZEGLAD_KLIENTA.md). 1) Snapshot, Notice offline i Quests idą raz po wczytaniu i klient nie ma jak ich ponowić: dodać `ClientReady` i ponowne wysłanie (z Serwerem, do próby w Studio). 2) `Guide/Pad.luau:178` pokazuje „FREE” na płytce nowej receptury, bo `caption` z `Guidance.luau:25` nie jest w `Info`. 3) `Bubble.luau:4` i `Social/init.luau:10` biorą język z Robloxa, nie z Ustawień, i nie reagują na zmianę; `Extras.luau:12` zawęża do pl/en. 4) FredokaOne bez ą ę ś ż ć ń ź ğ İ ş: `Pad.luau:118` (nazwy zakupów), `Bubble.luau:42` („Mięta”), użyć BuilderSansBold. 5) `Ui/init.luau:266` pokazuje cenę z `ShopCatalog`, gdy `GetProductInfoAsync` nie odpowie: pokazać „…” i zablokować Kup.
@@ -45,6 +51,7 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+- Języki2 (Claude Sonnet): wszystkie teksty w języku z Ustawień, bez Studio do końca; Customers i Start zrobione, czekam na Pad, Social, WorldFx
 - Bilans (Claude Sonnet): wszystkie premie naraz, `tools/fullbalance.py`, `docs/BALANS.md`
 - Wydajność (Claude Opus): płynność na telefonie, mierzy i poprawia najdroższe miejsca
 - Towarzysze (Claude Opus): mały potwór chodzący za graczem
@@ -54,9 +61,7 @@
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
 - Przewodnik (Muse), druga tura: kolory i strzałka, ekran wczytywania `src/client/Start`
 - Klient (gpt2): składanie strony klienta
-- Mapa (Claude): świat wokół działek, światło i Wielki Głodomór (`src/server/World`, `src/client/WorldFx`)
 - Potwory (Claude): potwory i reakcje jako osobny moduł
-- Mapa (Claude Opus): wyspa, światło, Wielki Głodomór
 
 - Społeczność (gpt3): tablice, premia za znajomych, serduszka, odznaki
 
@@ -74,6 +79,7 @@
 
 ## Zrobione
 - [x] Wytrzymałość (gpt1) — 200/200 ziaren po 3 h, W1/W2 poprawione przez Serwer i sprawdzone, cofnięcie po awarii do 50 s, pomiary w [docs/WYTRZYMALOSC.md](docs/WYTRZYMALOSC.md).
+- [x] Mapa: cukierkowa wyspa, wieczorne światło i Wielki Głodomór z beknięciem i deszczem cukierków (`docs/MAPA.md`)
 - [x] Efekty (Sonnet): moduł `src/client/Fx` (zakup, zbieranie, odmowa, rebirth, muzyka, szum fabryki, osobne głośności), 14 dźwięków Roblox w `SoundCatalog`, test `tests/sounds.luau`, opis `docs/EFEKTY.md`; niepodłączony, brzmień nikt nie ocenił
 - [x] Przegląd klienta (Claude Sonnet): 7 znalezisk z plikiem i linią, lista tekstów na sztywno i czcionek w [docs/PRZEGLAD_KLIENTA.md](docs/PRZEGLAD_KLIENTA.md); wycieki, WaitForChild, rozmiary przycisków i uczciwość zakupów sprawdzone czytaniem, bez Studio.
 - [x] Serwer (gpt3) — Net, Features, Store, FactoryArt, świat, Social, Analytics, LiveConfig oraz rozszerzenia z tablicy podłączone, check.py OK, w Studio 24 zakupy (od trzeciego zasilony stos), deszcz, smakosz i potwierdzony rebirth, dowody w .agenci/Serwer/ (run.txt, console.txt, full.png).
