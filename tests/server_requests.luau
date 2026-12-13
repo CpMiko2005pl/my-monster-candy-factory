@@ -17,3 +17,6 @@ assert(
 assert(valid("ChoosePet", "none") and not valid("ChoosePet", "fake"))
 assert(valid("ClaimHoliday") and not valid("ClaimHoliday", 1))
 assert(valid("SetSetting", "language", "de") and not valid("SetSetting", "language", "xyz"))
+assert(valid("ClaimQuest", 1) and not valid("ClaimQuest", 4) and not valid("ClaimQuest", 1, 100))
+assert(valid("RedeemCode", "ABC") and not valid("RedeemCode", string.rep("x", 100)))
+assert(valid("RefundRecipes") and not valid("RefundRecipes", true) and not valid("BuyRecipe", {}))

@@ -16,7 +16,7 @@ function Net.start(dispatch: (Player, string, ...any) -> ())
 		events[name] = remote
 		return remote
 	end
-	for _, name in { "Snapshot", "Notice", "GourmetOrder", "GourmetResult" } do
+	for _, name in { "Snapshot", "Notice", "GourmetOrder", "GourmetResult", "Quests", "CodeResult" } do
 		create(name)
 	end
 	for name in S.cooldowns do

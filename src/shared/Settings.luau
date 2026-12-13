@@ -3,6 +3,8 @@ return table.freeze({
 	serveRadius = 48,
 	requestRadius = 240,
 	cooldowns = {
+		ClaimQuest = 0.5,
+		RedeemCode = 1,
 		BuyRecipe = 0.3,
 		RefundRecipes = 1,
 		ChoosePet = 0.3,
@@ -22,6 +24,7 @@ return table.freeze({
 	storeName = "CandyFactory_v1",
 	rejoinAttempts = 10,
 	rejoinDelay = 2,
+	questInterval = 10,
 	baseSpeed = 16,
 	autoInterval = 1,
 	lease = 180,

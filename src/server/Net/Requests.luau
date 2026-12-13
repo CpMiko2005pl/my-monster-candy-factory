@@ -7,11 +7,19 @@ local Pets = if script then require(script.Parent.Parent.Pets) else require("../
 local Locales = if script
 	then require(game:GetService("ReplicatedStorage").Shared.Locales)
 	else require("../../shared/Locales")
+local QuestConfig = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Quests.Config)
+	else require("../../shared/Quests/Config")
+local CodeConfig = if script then require(script.Parent.Parent.Codes.Config) else require("../Codes/Config")
 local Requests = {}
 function Requests.valid(name: string, ...: any): boolean
 	local a, b = ...
 	local count = select("#", ...)
-	if name == "BuyRecipe" then
+	if name == "ClaimQuest" then
+		return count == 1 and Guard.id(a) and a <= QuestConfig.perDay
+	elseif name == "RedeemCode" then
+		return count == 1 and Guard.text(a, CodeConfig.maxLength)
+	elseif name == "BuyRecipe" then
 		return count == 1 and Guard.text(a, 24)
 	elseif name == "ChoosePet" then
 		return count == 1 and Pets.request(a)
