@@ -16,7 +16,7 @@ Wchodzisz do wielkiej zamrażarki na placu i po drugiej stronie prowadzisz nową
 4. Każda oddana kula dokłada się też do **bałwana** obok. Gdy jest gotowy, ożywa, kłania się i zostaje przy fabryce.
 Śnieg odrasta w ok. 25 s. Kto nie chce toczyć, i tak przejdzie świat, tylko wolniej.
 
-Bałwanów jest 12, zawsze w tej samej, jawnej kolejności: Marchewa, Do Góry Nogami, Kucharz, Pirat, Dwugłowy, Roztapialski, Nurek, Dyskotekowy, Ninja, Król, Yeti w Przebraniu, Złoty. Każdy daje +1% dochodu w Lodowej Krainie.
+Bałwanów jest 20, każdy inny i zawsze w tej samej, jawnej kolejności: od Marchewy, przez Do Góry Nogami, Roztapialskiego, Zimnego Kaktusa i Hrabiego Zimnulę, po „Wcale Nie Yeti” i Złotego. Każdy daje +1% dochodu w Lodowej Krainie.
 
 ## Smaki i reakcje
 | Maszyna | Reakcja potwora |
@@ -34,11 +34,30 @@ Bałwanów jest 12, zawsze w tej samej, jawnej kolejności: Marchewa, Do Góry N
 Śnieżny Rożek, Okienko Igloo, Puszek Śniegowy, Gorące Kakao, Lodowe Ściany, Pieprzna Śnieżynka, Gwiazdkowa Sypaczka, Okienko Sanki, Śliski Sopel, Dach z Czapą Śniegu, Kakaowa Kąpiel, Pingwinia Guma, Ciepła Chatka, Pakowarka w Czapki, Karmelowa Kula, Oszronione Sosny, Pomocnicy Yeti, Lizak Zorza, Taśma na Łyżwach, Wieża Śnieżnej Kuli, Trufla Yeti, Pałacowe Okienko, Łuk Zorzy, Parowy Gejzer.
 
 ## Powiązania
-- **Rebirth**: osobny licznik „zimowych receptur”, te same zasady co w pierwszym świecie (+50% dochodu, ceny ×1,2). Nie rusza fabryki ani receptur z pierwszego świata.
-- **Złote Przepisy**: wspólna pula, liczy się suma receptur z obu światów. Dochodzą 3 ulepszenia kuli. „Szybki start” działa tu dopiero od drugiego przejścia, żeby nikt nie przeskoczył nowości.
+- **Rebirth**: osobny licznik „zimowych receptur”: +50% dochodu, ceny ×1,25 (w pierwszym świecie ×1,2, tu pomaga więcej premii). Nie rusza fabryki ani receptur z pierwszego świata.
+- **Złote Przepisy**: wspólna pula, liczy się suma receptur z obu światów. Dochodzą 3 ulepszenia kuli. W pierwszym przejściu premie ze świata 1 (przepisy, album, towarzysze) są **zamarznięte** i odmarzają po pierwszej zimowej recepturze, żeby nikt nie przeskoczył nowości.
 - **Album**: 2 nowe strony, 12 zimowych potworów, każda pełna strona +5% w obu światach.
 - **Towarzysze**: 4 nowi (5 zakupów tutaj, 1. i 3. zimowa receptura, 6 bałwanów), po +2%.
 - **Głodomór**: oba światy karmią ten sam brzuch. Na środku krainy stoi Wielki Bałwan, który rośnie razem z nim, a deszcz cukierków pada wszędzie.
 
 ## Uczciwość
 Całość za darmo, zero losowań za pieniądze, nowych przepustek ani odliczań. Bez nowych płatnych rzeczy w tym projekcie.
+
+## Liczby (`python tools/worlds_sim.py`, model, nie prawdziwa gra)
+Ceny: `src/shared/Worlds/Ice/Purchases.json` (układ jak w świecie 1), reszta: `World.json` obok.
+„Nowość” to coś zdobytego pierwszy raz: zakup, potwór, bałwan, zwierzak, wygląd albo przepis. Po każdej liczymy najwyżej 15 minut, więc samo czekanie nie podbija wyniku. Powtórki fabryki się nie liczą.
+
+| | aktywny | zwykły |
+| --- | --- | --- |
+| Zamrażarka otwiera się po | 1,7 h | 2,3 h |
+| Nowości w Lodowej Krainie | **3,7 h** (72 rzeczy) | **5,7 h** |
+| Najdłużej bez żadnej nowości | 15 min | 43 min |
+| Pierwsze przejście | 27 min | 35 min |
+| Najdłużej bez zakupu w pierwszym przejściu | 2:26 | 3:16 |
+| Świat 1 tą samą miarą | 7,6 h | 7,9 h |
+
+- Bez żadnych premii (bez kul, napiwków i deszczu) pierwsze przejście trwa 48 min, a najdłuższe czekanie 3:50.
+- Razem z pierwszym światem wychodzi więc ok. **11 h** nowości u aktywnego i **14 h** u zwykłego gracza. To nie jest jeszcze 30 h.
+- Do 30 h trzeba świata 1 i **7 takich światów** (aktywny) albo **4** (zwykły). Samymi światami to drogo: jeden to ok. 60 nowych modeli.
+- Najtańsze godziny dają kolekcje z własną czynnością: 20 bałwanów to ok. 3 z tych 3,7 h, a 24 zakupy tylko pół godziny. W świecie 3 warto zacząć od takiej kolekcji.
+- Miara dla świata 1 jest łagodniejsza niż wcześniejsze „ok. 5 h”, bo liczy też rzadkie ostatnie poziomy przepisów.
