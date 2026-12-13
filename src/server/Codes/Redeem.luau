@@ -32,10 +32,9 @@ function Redeem.valid(s: any): boolean
 	then
 		return false
 	end
-	local n = 0
+	-- no size limit: keys only come from List, and a long history must never make a save unreadable
 	for key, value in s.used do
-		n += 1
-		if type(key) ~= "string" or #key > Config.maxLength or value ~= true or n > Config.maxUsed then
+		if type(key) ~= "string" or #key > Config.maxLength or value ~= true then
 			return false
 		end
 	end

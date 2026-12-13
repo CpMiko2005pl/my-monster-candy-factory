@@ -118,8 +118,8 @@ do
 end
 assert(R.valid(R.load(nil)) and R.load(after) == after)
 local many = {}
-for i = 1, Config.maxUsed + 1 do
+for i = 1, 5000 do
 	many["C" .. i] = true
 end
-assert(not R.valid({ used = many, fails = 0, since = -1, lockedUntil = -1 }))
+assert(R.valid({ used = many, fails = 0, since = -1, lockedUntil = -1 }), "a long history still loads")
 print("codes ok")

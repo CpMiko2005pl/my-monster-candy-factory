@@ -1,7 +1,6 @@
 --!strict
 return table.freeze({
 	maxLength = 24,
-	maxUsed = 200,
 	-- failed tries allowed inside `window` seconds, then `lock` seconds of silence
 	maxFails = 5,
 	window = 600,
