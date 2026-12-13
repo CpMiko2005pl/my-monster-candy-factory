@@ -471,6 +471,10 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			end
 		end
 	end
+	local rain = box(hud, "Rain", 10, 72, 174, 36, ink, 14)
+	A.stroke(rain, mint, 2)
+	local rainText = label(rain, "", 5, 1, 164, 34, 16, white)
+	rain.Visible = false
 	local function layout()
 		width, height = root.AbsoluteSize.X, root.AbsoluteSize.Y
 		if width < 240 or height < 220 then
@@ -478,6 +482,10 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		end
 		menu:ClearAllChildren()
 		local wrap = width < 530
+		rain.Position = if wrap then offset(194, 8) else offset(10, 72)
+		local rw = if wrap then math.max(60, math.min(180, width - 204)) else 174
+		rain.Size = offset(rw, if wrap then 56 else 36)
+		rainText.Size = UDim2.new(1, -10, 1, -2)
 		local step = math.max(52, math.min(if width > 800 then 80 else 66, math.floor((width - 12) / 5)))
 		menu.Position = offset(if wrap then (width - step * 5) / 2 else width - step * 5 - 6, if wrap then 74 else 8)
 		for i, key in { "shop", "album", "gift", "rebirth", "settings" } do
@@ -514,6 +522,13 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		end,
 		languageChanged = languageChanged.Event,
 	}
+	function handle.setRain(seconds: number, by: string)
+		rain.Visible = seconds > 0
+		if rain.Visible then
+			rainText.Text = string.format("%s  %d:%02d", t("rain"), math.floor(seconds / 60), seconds % 60)
+				.. (if by == "" then "" else "\n" .. by)
+		end
+	end
 	function handle.setCoins(n: number)
 		if animation then
 			animation:Cancel()
