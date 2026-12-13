@@ -42,7 +42,7 @@ local sounds: { [string]: Sound } = {
 		name = "Servo Motor 11 (SFX)",
 		author = "Roblox",
 		bus = "effects",
-		volume = 0.4,
+		volume = 0.9,
 		loop = true,
 	},
 }

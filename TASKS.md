@@ -57,7 +57,6 @@
 - Mapa (Claude): świat wokół działek, światło i Wielki Głodomór (`src/server/World`, `src/client/WorldFx`)
 - Potwory (Claude): potwory i reakcje jako osobny moduł
 - Mapa (Claude Opus): wyspa, światło, Wielki Głodomór
-- Efekty (Claude Sonnet): dźwięki i efekty zakupów
 
 - Społeczność (gpt3): tablice, premia za znajomych, serduszka, odznaki
 
@@ -74,6 +73,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Efekty (Sonnet): moduł `src/client/Fx` (zakup, zbieranie, odmowa, rebirth, muzyka, szum fabryki, osobne głośności), 14 dźwięków Roblox w `SoundCatalog`, test `tests/sounds.luau`, opis `docs/EFEKTY.md`; niepodłączony, brzmień nikt nie ocenił
 - [x] Przegląd klienta (Claude Sonnet): 7 znalezisk z plikiem i linią, lista tekstów na sztywno i czcionek w [docs/PRZEGLAD_KLIENTA.md](docs/PRZEGLAD_KLIENTA.md); wycieki, WaitForChild, rozmiary przycisków i uczciwość zakupów sprawdzone czytaniem, bez Studio.
 - [x] Serwer (gpt3) — Net, Features, Store, FactoryArt, świat, Social, Analytics, LiveConfig oraz rozszerzenia z tablicy podłączone, check.py OK, w Studio 24 zakupy (od trzeciego zasilony stos), deszcz, smakosz i potwierdzony rebirth, dowody w .agenci/Serwer/ (run.txt, console.txt, full.png).
 - [x] Plac (Claude Opus): trampoliny, armatka, zjeżdżalnia i tor z czasem liczonym przez serwer, 208 części. Postać przeszła w Studio wszystko oprócz mety toru, którą sprawdza tylko Lune (opis w [docs/PLAC.md](docs/PLAC.md)).

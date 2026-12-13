@@ -142,7 +142,7 @@ function Effects.puff(center: Vector3, radius0: number, radius1: number, duratio
 			local u = math.min(age / duration, 1)
 			local d = radius0 + (radius1 - radius0) * ease(u)
 			part.Size = Vector3.one * d
-			part.Transparency = 0.5 + 0.5 * u
+			part.Transparency = 0.7 + 0.3 * u
 			if u >= 1 then
 				Parts.release("ball", part)
 				return true
