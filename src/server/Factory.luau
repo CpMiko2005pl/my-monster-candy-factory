@@ -124,7 +124,11 @@ function Factory.pile(m: Model, amount: number)
 	for i = 1, 3 do
 		local coin = m:FindFirstChild("Coin" .. i) :: Part
 		local h = math.clamp(math.log10(1 + amount) * 0.7 - (i - 1) * 0.6, 0.15, 5)
-		coin.Transparency = if amount > 0 then 0 else 1
+		local hidden = if amount > 0 then 0 else 1
+		if coin.Transparency == hidden and math.abs(coin.Size.X - h) < 0.1 then
+			continue -- too small to see, so do not send it to every player
+		end
+		coin.Transparency = hidden
 		coin.Size = V(h, 1.9, 1.9)
 		coin.Position = m:GetPivot() * V(18 + 1.6 * i, 0.72 + h / 2, if i == 2 then 9 else 10.4)
 	end

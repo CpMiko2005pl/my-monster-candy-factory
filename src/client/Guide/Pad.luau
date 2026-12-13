@@ -138,7 +138,17 @@ return function(anchor: BasePart, info: Info): Handle
 	boardAnchor.Transparency = 1
 	local board = Instance.new("BillboardGui")
 	board.Name = "Label"
-	board.Size = UDim2.fromOffset(300, 104)
+	local compact: boolean? = nil
+	local function fit() -- on a phone the full label would cover the factory
+		local view = workspace.CurrentCamera.ViewportSize
+		local small = math.min(view.X, view.Y) < 500
+		if small ~= compact then
+			compact = small
+			board.Size = if small then UDim2.fromOffset(176, 62) else UDim2.fromOffset(300, 104)
+			board.SizeOffset = Vector2.new(0, if small then -0.55 else 0) -- stay below the top menu
+		end
+	end
+	fit()
 	board.MaxDistance = 55 -- with the arrow tip 6 studs above the label, the gap holds out to here
 	board.LightInfluence = 0
 	board.AlwaysOnTop = false -- sits above the icon, so depth testing is fine
@@ -157,10 +167,10 @@ return function(anchor: BasePart, info: Info): Handle
 	stroke.Thickness = 3
 	stroke.Parent = panel
 	local padUi = Instance.new("UIPadding")
-	padUi.PaddingTop = UDim.new(0, 8)
-	padUi.PaddingBottom = UDim.new(0, 8)
-	padUi.PaddingLeft = UDim.new(0, 12)
-	padUi.PaddingRight = UDim.new(0, 12)
+	padUi.PaddingTop = UDim.new(0.08, 0)
+	padUi.PaddingBottom = UDim.new(0.08, 0)
+	padUi.PaddingLeft = UDim.new(0.04, 0)
+	padUi.PaddingRight = UDim.new(0.04, 0)
 	padUi.Parent = panel
 	local nameLabel = textLabel(panel, Kit.cream)
 	nameLabel.Size = UDim2.fromScale(1, 0.52)
@@ -184,6 +194,7 @@ return function(anchor: BasePart, info: Info): Handle
 	refreshText()
 
 	local function step(dt: number, now: number)
+		fit()
 		if not anchor.Parent then
 			model.Parent = nil
 			return
