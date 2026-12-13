@@ -218,14 +218,14 @@ function details.crest(): { Deco }
 end
 
 function details.mushroom(head: Vector3): { Deco }
-	local cap = deco("head", V(0, 1, 0), V(head.X * 2.75, 1.15, head.Z * 2.75), "accent", nil, V(0, 0.45, 0))
+	local cap = deco("head", V(0, 1, 0), V(head.X * 2.6, 1.7, head.Z * 2.6), "accent", nil, V(0, 0.42, 0))
 	cap.follow = true
 	local spot = V(0.62, 0.2, 0.62)
 	return {
 		cap,
-		chain(1, CFrame.new(0.8, 0.4, -1.1) * A(-0.28, 0, -0.2), spot, "#FFFFFF"),
-		chain(1, CFrame.new(-0.95, 0.38, -0.85) * A(-0.22, 0, 0.3), spot * 0.85, "#FFFFFF"),
-		chain(1, CFrame.new(-0.1, 0.55, 0.2), spot * 1.15, "#FFFFFF"),
+		chain(1, CFrame.new(0.8, 0.57, -1.1) * A(-0.36, 0, -0.25), spot, "#FFFFFF"),
+		chain(1, CFrame.new(-0.95, 0.6, -0.85) * A(-0.28, 0, 0.4), spot * 0.85, "#FFFFFF"),
+		chain(1, CFrame.new(-0.1, 0.8, 0.2), spot * 1.15, "#FFFFFF"),
 	}
 end
 
@@ -397,15 +397,15 @@ function details.unihorn(): { Deco }
 end
 
 function details.tail(): { Deco }
-	local root = deco("body", unit(0, -0.4, 1), V(0.6, 0.6, 1.3), "body", A(-0.5, 0, 0), V(0, 0, 0.55))
+	local root = deco("body", unit(0, -0.3, 1), V(0.6, 0.6, 1.4), "body", A(-0.75, 0, 0), V(0, 0, 0.6))
 	root.sway = 1
 	root.flap = 4
 	root.side = 1
-	local tip = chain(2, CFrame.new(0, 0, 0.55), V(0.8, 0.8, 0.8), "accent")
+	local tip = chain(2, CFrame.new(0, 0, 0.6), V(1.0, 1.0, 1.0), "accent")
 	tip.material = "neon"
 	return {
 		root,
-		chain(1, CFrame.new(0, 0, 0.55) * A(-0.7, 0, 0) * CFrame.new(0, 0, 0.45), V(0.45, 0.45, 1.0), "body"),
+		chain(1, CFrame.new(0, 0, 0.6) * A(-0.85, 0, 0) * CFrame.new(0, 0, 0.5), V(0.45, 0.45, 1.1), "body"),
 		tip,
 	}
 end

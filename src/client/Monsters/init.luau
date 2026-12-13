@@ -132,7 +132,7 @@ local BLUSH = Color3.fromHex("FF8FC0")
 local BOLT = Color3.fromHex("FFF3A0")
 local ICE = Color3.fromHex("BFEFFF")
 local WALK_SPEED = 7.5
-local LOD_NEAR, LOD_FAR = 140, 400
+local LOD_MID, LOD_NEAR, LOD_FAR = 60, 140, 400
 local TAU = math.pi * 2
 local V = Vector3.new
 
@@ -814,7 +814,7 @@ local function apply(m: Monster, P: Pose, t: number)
 		if e.mount > 0 then
 			cf = m.decos[e.mount].cf * e.at
 		else
-			local dir = if pk > 0 then e.dir:Lerp(face, math.min(pk, 1.2) * 0.3) else e.dir
+			local dir = if pk > 0 then e.dir:Lerp(face, math.min(pk, 1.2) * 0.1) else e.dir
 			cf = headCF * CFrame.new(surface(dir, headExt) * (1 - 0.1 * pk)) * e.rot * CFrame.new(0, 0, e.d * 0.12)
 		end
 		if closed ~= e.closed then
@@ -828,20 +828,17 @@ local function apply(m: Monster, P: Pose, t: number)
 		if squeeze and e.side ~= 0 then
 			-- Squeezed shut: the white and the pupil become the two strokes of ">" or "<".
 			local a, sd = math.min(P.eyeTilt, 0.8), e.side
-			local h = e.d * 0.375 * math.sin(a)
-			scaleTo(e.white, V(0.75, 0.13, 0.6))
+			local h = e.d * 0.3 * math.sin(a)
+			scaleTo(e.white, V(0.6, 0.15, 0.6))
 			push(e.white.part, cf * CFrame.new(0, h, 0) * CFrame.Angles(0, 0, sd * a))
-			scaleTo(e.pupil, V(1.5, 0.24, 1.4))
+			scaleTo(e.pupil, V(1.2, 0.29, 1.4))
 			push(e.pupil.part, cf * CFrame.new(0, -h, -e.d * 0.2) * CFrame.Angles(0, 0, -sd * a))
 			scaleTo(e.glint, Vector3.zero)
-			push(e.glint.part, cf)
 		elseif closed then
 			scaleTo(e.white, eyeScale)
 			push(e.white.part, cf)
 			scaleTo(e.pupil, Vector3.zero)
 			scaleTo(e.glint, Vector3.zero)
-			push(e.pupil.part, cf)
-			push(e.glint.part, cf)
 		else
 			scaleTo(e.white, eyeScale)
 			push(e.white.part, cf)
@@ -877,18 +874,22 @@ local function apply(m: Monster, P: Pose, t: number)
 		push(m.tongue.part, mouthCF * CFrame.new(0, ty, inset - M.Z * 0.3 - P.tongue * 0.12))
 	else
 		scaleTo(m.tongue, Vector3.zero)
-		push(m.tongue.part, mouthCF)
 	end
 	local fangOn = mys > 0.28
 	for i, f in m.fangs do
 		local side = if i == 1 then -1 else 1
 		local fy = M.Y * mys * 0.5 - M.Y * 0.12
 		scaleTo(f, if fangOn then V(1, math.min(1, mys * 1.4), 1) else Vector3.zero)
-		push(f.part, mouthCF * CFrame.new(side * M.X * 0.22 * mxs, fy, -inset * 0.2))
+		if fangOn then
+			push(f.part, mouthCF * CFrame.new(side * M.X * 0.22 * mxs, fy, -inset * 0.2))
+		end
 	end
 	for i, c in m.cheeks do
 		local b = math.clamp(P.blush, 0, 1.4)
 		scaleTo(c, V(b, b, b))
+		if b <= 0.01 then
+			continue
+		end
 		push(c.part, headCF * CFrame.new(surface(m.cheekDirs[i], headExt)) * m.cheekRot[i] * CFrame.new(0, 0, 0.02))
 	end
 
@@ -1086,7 +1087,12 @@ local function advance(d: number)
 		local rel = m.pos - camPos
 		local far = rel.Magnitude
 		local behind = far > 30 and rel:Dot(camLook) < -0.3 * far
-		local every = if far > LOD_FAR then 6 elseif far > LOD_NEAR or behind then 3 else 1
+		local calm = not m.action and not m.walk and m.fidget == ""
+		local every = if far > LOD_FAR
+			then 6
+			elseif far > LOD_NEAR or behind then 3
+			elseif far > LOD_MID or (calm and far > 25) then 2
+			else 1
 		m.wait += d
 		m.tick += 1
 		if m.tick >= every then
@@ -1203,6 +1209,7 @@ function Monsters.create(speciesId: string, parent: Instance?, cframe: CFrame?):
 		m.model:Destroy()
 	end
 	m.handle = handle
+	m.tick = #monsters % 2
 	table.insert(monsters, m)
 	ensureLoop()
 	return handle :: Handle

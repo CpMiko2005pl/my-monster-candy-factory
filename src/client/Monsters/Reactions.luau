@@ -94,7 +94,7 @@ Reactions.lights = {
 } :: { [string]: Color3 }
 
 local WHITE = Color3.new(1, 1, 1)
-local LIME = Color3.fromHex("A6E83A")
+local LIME = Color3.fromHex("C8F03C")
 local RED = Color3.fromHex("FF2A1F")
 local ICE = Color3.fromHex("A8E6FF")
 local ZAP = Color3.fromHex("FFF6A8")
@@ -253,7 +253,7 @@ end
 
 local function hearts(c: Ctx, n: number)
 	for _ = 1, n do
-		local pos = c.top + c.right * spread(1.4) + up(0.2)
+		local pos = c.top + c.front * 1.2 + c.right * spread(1.5) - up(0.3)
 		Fx.heart(
 			pos,
 			c.right * spread(3.5) + c.front * 1.5 + up(3 + rng:NextNumber() * 2),
@@ -316,13 +316,13 @@ function reactions.lime(c, r, P)
 	local s1 = math.min(snap, 1)
 	local still = env(r, 0, 0.03, 0.1, 0.14)
 	P.eyeOpen = lerp(lerp(P.eyeOpen, 1.15, still), 0, s1)
-	P.eyeTilt = 0.5 * s1
+	P.eyeTilt = 0.62 * s1
 	P.pucker = snap
 	P.mouth = lerp(lerp(P.mouth, 0.15, still), 0.35, s1)
 	P.mouthW = lerp(1, 0.32, s1)
 	P.wide = 1 - 0.22 * snap
 	P.sy = 1 + 0.12 * snap + 0.2 * wob(r, 0.95, 20, 5)
-	P.tint, P.tintAmt = LIME, 0.62 * s1
+	P.tint, P.tintAmt = LIME, 0.45 * s1
 	local shake = s1 * (0.55 + 0.45 * smooth(0.2, 0.9, r))
 	P.x = 0.1 * shake * math.sin(r * 75)
 	P.roll = 0.06 * shake * math.sin(r * 61 + 1)
@@ -548,7 +548,7 @@ end
 
 function reactions.galaxy(c, r, P)
 	local cosmic = smooth(0.05, 0.4, r) * (1 - smooth(1.7, 2.1, r))
-	P.tint, P.tintAmt = SPACE, 0.85 * cosmic
+	P.tint, P.tintAmt = SPACE, 0.93 * cosmic
 	P.stars = cosmic
 	P.eyeOpen = 1 + 0.3 * cosmic
 	P.pupil = 1 + 0.45 * cosmic
