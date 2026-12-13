@@ -175,8 +175,13 @@ local function join(player: Player)
 	}
 	entries[player] = e
 	local function spawnAtPlot(char: Model)
-		if char:WaitForChild("HumanoidRootPart", 10) and not e.leaving and player.Character == char then
-			char:PivotTo(e.plot:GetPivot() * CFrame.new(4, 4, 26))
+		local root = char:WaitForChild("HumanoidRootPart", 10)
+		while root and not char:IsDescendantOf(workspace) and player.Character == char and not e.leaving do
+			RunService.Heartbeat:Wait()
+		end
+		RunService.Heartbeat:Wait()
+		if root and not e.leaving and player.Character == char then
+			char:PivotTo(e.plot:GetPivot() * CFrame.new(4, 6, 26))
 		end
 	end
 	e.spawnConnection = player.CharacterAdded:Connect(spawnAtPlot)
