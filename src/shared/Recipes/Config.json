@@ -1,0 +1,379 @@
+{
+	"version": 1,
+	"grant": {
+		"base": 3,
+		"every": 3,
+		"cap": 6
+	},
+	"refundDaySeconds": 86400,
+	"branches": [
+		{
+			"id": "build",
+			"name": {
+				"en": "Build",
+				"pl": "Budowa"
+			}
+		},
+		{
+			"id": "earn",
+			"name": {
+				"en": "Earn",
+				"pl": "Zarobek"
+			}
+		},
+		{
+			"id": "bonus",
+			"name": {
+				"en": "Bonus",
+				"pl": "Bonusy"
+			}
+		}
+	],
+	"upgrades": [
+		{
+			"id": "start",
+			"branch": "build",
+			"name": {
+				"en": "Head start",
+				"pl": "Szybki start"
+			},
+			"info": {
+				"en": "Start every run with the first %s purchases already built.",
+				"pl": "Zaczynaj każde przejście z %s pierwszymi zakupami już postawionymi."
+			},
+			"unit": "",
+			"shown": [
+				3,
+				5,
+				7,
+				9
+			],
+			"costs": [
+				3,
+				4,
+				6,
+				8
+			],
+			"effects": [
+				{
+					"name": "startCount",
+					"base": 0,
+					"values": [
+						3,
+						5,
+						7,
+						9
+					]
+				}
+			]
+		},
+		{
+			"id": "discount",
+			"branch": "build",
+			"name": {
+				"en": "Bargain hunter",
+				"pl": "Łowca okazji"
+			},
+			"info": {
+				"en": "All purchases cost %s less.",
+				"pl": "Wszystkie zakupy są tańsze o %s."
+			},
+			"unit": "%",
+			"shown": [
+				3,
+				6,
+				9,
+				12
+			],
+			"costs": [
+				3,
+				4,
+				6,
+				8
+			],
+			"effects": [
+				{
+					"name": "priceMult",
+					"base": 1,
+					"values": [
+						0.97,
+						0.94,
+						0.91,
+						0.88
+					]
+				}
+			]
+		},
+		{
+			"id": "runner",
+			"branch": "build",
+			"name": {
+				"en": "Sprinter",
+				"pl": "Sprinter"
+			},
+			"info": {
+				"en": "Run %s faster around the factory.",
+				"pl": "Biegasz po fabryce o %s szybciej."
+			},
+			"unit": "%",
+			"shown": [
+				10,
+				20,
+				30,
+				40,
+				50
+			],
+			"costs": [
+				2,
+				3,
+				4,
+				5,
+				7
+			],
+			"effects": [
+				{
+					"name": "walkSpeed",
+					"base": 1,
+					"values": [
+						1.1,
+						1.2,
+						1.3,
+						1.4,
+						1.5
+					]
+				}
+			]
+		},
+		{
+			"id": "belt",
+			"branch": "earn",
+			"name": {
+				"en": "Faster belt",
+				"pl": "Szybsza taśma"
+			},
+			"info": {
+				"en": "The belt earns %s more coins.",
+				"pl": "Taśma zarabia o %s więcej monet."
+			},
+			"unit": "%",
+			"shown": [
+				7,
+				14,
+				21,
+				28
+			],
+			"costs": [
+				2,
+				3,
+				5,
+				7
+			],
+			"effects": [
+				{
+					"name": "incomeMult",
+					"base": 1,
+					"values": [
+						1.07,
+						1.14,
+						1.21,
+						1.28
+					]
+				}
+			]
+		},
+		{
+			"id": "tips",
+			"branch": "earn",
+			"name": {
+				"en": "Big tippers",
+				"pl": "Hojne napiwki"
+			},
+			"info": {
+				"en": "Gourmet tips are %s bigger.",
+				"pl": "Napiwki smakoszy są o %s większe."
+			},
+			"unit": "%",
+			"shown": [
+				20,
+				40,
+				60,
+				80
+			],
+			"costs": [
+				2,
+				3,
+				4,
+				6
+			],
+			"effects": [
+				{
+					"name": "tipMult",
+					"base": 1,
+					"values": [
+						1.2,
+						1.4,
+						1.6,
+						1.8
+					]
+				}
+			]
+		},
+		{
+			"id": "window",
+			"branch": "earn",
+			"name": {
+				"en": "Extra window",
+				"pl": "Dodatkowe okienko"
+			},
+			"info": {
+				"en": "Gourmets arrive %s sooner.",
+				"pl": "Smakosze przychodzą o %s szybciej."
+			},
+			"unit": "%",
+			"shown": [
+				10,
+				20,
+				30
+			],
+			"costs": [
+				3,
+				5,
+				8
+			],
+			"effects": [
+				{
+					"name": "orderMult",
+					"base": 1,
+					"values": [
+						0.9,
+						0.8,
+						0.7
+					]
+				}
+			]
+		},
+		{
+			"id": "gobbler",
+			"branch": "bonus",
+			"name": {
+				"en": "Hungry Gobbler",
+				"pl": "Głodny Głodomór"
+			},
+			"info": {
+				"en": "The Gobbler gets full %s faster.",
+				"pl": "Głodomór najada się o %s szybciej."
+			},
+			"unit": "%",
+			"shown": [
+				7,
+				14,
+				21,
+				28
+			],
+			"costs": [
+				3,
+				4,
+				6,
+				8
+			],
+			"effects": [
+				{
+					"name": "fillMult",
+					"base": 1,
+					"values": [
+						0.93,
+						0.86,
+						0.79,
+						0.72
+					]
+				}
+			]
+		},
+		{
+			"id": "rain",
+			"branch": "bonus",
+			"name": {
+				"en": "Long rain",
+				"pl": "Długi deszcz"
+			},
+			"info": {
+				"en": "Candy rain lasts %s longer.",
+				"pl": "Deszcz cukierków trwa o %s dłużej."
+			},
+			"unit": "s",
+			"shown": [
+				20,
+				40,
+				60
+			],
+			"costs": [
+				3,
+				5,
+				8
+			],
+			"effects": [
+				{
+					"name": "rainSecondsAdd",
+					"base": 0,
+					"values": [
+						20,
+						40,
+						60
+					]
+				}
+			]
+		},
+		{
+			"id": "offline",
+			"branch": "bonus",
+			"name": {
+				"en": "Night shift",
+				"pl": "Nocna zmiana"
+			},
+			"info": {
+				"en": "While away you earn more, and the income lasts %s minutes longer.",
+				"pl": "Pod nieobecność zarabiasz więcej, a dochód trwa o %s min dłużej."
+			},
+			"unit": "",
+			"shown": [
+				30,
+				60,
+				90,
+				120
+			],
+			"costs": [
+				2,
+				3,
+				4,
+				6
+			],
+			"effects": [
+				{
+					"name": "offlineFractionAdd",
+					"base": 0,
+					"values": [
+						0.05,
+						0.1,
+						0.15,
+						0.2
+					]
+				},
+				{
+					"name": "offlineLimitAdd",
+					"base": 0,
+					"values": [
+						1800,
+						3600,
+						5400,
+						7200
+					]
+				}
+			]
+		}
+	],
+	"mastery": {
+		"after": 6,
+		"perRebirth": 0.04,
+		"cap": 0.4
+	}
+}
