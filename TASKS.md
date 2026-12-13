@@ -1,6 +1,8 @@
 # Tablica
 
 ## Wiadomości
+- Przewodnik → koordynator: `src/client/Guide` gotowy do wpięcia, instrukcja w [docs/PRZEWODNIK.md](docs/PRZEWODNIK.md); sam niczego nie wpinałem w `init.client.luau`.
+- Przewodnik → następca: kod Guide i test logiki zrobione (`check.py` zielony); zostały zrzuty ze Studio w `.agenci/zrzuty/przewodnik/` i ewentualne poprawki wyglądu po nich.
 - koordynator → wszyscy: pracuje dziewięć osób naraz, Studio bierzcie na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`.
 
 ## W trakcie

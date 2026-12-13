@@ -1,0 +1,149 @@
+--!strict
+-- Flowing ground arrows from the player to the next thing to do, plus a bouncing arrow on it.
+local Players = game:GetService("Players")
+local Kit = require(script.Parent.Kit)
+local Logic = require(script.Parent.Logic)
+
+export type GetTarget = () -> (BasePart | Vector3 | nil, number?, number?)
+export type Handle = {
+	update: (dt: number?) -> (),
+	poke: () -> (),
+	destroy: () -> (),
+}
+
+local V = Vector3.new
+local ARROWS = 12
+local SPACING = 4.5
+local SPEED = 9
+
+return function(getTarget: GetTarget): Handle
+	local model = Kit.model(workspace, "GuideLead")
+	-- One chevron is two angled bars; both bars of every arrow are built once and reused.
+	local bars: { Part } = {}
+	for _ = 1, ARROWS * 2 do
+		table.insert(bars, Kit.part(model, "Arrow", V(0.38, 0.38, 1.7), Kit.mint, nil, true))
+	end
+	local shaft = Kit.part(model, "Shaft", V(0.75, 1.7, 0.75), Kit.gold, nil, true)
+	local headArms: { Part } = {}
+	for _ = 1, 4 do
+		table.insert(headArms, Kit.part(model, "Head", V(0.55, 1.9, 0.55), Kit.gold, nil, true))
+	end
+	local ringA = Kit.disc(model, "Ring", 5, 0.18, Kit.gold, true)
+	local ringB = Kit.disc(model, "Ring", 7.5, 0.14, Kit.pink, true)
+	local all: { Part } = { shaft, ringA, ringB }
+	for _, p in bars do
+		table.insert(all, p)
+	end
+	for _, p in headArms do
+		table.insert(all, p)
+	end
+
+	local target: Vector3? = nil
+	local purchases = 0
+	local givenIdle: number? = nil
+	local lastProgress = os.clock()
+	local lastPurchases = -1
+	local poll = 0
+	local phase = 0
+	local root: BasePart? = nil
+
+	local function hide()
+		for _, p in all do
+			p.Transparency = 1
+		end
+	end
+
+	local function findRoot(): BasePart?
+		if root and root.Parent then
+			return root
+		end
+		local character = Players.LocalPlayer.Character
+		local found = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		root = if found and found:IsA("BasePart") then found else nil
+		return root
+	end
+
+	local function step(dt: number, now: number)
+		poll -= dt
+		if poll <= 0 then
+			poll = 0.2
+			local found, count, idle = getTarget()
+			target = if typeof(found) == "Vector3" then found elseif found then (found :: BasePart).Position else nil
+			purchases = count or purchases
+			givenIdle = idle
+			if purchases ~= lastPurchases then
+				lastPurchases = purchases
+				lastProgress = now
+			end
+		end
+		local idleSeconds = givenIdle or (now - lastProgress)
+		local hrp = findRoot()
+		local goal = target
+		if not goal or not hrp or not Logic.shouldShow(purchases, idleSeconds) then
+			hide()
+			return
+		end
+		local from = hrp.Position
+		local flat = V(goal.X - from.X, 0, goal.Z - from.Z)
+		local distance = flat.Magnitude
+		if distance < 5 then
+			lastProgress = now
+			hide()
+			return
+		end
+		local dir = flat / distance
+		local groundFrom = from.Y - 2.4
+		phase = (phase + dt * SPEED) % SPACING
+		local count = math.clamp(math.floor(distance / SPACING), 0, ARROWS)
+		local facing = math.atan2(-dir.X, -dir.Z)
+		for i = 1, ARROWS do
+			local along = phase + (i - 1) * SPACING
+			local visible = i <= count and along < distance - 2
+			local t = math.clamp(along / distance, 0, 1)
+			local y = groundFrom + (goal.Y - groundFrom) * t + 0.55 + 0.12 * math.sin(now * 4 + i)
+			local center = V(from.X + dir.X * along, y, from.Z + dir.Z * along)
+			for side = 0, 1 do
+				local bar = bars[(i - 1) * 2 + side + 1]
+				local sign = if side == 0 then 1 else -1
+				bar.CFrame = CFrame.new(center)
+					* CFrame.Angles(0, facing + sign * 0.72, 0)
+					* CFrame.new(sign * 0.52, 0, 0.35)
+				bar.Transparency = if visible then 0 else 1
+			end
+		end
+		local bounce = math.abs(math.sin(now * 3)) * 1.1
+		local top = V(goal.X, goal.Y + 6.2 + bounce, goal.Z)
+		local spin = CFrame.new(top) * CFrame.Angles(0, now * 1.6 % (math.pi * 2), 0)
+		shaft.CFrame = spin * CFrame.new(0, 1.4, 0)
+		shaft.Transparency = 0
+		for i, arm in headArms do
+			local around = (i - 1) * math.pi / 2
+			local lean = if i % 2 == 1 then 0.72 else -0.72
+			arm.CFrame = spin
+				* CFrame.Angles(0, around, 0)
+				* CFrame.new(if i % 2 == 1 then 0.62 else -0.62, -0.4, 0)
+				* CFrame.Angles(0, 0, lean)
+			arm.Transparency = 0
+		end
+		local pulse = 0.5 + 0.5 * math.sin(now * 4)
+		ringA.CFrame = Kit.flat(CFrame.new(goal.X, goal.Y + 0.35, goal.Z))
+		ringA.Transparency = 0.2 + 0.3 * pulse
+		ringB.CFrame = Kit.flat(CFrame.new(goal.X, goal.Y + 0.3, goal.Z))
+		ringB.Transparency = 0.5 + 0.3 * (1 - pulse)
+	end
+	Kit.add(step)
+	hide()
+
+	return {
+		update = function(dt: number?)
+			step(dt or 1 / 60, os.clock())
+		end,
+		poke = function()
+			lastProgress = os.clock()
+		end,
+		destroy = function()
+			Kit.remove(step)
+			model:Destroy()
+		end,
+	}
+end

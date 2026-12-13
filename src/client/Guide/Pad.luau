@@ -1,0 +1,248 @@
+--!strict
+-- Buy pad dress-up: glowing plate, mini shape of the item, big name and price.
+local Kit = require(script.Parent.Kit)
+local Logic = require(script.Parent.Logic)
+local format = require(game:GetService("ReplicatedStorage").Shared.Format)
+
+export type Info = {
+	name: string,
+	price: number,
+	id: string?,
+	kind: string?,
+	color: Color3?,
+}
+export type Handle = {
+	update: (coins: number, info: Info?) -> (),
+	destroy: () -> (),
+}
+
+local V = Vector3.new
+local ball, disc = Enum.PartType.Ball, Enum.PartType.Cylinder
+local FLAVORS: { [string]: string } = {
+	strawberry = "FF6FB5",
+	lime = "B7EA50",
+	chili = "FF504B",
+	fizzy = "55CDFF",
+	mint = "5FE3B4",
+	jelly = "FF8F46",
+	thunder = "FFCA44",
+	galaxy = "965AEB",
+}
+
+type IconPart = { part: Part, offset: CFrame }
+
+local function flavor(info: Info): Color3
+	if info.color then
+		return info.color
+	end
+	local id = info.id or ""
+	for key, hex in FLAVORS do
+		if string.find(id, key) then
+			return Color3.fromHex(hex)
+		end
+	end
+	return Kit.pink
+end
+
+local function add(
+	list: { IconPart },
+	parent: Instance,
+	name: string,
+	offset: CFrame,
+	size: Vector3,
+	color: Color3,
+	shape: Enum.PartType?,
+	glow: boolean?
+)
+	local p = Kit.part(parent, name, size, color, shape, glow)
+	table.insert(list, { part = p, offset = offset })
+end
+
+-- Mini picture of the purchase, from plain shapes, about 3 studs wide.
+local function buildIcon(parent: Instance, info: Info): { IconPart }
+	local list: { IconPart } = {}
+	local c = flavor(info)
+	local id = info.id or ""
+	local function has(word: string): boolean
+		return string.find(id, word) ~= nil
+	end
+	if info.kind == "machine" or has("machine") then
+		add(list, parent, "Drum", Kit.flat(CFrame.new(0, 0.2, 0)), V(1.8, 2.6, 2.6), c, disc)
+		add(list, parent, "Dome", CFrame.new(0, 1.5, 0), V(2.2, 2.2, 2.2), c, ball)
+		add(list, parent, "Spout", CFrame.new(0, -0.2, 1.5), V(1.4, 1, 1), Kit.cream)
+		add(list, parent, "Base", CFrame.new(0, -1.2, 0), V(2.8, 0.7, 2.8), Kit.navy)
+	elseif has("window") then
+		add(list, parent, "Counter", CFrame.new(0, -0.8, 0), V(3, 1.4, 1.2), c)
+		add(list, parent, "Shelf", CFrame.new(0, 0.1, 0), V(3.6, 0.4, 1.6), Kit.cream)
+		for i = -1, 1 do
+			add(list, parent, "Awning", CFrame.new(i * 1.2, 1.5, 0), V(1.2, 0.7, 1.8), if i == 0 then Kit.cream else c)
+		end
+	elseif has("tower") or has("chimney") then
+		add(list, parent, "Shaft", Kit.flat(CFrame.new(0, 0, 0)), V(3.4, 1.9, 1.9), c, disc)
+		add(list, parent, "Crown", CFrame.new(0, 2.1, 0), V(2.4, 2.4, 2.4), c, ball)
+		add(list, parent, "Ring", Kit.flat(CFrame.new(0, 0.6, 0)), V(0.4, 2.2, 2.2), Kit.cream, disc)
+	elseif has("wall") or has("roof") or has("floor") then
+		for i = -1, 1 do
+			add(list, parent, "Stripe", CFrame.new(i * 1.1, 0, 0), V(1.1, 3, 0.7), if i == 0 then Kit.cream else c)
+		end
+		add(list, parent, "Top", CFrame.new(0, 1.8, 0), V(3.8, 0.6, 1), Kit.navy)
+	elseif has("garden") then
+		add(list, parent, "Stick", CFrame.new(0, -0.9, 0), V(0.4, 2.2, 0.4), Kit.cream)
+		add(list, parent, "Pop", CFrame.new(0, 1, 0), V(2.4, 2.4, 2.4), c, ball, true)
+	elseif has("helper") then
+		add(list, parent, "Body", CFrame.new(0, 0, 0), V(2.6, 2.6, 2.6), Kit.mint, ball)
+		for _, dx in { -0.6, 0.6 } do
+			add(list, parent, "Eye", CFrame.new(dx, 0.5, 1.2), V(0.6, 0.6, 0.6), Kit.navy, ball)
+		end
+	elseif has("belt") then
+		add(list, parent, "Belt", CFrame.new(0, 0, 0), V(3.8, 0.8, 1.8), Kit.navy)
+		add(list, parent, "Stripe", CFrame.new(0, 0.5, 0), V(3.8, 0.25, 0.4), Kit.mint, nil, true)
+		add(list, parent, "Candy", CFrame.new(-1, 0.9, 0), V(1, 1, 1), c, ball)
+	else -- glazer, shaker, wrapper, waterfall: a candy arch
+		for _, dz in { -1.4, 1.4 } do
+			add(list, parent, "Post", CFrame.new(0, -0.4, dz), V(0.7, 2.6, 0.7), c)
+		end
+		add(list, parent, "Bar", CFrame.new(0, 1.2, 0), V(1, 0.8, 3.6), Kit.cream)
+		for i = -1, 1 do
+			add(list, parent, "Drop", CFrame.new(0, 0.5, i * 1.1), V(0.7, 0.7, 0.7), c, ball, true)
+		end
+	end
+	return list
+end
+
+local function textLabel(parent: Instance, color: Color3): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.TextColor3 = color
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.Text = ""
+	t.Parent = parent
+	return t
+end
+
+return function(anchor: BasePart, info: Info): Handle
+	local model = Kit.model(workspace, "GuidePad")
+	local rim = Kit.disc(model, "Rim", 8.6, 0.35, Kit.cream)
+	local plate = Kit.disc(model, "Plate", 7.6, 0.45, Kit.navy)
+	local fillPart = Kit.disc(model, "Fill", 0.2, 0.55, Kit.purple)
+	local ring = Kit.disc(model, "Ring", 9.4, 0.18, Kit.mint, true)
+	local dots: { Part } = {}
+	for i = 1, 8 do
+		dots[i] = Kit.part(model, "Dot", V(0.7, 0.7, 0.7), Kit.navy, ball)
+	end
+	local boardAnchor = Kit.part(model, "Board", V(0.2, 0.2, 0.2), Kit.cream)
+	boardAnchor.Transparency = 1
+	local board = Instance.new("BillboardGui")
+	board.Name = "Label"
+	board.Size = UDim2.fromOffset(300, 104)
+	board.MaxDistance = 95
+	board.AlwaysOnTop = false
+	board.Adornee = boardAnchor
+	board.Parent = boardAnchor
+	local panel = Instance.new("Frame")
+	panel.Size = UDim2.fromScale(1, 1)
+	panel.BackgroundColor3 = Kit.navy
+	panel.BorderSizePixel = 0
+	panel.Parent = board
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 18)
+	corner.Parent = panel
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Kit.cream
+	stroke.Thickness = 3
+	stroke.Parent = panel
+	local padUi = Instance.new("UIPadding")
+	padUi.PaddingTop = UDim.new(0, 8)
+	padUi.PaddingBottom = UDim.new(0, 8)
+	padUi.PaddingLeft = UDim.new(0, 12)
+	padUi.PaddingRight = UDim.new(0, 12)
+	padUi.Parent = panel
+	local nameLabel = textLabel(panel, Kit.cream)
+	nameLabel.Size = UDim2.fromScale(1, 0.52)
+	local priceLabel = textLabel(panel, Kit.gold)
+	priceLabel.Position = UDim2.fromScale(0, 0.52)
+	priceLabel.Size = UDim2.fromScale(1, 0.48)
+
+	local current = info
+	local icon = buildIcon(model, current)
+	local coins = 0
+	local shownFill = 0
+	local wasAffordable = false
+	local pop = 0
+
+	local function refreshText()
+		nameLabel.Text = current.name
+		priceLabel.Text = if current.price <= 0 then "FREE" else format(current.price)
+	end
+	refreshText()
+
+	local function step(dt: number, now: number)
+		if not anchor.Parent then
+			model.Parent = nil
+			return
+		end
+		local fill = Logic.fill(coins, current.price)
+		local affordable = Logic.affordable(coins, current.price)
+		if affordable and not wasAffordable then
+			pop = 0.4
+		end
+		wasAffordable = affordable
+		pop = math.max(0, pop - dt)
+		shownFill = Kit.damp(shownFill, fill, 8, dt)
+
+		local base = CFrame.new(anchor.Position)
+		rim.CFrame = Kit.flat(base * CFrame.new(0, 0.02, 0))
+		plate.CFrame = Kit.flat(base * CFrame.new(0, 0.1, 0))
+		local diameter = math.max(0.2, 7.2 * math.sqrt(shownFill))
+		fillPart.Size = V(0.55, diameter, diameter)
+		fillPart.CFrame = Kit.flat(base * CFrame.new(0, 0.16, 0))
+		fillPart.Color = if affordable then Kit.mint else Kit.purple
+		fillPart.Material = if affordable then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		local pulse = 0.5 + 0.5 * math.sin(now * 5)
+		ring.CFrame = Kit.flat(base * CFrame.new(0, 0.04, 0))
+		ring.Transparency = if affordable then 0.25 + 0.35 * pulse else 1
+		plate.Color = if affordable then Kit.purple else Kit.navy
+		for i, dot in dots do
+			local angle = (i - 1) / #dots * math.pi * 2
+			dot.CFrame = base * CFrame.new(math.cos(angle) * 4.1, 0.45, math.sin(angle) * 4.1)
+			local lit = shownFill >= i / #dots - 0.001
+			dot.Color = if lit then (if affordable then Kit.mint else Kit.gold) else Kit.navy
+			dot.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		end
+		local popLift = 0.7 * math.sin(math.clamp(pop / 0.4, 0, 1) * math.pi)
+		local bob = 0.25 * math.sin(now * 2.2) + (if affordable then 0.15 * math.sin(now * 6) else 0)
+		local pivot = base * CFrame.new(0, 3 + bob + popLift, 0) * CFrame.Angles(0, now * 0.7 % (math.pi * 2), 0)
+		for _, item in icon do
+			item.part.CFrame = pivot * item.offset
+			item.part.Transparency = if affordable then 0 else 0.45
+		end
+		boardAnchor.CFrame = base * CFrame.new(0, 6.4 + 0.2 * math.sin(now * 2.2), 0)
+		priceLabel.TextColor3 = if affordable then Kit.mint else Kit.gold
+		stroke.Color = if affordable then Kit.mint else Kit.cream
+	end
+	Kit.add(step)
+
+	return {
+		update = function(newCoins: number, newInfo: Info?)
+			coins = newCoins
+			if
+				newInfo and (newInfo.id ~= current.id or newInfo.kind ~= current.kind or newInfo.color ~= current.color)
+			then
+				for _, item in icon do
+					item.part:Destroy()
+				end
+				current = newInfo
+				icon = buildIcon(model, current)
+				refreshText()
+			elseif newInfo then
+				current = newInfo
+				refreshText()
+			end
+		end,
+		destroy = function()
+			Kit.remove(step)
+			model:Destroy()
+		end,
+	}
+end
