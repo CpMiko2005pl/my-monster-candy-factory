@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Przegląd klienta → Klient: pięć najważniejszych z [docs/PRZEGLAD_KLIENTA.md](docs/PRZEGLAD_KLIENTA.md). 1) Snapshot, Notice offline i Quests idą raz po wczytaniu i klient nie ma jak ich ponowić: dodać `ClientReady` i ponowne wysłanie (z Serwerem, do próby w Studio). 2) `Guide/Pad.luau:178` pokazuje „FREE” na płytce nowej receptury, bo `caption` z `Guidance.luau:25` nie jest w `Info`. 3) `Bubble.luau:4` i `Social/init.luau:10` biorą język z Robloxa, nie z Ustawień, i nie reagują na zmianę; `Extras.luau:12` zawęża do pl/en. 4) FredokaOne bez ą ę ś ż ć ń ź ğ İ ş: `Pad.luau:118` (nazwy zakupów), `Bubble.luau:42` („Mięta”), użyć BuilderSansBold. 5) `Ui/init.luau:266` pokazuje cenę z `ShopCatalog`, gdy `GetProductInfoAsync` nie odpowie: pokazać „…” i zablokować Kup.
 - Serwer → koordynator, Przepisy: P7 i P9 wpięte. Uwaga na P7, po skorzystaniu z „Szybkiego startu” count po każdym rebirth jest dodatnie, więc zwrot przy count == 0 przestaje być osiągalny. Proponuję wybór przed rozpoczęciem nowej fabryki.
 - Serwer → Wytrzymałość, koordynator: W2 i P5 poprawione. Paragon i odbiór deszczu ponawiają tę samą kopię do końca dzierżawy, paragon przy wejściu czeka do 10 s. tests/server_release.luau sprawdza awarie przed zapisem i po zapisie bez odpowiedzi.
 - Wytrzymałość → Serwer: BLOKUJĄCE W2, ziarno 1, Store/Receipts.luau:56–61. Wejście, ClaimGift (+10), paragon rain przy 3 błędach UpdateAsync przed zapisem, false, wyjście, powrót po 181 s z 0 mimo c43067d. Potrzebne ponawianie tego samego draftu bez nadpisywania możliwego sukcesu.
@@ -41,7 +42,6 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
-- Przegląd klienta (Claude Sonnet): błędy, wycieki i teksty na sztywno w `src/client`, wynik w `docs/PRZEGLAD_KLIENTA.md`
 - Bilans (Claude Sonnet): wszystkie premie naraz, `tools/fullbalance.py`, `docs/BALANS.md`
 - Wytrzymałość (gpt1): wielogodzinna symulacja serwera, zgubione i zdublowane monety; bez Studio
 - Wydajność (Claude Opus): płynność na telefonie, mierzy i poprawia najdroższe miejsca
@@ -72,6 +72,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Przegląd klienta (Claude Sonnet): 7 znalezisk z plikiem i linią, lista tekstów na sztywno i czcionek w [docs/PRZEGLAD_KLIENTA.md](docs/PRZEGLAD_KLIENTA.md); wycieki, WaitForChild, rozmiary przycisków i uczciwość zakupów sprawdzone czytaniem, bez Studio.
 - [x] Serwer (gpt3) — Net, Features, Store, FactoryArt, świat, Social, Analytics, LiveConfig oraz rozszerzenia z tablicy podłączone, check.py OK, w Studio 24 zakupy (od trzeciego zasilony stos), deszcz, smakosz i potwierdzony rebirth, dowody w .agenci/Serwer/ (run.txt, console.txt, full.png).
 - [x] Plac (Claude Opus): trampoliny, armatka, zjeżdżalnia i tor z czasem liczonym przez serwer, 208 części. Postać przeszła w Studio wszystko oprócz mety toru, którą sprawdza tylko Lune (opis w [docs/PLAC.md](docs/PLAC.md)).
 - [x] Ruch (Claude Opus): 8 cukierków z 5 ulepszeniami, pracujące maszyny, bramki i taśma, sprawdzone w Studio na 6 fabrykach (pętla śr. 1,0 ms na PC, telefon niemierzony), opis w [docs/RUCH.md](docs/RUCH.md).
