@@ -8,7 +8,6 @@
 
 ## W trakcie
 - Mapa (Claude): świat wokół działek, światło i Wielki Głodomór (`src/server/World`, `src/client/WorldFx`)
-- Rdzeń (gpt3): etap 3
 - Potwory (Claude): potwory i reakcje jako osobny moduł
 - Mapa (Claude Opus): wyspa, światło, Wielki Głodomór
 - Efekty (Claude Sonnet): dźwięki i efekty zakupów
@@ -21,10 +20,6 @@
 - Analityka (Claude Sonnet): lejek, liczby na żywo, symulacja graczy; bez Studio
 
 ## Do zrobienia
-### Etap 3: rdzeń
-- [ ] Działka, przyciski zakupu, maszyna, taśma, okienko, zbieranie monet (`src/server`, `src/client`)
-- [ ] Zapis postępu z blokadą sesji i testami: wyjście w trakcie, podwójne wejście, błąd usługi
-
 ### Etap 4: podział, po odbiorze rdzenia
 - [ ] Wygląd mapy i modele fabryki
 - [ ] Podłączenie potworów i interfejsu do rdzenia
@@ -37,6 +32,8 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Etap 3 — działki, przyciski, maszyny, taśma, okienko, zbieranie monet i rebirth. W Studio 6 zakupów w zwykłym tempie, kolejne 18 po zasileniu stosu. Integracja w `docs/ARCHITEKTURA.md`.
+- [x] Etap 3 — zapis postępu z blokadą sesji. Lune sprawdza wyjście podczas ładowania, podwójne wejście, wygaśnięcie i awarie usługi. Studio korzysta z pamięci. Zapis w chmurze pozostaje do sprawdzenia po publikacji.
 - [x] Sklep (gpt2): paragony z archiwum, wyceny, przepustki i Guard przeszły testy Lune bez Studio, podłączenie po stronie koordynatora.
 - [x] Interfejs (gpt2): Ui, sklep i teksty PL/EN na danych zewnętrznych sprawdzone w Play na telefonie, tablecie i komputerze, podłączenie opisane w docs/INTERFEJS.md.
 - [x] Wydarzenia (gpt3) — logika Głodomora, smakoszy, prezentu, albumu i dochodu offline przeszła testy Lune oraz symulację 1 i 6 graczy, podłączenie opisano w docs/WYDARZENIA.md.
