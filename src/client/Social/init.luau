@@ -27,7 +27,7 @@ local function attach(part: Instance, event: RemoteEvent)
 	gui.Name = "FactoryHearts"
 	gui.Adornee = part
 	gui.Size = UDim2.fromOffset(184, 62)
-	gui.MaxDistance = C.heartDistance + 6
+	gui.Enabled = false
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.8, 0)
 	gui.AlwaysOnTop = true
 	gui.Active = true
@@ -37,7 +37,7 @@ local function attach(part: Instance, event: RemoteEvent)
 	button.Size = UDim2.fromScale(1, 1)
 	button.BackgroundColor3 = Color3.fromHex("2A2350")
 	button.Font = Enum.Font.FredokaOne
-	button.TextSize = 19
+	button.TextSize = if mine then 16 else 19
 	button.TextColor3 = Color3.fromHex(if mine then "5FE3B4" else "FF6FB5")
 	button.AutoLocalize = false
 	button.Parent = gui
@@ -54,6 +54,15 @@ local function attach(part: Instance, event: RemoteEvent)
 		else (if pl then "Daj serce" else "Give a heart")
 	local function refresh()
 		button.Text = action
+		if mine then
+			local percent = math.round(C.friendBonus * 100)
+			local cap = percent * C.friendCap
+			button.Text ..= string.format(
+				if pl then "\n+%d%% za gracza (do %d%%)" else "\n+%d%% each (up to %d%%)",
+				percent,
+				cap
+			)
+		end
 	end
 	refresh()
 	button.Activated:Connect(function()
@@ -111,6 +120,20 @@ function Client.start()
 		display(stat)
 	end
 	local event = shared:WaitForChild("GiveHeart") :: RemoteEvent
+	task.spawn(function()
+		while true do
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			for part, gui in screens do
+				if root and root:IsA("BasePart") and part:IsA("BasePart") then
+					gui.Enabled = (root.Position - part.Position).Magnitude <= C.heartDistance
+				else
+					gui.Enabled = false
+				end
+			end
+			task.wait(0.2)
+		end
+	end)
 	event.OnClientEvent:Connect(function(part)
 		local gui = screens[part]
 		local button = gui and gui:FindFirstChild("Action")

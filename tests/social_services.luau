@@ -2,6 +2,15 @@
 local L = require("../src/server/Social/Logic")
 local C = require("../src/shared/SocialConfig")
 local Invite = require("../src/client/Social/Invite")
+assert(L.friend(function(id)
+	return id == 42
+end, 42))
+assert(not L.friend(function()
+	error("offline")
+end, 42))
+assert(not L.friend(function()
+	return false
+end, 42))
 local calls = 0
 local enabled = false
 local click = Invite.new(C.inviteCooldown, function()

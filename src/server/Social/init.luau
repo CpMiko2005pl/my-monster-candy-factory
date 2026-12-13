@@ -12,6 +12,7 @@ local Social = { valid = Logic.valid }
 local friends: { [Player]: { [number]: boolean } } = {}
 local nextHeart: { [Player]: number } = {}
 local done: { [Player]: { [string]: boolean } } = {}
+local pending: { [Player]: { [string]: boolean } } = {}
 local busy: { [Player]: boolean } = {}
 local signs: { [Player]: BasePart } = {}
 local progress: (Player) -> any
@@ -31,12 +32,12 @@ local function recalculate()
 end
 
 local function checkPair(a: Player, b: Player)
-	local ok, yes = pcall(function()
-		return a:IsFriendsWithAsync(b.UserId)
-	end)
+	local yes = Logic.friend(function(id)
+		return a:IsFriendsWithAsync(id)
+	end, b.UserId)
 	if friends[a] and friends[b] then
-		friends[a][b.UserId] = ok and yes == true
-		friends[b][a.UserId] = ok and yes == true
+		friends[a][b.UserId] = yes
+		friends[b][a.UserId] = yes
 		recalculate()
 	end
 end
@@ -62,6 +63,7 @@ local function remove(p: Player)
 	end
 	done[p] = nil
 	busy[p] = nil
+	pending[p] = nil
 	nextHeart[p] = nil
 	if signs[p] then
 		signs[p]:Destroy()
@@ -164,7 +166,7 @@ function Social.sync(p: Player, plot: Model, data: any, rate: number, full: bool
 		sign(p, plot, updated.total)
 	end
 	Rankings.track(p, data.rebirths, updated.peak)
-	if busy[p] or not done[p] or game:GetService("RunService"):IsStudio() then
+	if not done[p] or game:GetService("RunService"):IsStudio() then
 		return
 	end
 	local album = data.album or Album.new()
@@ -176,12 +178,20 @@ function Social.sync(p: Player, plot: Model, data: any, rate: number, full: bool
 		Album.multiplier(album) > 1,
 		album.mask == 2 ^ features.speciesCount - 1
 	)
+	pending[p] = flags
+	if busy[p] then
+		return
+	end
 	local awarded = done[p]
 	busy[p] = true
 	task.spawn(function()
-		Logic.award(flags, C.badges, awarded, function(id)
-			return badges:UserHasBadgeAsync(p.UserId, id) or badges:AwardBadgeAsync(p.UserId, id)
-		end)
+		while pending[p] do
+			local current = pending[p]
+			pending[p] = nil
+			Logic.award(current, C.badges, awarded, function(id)
+				return badges:UserHasBadgeAsync(p.UserId, id) or badges:AwardBadgeAsync(p.UserId, id)
+			end)
+		end
 		busy[p] = nil
 	end)
 end

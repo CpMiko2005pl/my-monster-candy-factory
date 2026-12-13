@@ -4,6 +4,11 @@ local C = if script
 	else require("../../shared/SocialConfig")
 local Logic = {}
 
+function Logic.friend(check: (number) -> boolean, id: number): boolean
+	local ok, yes = pcall(check, id)
+	return ok and yes == true
+end
+
 function Logic.multiplier(id: number, present: { number }, friends: { [number]: boolean }): number
 	local seen: { [number]: boolean } = {}
 	local n = 0
