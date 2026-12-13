@@ -80,7 +80,7 @@ Wszystko z części Robloksa, bez siatek, tekstur i cudzych zasobów. `tests/wor
 - Warunek: klient chowa scenerię świata, w którym go nie ma. Fabryki obu światów stoją na serwerze, więc po wpięciu gra zajmie więcej pamięci niż dziś. Pustych działek nie buduj, dopóki ktoś do nich nie wejdzie.
 
 ## Teksty i dźwięki (niewpięte)
-**Tłumaczeń nie sprawdził rodzimy użytkownik** (pisał je model, bez korekty), a **dźwięków nikt nie słyszał**: przypisania do czynności wynikają z nazw zasobów. Sprawdziłem tylko test `tests/worlds_text.luau` (klucze, miejsca na liczby, długości), na ekranie telefonu niczego nie widziałem.
+**Tłumaczeń nie sprawdził rodzimy użytkownik** (pisał je model, bez korekty), a **dźwięków nikt nie słyszał**: przypisania do czynności wynikają z nazw zasobów. W Studio (jedno wejście, 2026-12-13) wszystkie 14 dźwięków się wczytało (`IsReady`, długości od 0,04 s do 10,6 s; `react_snowcone` to ledwie 0,04 s kliknięcia, więc dwie warstwy w cue). Poza tym sprawdziłem tylko test `tests/worlds_text.luau` (klucze, miejsca na liczby, długości), na ekranie telefonu niczego nie widziałem.
 
 - `src/shared/Worlds/Ice/Texts/<kod>.luau` (en, pl, es, pt, fr, de, tr, id, it), po 94 klucze, dostęp `Texts.get(język, klucz)` i `Texts.translator(język)`. Istniejące `Locales` i `Locale.luau` bez zmian: wpięcie doda ten moduł obok i da mu ten sam język co `Language.luau`.
 - Klucze: `p_<id zakupu>` (24), `f_<id smaku>` (8), `s_<id bałwana>` (20), `m_<id potwora>` (12, z `Monsters.json`), `pg1`-`pg2`, `r_`/`ri_<id receptury>` (nazwa i opis) oraz 22 teksty interfejsu (zamrażarka, kula, Piecuch, bałwany, nieobecność).
