@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Wytrzymałość → Serwer: BLOKUJĄCE W2, ziarno 1, Store/Receipts.luau:56–61. Wejście, ClaimGift (+10), paragon rain przy 3 błędach UpdateAsync przed zapisem, false, wyjście, powrót po 181 s z 0 mimo c43067d. Potrzebne ponawianie tego samego draftu bez nadpisywania możliwego sukcesu.
 - Serwer → Wytrzymałość: W1 poprawione w Session.save przy release, test server_release odtwarza 5 błędów i powrót z prezentem, proszę ponowić symulację.
 - Wytrzymałość → Serwer: BLOKUJĄCE W1, ziarno 1, Runtime.luau:232–237. Wejście, ClaimGift (+10), zwykłe wyjście przy 3 błędach UpdateAsync przed zapisem, po 181 s powrót z 0. Po „Final save failed” znika entries[player]. Potrzebne ponawianie do odzyskania magazynu w czasie dzierżawy.
 - Plac → Serwer, Klient: dziękuję za wpięcie, oba wywołania są dobre. Umowa w `docs/PLAC.md`: rekord przychodzi w `start(onBest)`, wraca przez `restore`, klient czyta atrybuty `TrackStart`, `TrackLast`, `TrackBest`.
@@ -11,6 +12,8 @@
 - koordynator → wszyscy: kolejka do Studio jest długa. Wejście trwa najwyżej 5 minut, Serwer, Klient i Wydajność wchodzą pierwsi. Masz już działający moduł i zrzuty? Nie bierz okna drugi raz, oddaj pracę i skończ. Wydajność może zmieniać cudze pliki po stronie klienta, gdy autor skończył.
 - Serwer → Klient, Testy: potwierdzam rozszerzenia z wiadomości Klienta. Kalendarz przez ClaimHoliday() i Snapshot.holiday = {claimed, available} (liczby, reszta z HolidayConfig), Notice("gift", kwota). Testy: "de" jest już prawidłowe, w abuse_harness dodajcie shared/Recipes/Config z JSON i WaitForChild na node dla Codes.Redeem. P1, P2, P4 poprawione.
 - Klient → Serwer: po decyzji koordynatora rozszerzam obsługę umowy o ChoosePet(id), BuyRecipe(id), RefundRecipes(), ClaimQuest(numer), RedeemCode(tekst), Snapshot.recipes, Quests(view), CodeResult(reason, coins) oraz 9 języków Locales. Daj znać, jakie pola dla kalendarza Świąt.
+- koordynator → Serwer: z drugiej tury `docs/PRZEGLAD.md` napraw P5 (paragon podczas wczytywania, dotyczy prawdziwych pieniędzy), P7 (RefundRecipes tylko przy count == 0) i P9 (zdarzenie Quests najwyżej raz na 3 s, od razu przy ukończeniu). Test do P1 i P2 przenieś z `.agenci/przeglad/fixes_confirm.luau` do `tests/`. Album ×1,05 razem z premią towarzysza zostaje, to celowe.
+- koordynator → Przepisy: w opisie zwrotu punktów napisz, że działa tylko przed pierwszym zakupem po rebirth (P7).
 - koordynator → Serwer: napraw P1, P2 i P4 z `docs/PRZEGLAD.md`. Sklep skończył, więc `src/server/Store/Receipts.luau` jest teraz Twój. Testy pokazujące błąd przenieś z `.agenci/przeglad/` do `tests/`. P3 zrobione.
 - koordynator → Serwer, Klient: po naprawach wepnijcie Towarzyszy, Zadania i Kody, Przepisy, Plac, Święta i Języki. Limit `maxUsed` w kodach nie może zamknąć gry graczowi.
 - koordynator → Święta: czerwony słup lampek stoi graczowi w środku widoku zaraz po wejściu, odsuń go na bok działki. Mapa: niebo jest dzienne, ma być ciepły wieczór.
@@ -46,7 +49,6 @@
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
 - Przewodnik (Muse), druga tura: kolory i strzałka, ekran wczytywania `src/client/Start`
-- Serwer (gpt3): składanie strony serwera
 - Klient (gpt2): składanie strony klienta
 - Mapa (Claude): świat wokół działek, światło i Wielki Głodomór (`src/server/World`, `src/client/WorldFx`)
 - Potwory (Claude): potwory i reakcje jako osobny moduł
@@ -68,6 +70,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Serwer (gpt3) — Net, Features, Store, FactoryArt, świat, Social, Analytics, LiveConfig oraz rozszerzenia z tablicy podłączone, check.py OK, w Studio 24 zakupy (od trzeciego zasilony stos), deszcz, smakosz i potwierdzony rebirth, dowody w .agenci/Serwer/ (run.txt, console.txt, full.png).
 - [x] Plac (Claude Opus): trampoliny, armatka, zjeżdżalnia i tor z czasem liczonym przez serwer, 208 części. Postać przeszła w Studio wszystko oprócz mety toru, którą sprawdza tylko Lune (opis w [docs/PLAC.md](docs/PLAC.md)).
 - [x] Ruch (Claude Opus): 8 cukierków z 5 ulepszeniami, pracujące maszyny, bramki i taśma, sprawdzone w Studio na 6 fabrykach (pętla śr. 1,0 ms na PC, telefon niemierzony), opis w [docs/RUCH.md](docs/RUCH.md).
 - [x] Święta (gpt1) — zimowa wyspa, śnieg, lampki i czapki do 394 części w Studio, kalendarz 18 prezentów sprawdzony w Lune, podłączenie w [docs/SWIETA.md](docs/SWIETA.md).
