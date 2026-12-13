@@ -73,7 +73,6 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
-- Świat2 (Claude Opus): Lodowa Kraina na po premierze, tylko nowe pliki w `src/*/Worlds`, `tests/worlds*`, `docs/SWIAT2.md`; niczego nie wpinam
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
 - Klient2 (Claude Sonnet): ClientReady, cena tylko z Robloxa, jedno okno naraz, przejście od pustego profilu w Studio (src/client/App, Ui, init)
@@ -92,6 +91,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Świat2 (Claude Opus): Lodowa Kraina gotowa do wpięcia po premierze i **niewpięta**: liczby, zapis, fabryka, wyspa, 20 bałwanów, 8 cukierków i reakcji; nowości 3,7 h (aktywny) i 5,9 h (zwykły), 3879 części przy 4133 w świecie 1. Zbieranie i oddawanie kuli niepotwierdzone w Studio, telefon niesprawdzony. Opis wpięcia i braki: [docs/SWIAT2.md](docs/SWIAT2.md).
 - [x] Gracz (gpt1) — PC 1450×764, 10 zakupów w 10 min bez dopłat, potem dwa razy 24/24 i rebirth, P7 z potwierdzeniem, plac z metą 10,95 s i deszcz ×2, poprawione strzałki i dźwięk Głodomora (bez odsłuchu), 56 kontroli OK.
 - [x] Wydajność (Claude Opus): skrypty klienta przy 6 fabrykach z 6,28 do 4,24 ms (komputer) i 3,2–3,7 ms (poziom telefonu), ok. 200 wywołań rysowania, automatyczne poziomy jakości. Na prawdziwym telefonie niesprawdzone, szczegóły w [docs/WYDAJNOSC.md](docs/WYDAJNOSC.md).
 - Liczby: decyzja Bilansu wdrożona (limit rebirth 16, rebirth +27%, album +3%, towarzysze +1%, paczki monet wyłączone przełącznikiem w ShopCatalog, teksty z konfiguracji w 9 językach, wycena paczek czyszczona po rebirth i bez deszczu), check.py w całości OK, fullbalance: 1. rebirth 33,5 min, płacący najkrócej 7,8 min, po 50 rebirth czekanie 138 s.
