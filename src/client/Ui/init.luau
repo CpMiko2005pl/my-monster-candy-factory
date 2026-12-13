@@ -4,6 +4,7 @@ local Market = game:GetService("MarketplaceService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local catalog = require(shared:WaitForChild("ShopCatalog"))
 local locale = require(shared:WaitForChild("Locales"))
+local Language = require(script.Parent.Language)
 local Calendar = require(script.Calendar)
 local winter = require(shared.HolidayConfig)
 local portrait = require(script.Portrait)
@@ -155,7 +156,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	overlay.Size = UDim2.fromScale(1, 1)
 	overlay.BackgroundTransparency = 0.38
 	veil.Parent = playerGui
-	local lang = locale.resolve(game:GetService("LocalizationService").RobloxLocaleId, nil)
+	local lang = Language.get()
 	local function t(key: string): string
 		return locale.get(lang, key)
 	end
@@ -243,18 +244,10 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			local tw = contentWidth - x - 132
 			label(row, t(id), x, 5, tw, 26, 20, ink, true)
 			label(row, desc, x, 31, tw, math.min(43, bh - 36), 16, A.dark, true)
-			local price = label(
-				row,
-				string.format(t("price"), prices[id] or item.price),
-				contentWidth - 122,
-				bh / 2 - 35,
-				106,
-				20,
-				16,
-				A.dark
-			)
+			-- the price is whatever Roblox answers; until then (or without an answer) the button stays inactive
+			local robux = prices[id]
 			local buy: (() -> ())? = nil
-			if live and not has and (not item.minutes or amount > 0) then
+			if live and not has and robux and (not item.minutes or amount > 0) then
 				buy = function()
 					if item.pass then
 						actions.buyPass(id)
@@ -263,8 +256,11 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 					end
 				end
 			end
-			local caption = if not live then t("soon") elseif has then t("owned") else price.Text
-			price.Visible = not live
+			local caption = if not live
+				then t("soon")
+				elseif has then t("owned")
+				elseif robux then string.format(t("price"), robux)
+				else "..."
 			button(
 				row,
 				"Buy",
@@ -290,6 +286,8 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 						if active == "shop" and passes == item.pass and gui.Parent then
 							refresh()
 						end
+					else
+						requested[id] = nil -- not for sale or no answer: ask again next time the shop opens
 					end
 				end)
 			end
@@ -362,6 +360,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 					if i == 3 then
 						local codes = locale.languages
 						lang = codes[(table.find(codes, lang) or 0) % #codes + 1]
+						Language.set(lang)
 						languageChanged:Fire()
 					else
 						settings[key] = not settings[key]
@@ -635,6 +634,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		local changed = false
 		if locale.isSupported(language) and lang ~= language then
 			lang = language
+			Language.set(language)
 			languageChanged:Fire()
 			changed = true
 		end

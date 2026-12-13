@@ -18,11 +18,10 @@ local function bind(m: Model, pad: BasePart, pile: BasePart, hud: any)
 	end
 	local function offer()
 		local item = purchases[count + 1]
-		local pl = hud.language() == "pl"
 		return {
 			name = locale.get(hud.language(), if item then "p_" .. item.id else "rebirth"),
 			price = m:GetAttribute("Price") or 0,
-			caption = if not item then (if pl then "Od początku" else "Start over") elseif pl then "GRATIS" else "FREE",
+			caption = locale.get(hud.language(), if item then "free" else "startOver"),
 			id = item and item.id,
 			kind = item and item.kind,
 		}

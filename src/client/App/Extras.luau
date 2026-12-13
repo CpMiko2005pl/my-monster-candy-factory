@@ -45,10 +45,17 @@ return function(net: typeof(Network()), hud: any)
 	scope.add(recipes.destroy)
 	translate(recipes)
 	local titles = require(client.RecipeUi.Text)
+	local hasRecipes = false
+	scope.listen(hud.languageChanged, function()
+		if hasRecipes then
+			hud.setUpgrades(titles[language()].title, recipes.open)
+		end
+	end)
 	local function snapshot(data: any)
 		pets.setAlbum(data.album or {})
 		if data.recipes then
 			recipes.set(data.recipes, os.time())
+			hasRecipes = true
 			hud.setUpgrades(titles[language()].title, recipes.open)
 		end
 	end
