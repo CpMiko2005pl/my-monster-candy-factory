@@ -1,0 +1,31 @@
+--!strict
+local e = require("../src/shared/Economy")
+local c = require("@lune/serde").decode("json", require("@lune/fs").readFile("src/shared/Purchases.json"))
+local p = e.new()
+assert(e.valid(c, p) and e.rate(c, p) == 0)
+assert(not e.rebirth(c, p))
+assert(e.buy(c, p, "strawberry_machine"))
+assert(not e.buy(c, p, "strawberry_machine"))
+e.accrue(p, e.rate(c, p), 9.75)
+assert(e.collect(p) == 19 and p.pile == 0.5)
+assert(not e.buy(c, p, "serving_window") and p.coins == 19)
+e.accrue(p, e.rate(c, p), 2)
+assert(e.collect(p) == 4)
+assert(e.buy(c, p, "serving_window") and p.coins == 3 and e.rate(c, p) == 3)
+p.coins = 1e10
+assert(not e.buy(c, p, "lime_machine") and not e.buy(c, p, "serving_window"))
+for i = 3, #c.purchases do
+	assert(not e.rebirth(c, p))
+	assert(e.buy(c, p, c.purchases[i].id))
+	if i == 4 then
+		assert(e.rate(c, p) == 18)
+	end
+end
+assert(e.rebirth(c, p) and p.coins == 0 and p.count == 0 and p.pile == 0 and p.rebirths == 1)
+assert(not e.rebirth(c, p) and e.buy(c, p, "strawberry_machine"))
+assert(e.rate(c, p) == 3 and e.price(c, p) == 24)
+p.count = 25
+assert(not e.valid(c, p))
+p.count = 1
+p.version = 2
+assert(not e.valid(c, p))
