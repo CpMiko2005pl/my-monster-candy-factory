@@ -10,6 +10,7 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+- Przewodnik (Muse), druga tura: kolory i strzałka, ekran wczytywania `src/client/Start`
 - Serwer (gpt3): składanie strony serwera
 - Klient (gpt2): składanie strony klienta
 - Mapa (Claude): świat wokół działek, światło i Wielki Głodomór (`src/server/World`, `src/client/WorldFx`)
