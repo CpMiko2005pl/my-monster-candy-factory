@@ -79,6 +79,17 @@ Wszystko z części Robloksa, bez siatek, tekstur i cudzych zasobów. `tests/wor
 - Na komputerze w Studio klient buduje wyspę w 16–23 ms, a serwer sześć pełnych fabryk w 70–90 ms.
 - Warunek: klient chowa scenerię świata, w którym go nie ma. Fabryki obu światów stoją na serwerze, więc po wpięciu gra zajmie więcej pamięci niż dziś. Pustych działek nie buduj, dopóki ktoś do nich nie wejdzie.
 
+## Teksty i dźwięki (niewpięte)
+**Tłumaczeń nie sprawdził rodzimy użytkownik** (pisał je model, bez korekty), a **dźwięków nikt nie słyszał**: przypisania do czynności wynikają z nazw zasobów. Sprawdziłem tylko test `tests/worlds_text.luau` (klucze, miejsca na liczby, długości), na ekranie telefonu niczego nie widziałem.
+
+- `src/shared/Worlds/Ice/Texts/<kod>.luau` (en, pl, es, pt, fr, de, tr, id, it), po 94 klucze, dostęp `Texts.get(język, klucz)` i `Texts.translator(język)`. Istniejące `Locales` i `Locale.luau` bez zmian: wpięcie doda ten moduł obok i da mu ten sam język co `Language.luau`.
+- Klucze: `p_<id zakupu>` (24), `f_<id smaku>` (8), `s_<id bałwana>` (20), `m_<id potwora>` (12, z `Monsters.json`), `pg1`-`pg2`, `r_`/`ri_<id receptury>` (nazwa i opis) oraz 22 teksty interfejsu (zamrażarka, kula, Piecuch, bałwany, nieobecność).
+- Liczby nie leżą w tekstach, tylko `%s` (test zabrania cyfr i znaku `%`): `lockedInfo` dostaje 5 i liczbę receptur, `ovenPays` `snow.paySeconds`, `away` „25%” z `away.fraction`, opis receptury „15%” z `shown` i `unit`. Wartości liczy kod z `World.json`.
+- Polskie i angielskie nazwy zakupów, smaków, bałwanów, receptur i potworów są dokładnie te z plików danych, test wykrywa rozjazd (zmiana imienia potwora w `Monsters.json` wymaga poprawki tłumaczeń).
+- Długości: tłumaczenie najwyżej 1,5× angielskiego (lub +11 znaków), nazwy do 28, zdania do 90 znaków. To tylko liczba znaków, nie szerokość przycisku. Dla `tr` i `pl` trzeba czcionki BuilderSansBold (`docs/JEZYKI.md`).
+- Najmniej pewne: `tr.coins` (para), `id.m_owlet` „Pungguk”, `de.m_tuskie` „Walli”, `es.s_yeti` „No Soy Yeti”, `fr.s_count`, wszystkie wymyślone imiona potworów (nie ma ich w żadnym słowniku).
+- `Worlds/Ice/Sounds.luau`: 14 dźwięków tylko z konta Roblox (źródła i licencja w `ASSETS.md`), toczenie kuli i wiatr (pętle), gotowy bałwan, drzwi zamrażarki (otwarcie i zamknięcie), cichy pisk na „pii” i po jednym głównym dźwięku na każdą z 8 reakcji. Kształt jak w `SoundCatalog`: wpięcie to dopisanie `Sounds.sounds` i `Sounds.cues` do katalogu `Fx`, a czasy warstw reakcji są ustawione pod `Reactions.cues`. Pętla toczenia przyspiesza z wielkością kuli od `Sounds.roll.slow` do `fast`.
+
 ## Wpięcie (po premierze)
 Nic z `src/*/Worlds` nie jest dziś wczytywane przez grę. Kolejność ma znaczenie.
 
@@ -108,10 +119,10 @@ Nic z `src/*/Worlds` nie jest dziś wczytywane przez grę. Kolejność ma znacze
 2. `FactoryFx/Line.luau`: dopisz nowe nazwy maszyn i bramek. Miejsca i nazwy części są te same.
 3. `CandyArt`: dołącz `Candy.bases`, `fits` i `aliases`. `Monsters`: dołącz `Reactions.play` i `needs`, a czasy z `World.json` do `Flavors`. Pyłki i dźwięki z `Reactions.cues` trzeba podpiąć osobno.
 4. Przy 5. recepturze schowaj u gracza część `Ice` w zamrażarce, wcześniej pokaż „2/5”.
-5. Pasek monet, album, zwierzaki i tablica zakupów czytają dane świata z `World`. Teksty są tylko po polsku i angielsku, brakuje 7 języków.
+5. Pasek monet, album, zwierzaki i tablica zakupów czytają dane świata z `World`. Teksty gotowe w 9 językach (sekcja „Teksty i dźwięki”).
 
 ### 5. Czego brakuje i co sprawdzić
-- Nie ma: modeli 12 nowych potworów i 4 towarzyszy (są nazwy i zasady), dźwięków, ukłonu gotowego bałwana i samouczka kuli.
+- Nie ma: modeli 12 nowych potworów i 4 towarzyszy (są nazwy i zasady), wpięcia dźwięków (są w `Sounds.luau`), ukłonu gotowego bałwana i samouczka kuli.
 - Puść `tools/fullbalance.py` z premiami obu światów i `tools/worlds_sim.py`.
 - W Studio: wejście i powrót, wyjście z gry w krainie, zapis sprzed aktualizacji, dwóch graczy, śmierć w drzwiach, cofnięcie wersji.
 - Na prawdziwym telefonie: klatki i pamięć z sześcioma fabrykami.

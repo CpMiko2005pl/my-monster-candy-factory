@@ -25,6 +25,27 @@ Wszystkie z Creator Store, konto Roblox (UserId 1), pole „IsPublicDomain: true
 | music | 15675069601 | Roblox_UI_Loop_Calm_Music | Roblox | Creator Store, darmowy |
 | work | 9118934517 | Servo Motor 11 (SFX) | Roblox | Creator Store, darmowy |
 
+## Dźwięki Lodowej Krainy (Swiat2Teksty)
+
+Z Creator Store, konto Roblox (UserId 1), sprawdzone 2026-12-13: lista 302 zasobów konta (`toolbox-service`, filtr po twórcy) oraz `economy.roblox.com/v2/assets/<id>/details` → `IsPublicDomain: true`, `Creator.Id: 1`, bez ceny. Niczego nie wysyłano na konto, niczego nie wpięto do gry. Kod: `src/shared/Worlds/Ice/Sounds.luau`. Dźwięku nikt jeszcze nie odsłuchał, przypisania do czynności wynikają tylko z nazw zasobów.
+
+| Klucz | Identyfikator | Nazwa | Autor | Licencja |
+| --- | --- | --- | --- | --- |
+| roll | 16480554368 | Audio/Roblox_Pinball_Rolling_Single_Loop_01 | Roblox | Creator Store, darmowy |
+| wind | 15675021174 | Roblox_UI_Loop_Air_Whooshes | Roblox | Creator Store, darmowy |
+| snowmanDone | 17208335138 | Roblox GUI - Hello | Roblox | Creator Store, darmowy |
+| freezerOpen | 365549814 | FridgeOpen | Roblox | Creator Store, darmowy |
+| freezerClose | 365572712 | FridgeCloseShort | Roblox | Creator Store, darmowy |
+| squeak | 15675062723 | Roblox_UI_Whistle_Low | Roblox | Creator Store, darmowy |
+| react_snowcone | 12221976 | clickfast.wav | Roblox | Creator Store, darmowy |
+| react_cocoa | 12222152 | splat.wav | Roblox | Creator Store, darmowy |
+| react_pepper | 15675012262 | Roblox_UI_Whoosh_04 | Roblox | Creator Store, darmowy |
+| react_icicle | 16480576087 | Audio/Roblox_Pinball_Ball_Plastic_Slide_04 | Roblox | Creator Store, darmowy |
+| react_penguin | 12221952 | bfsl-minifigfoots1.mp3 | Roblox | Creator Store, darmowy |
+| react_caramel | 12222124 | Short spring sound.wav | Roblox | Creator Store, darmowy |
+| react_aurora | 16480570986 | Audio/Roblox_Pinball_Bumper_Low_Bells_02 | Roblox | Creator Store, darmowy |
+| react_truffle | 9120031442 | Thunder With Lion Roar Searing Blast Growl 3 (SFX) | Roblox | Creator Store, darmowy |
+
 ## Strona gry
 
 Obrazy wygenerowane 13.12.2026 wbudowanym generatorem OpenAI ImageGen na podstawie projektu gry, bez zewnętrznych ilustracji. Wszystkie pliki poniżej są w `assets/store/`.

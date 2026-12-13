@@ -77,7 +77,6 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
-- Swiat2Teksty (Claude Sonnet): teksty Lodowej Krainy w 9 językach i jej dźwięki (`src/shared/Worlds/Ice/Texts`, `Sounds.luau`, `tests/worlds_text.luau`), niczego nie wpina
 - Niespodzianki — kalendarz, Catch i cztery zdarzenia.
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
@@ -96,6 +95,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Swiat2Teksty (Claude Sonnet): 94 teksty Lodowej Krainy w 9 językach (`src/shared/Worlds/Ice/Texts`, nazwy potworów z `Monsters.json`) i 14 dźwięków tylko z konta Roblox (`Sounds.luau`, źródła w `ASSETS.md`), niewpięte; test `tests/worlds_text.luau` OK. Tłumaczeń nie sprawdził rodzimy użytkownik, dźwięków nikt nie słyszał, Studio nieużyte.
 - [x] Klient2 (Claude Sonnet): ClientReady (Runtime, Guard, test Lune), cena w sklepie tylko z Robloxa, jedno okno naraz, Zwrot przepisów wg reguły serwera (czeka na pole `Snapshot.refund` od Gracza), czat Robloxa poza licznikiem; pełne przejście na telefonie niewykonane, zrzuty w .agenci/zrzuty/klient2/
 - [x] Świat2 (Claude Opus): Lodowa Kraina gotowa do wpięcia po premierze i **niewpięta**: liczby, zapis, fabryka, wyspa, 20 bałwanów, 8 cukierków i reakcji; nowości 3,7 h (aktywny) i 5,9 h (zwykły), 3879 części przy 4133 w świecie 1. Zbieranie i oddawanie kuli niepotwierdzone w Studio, telefon niesprawdzony. Opis wpięcia i braki: [docs/SWIAT2.md](docs/SWIAT2.md).
 - [x] Gracz (gpt1) — PC 1450×764, 10 zakupów w 10 min bez dopłat, potem dwa razy 24/24 i rebirth, P7 z potwierdzeniem, plac z metą 10,95 s i deszcz ×2, poprawione strzałki i dźwięk Głodomora (bez odsłuchu), 56 kontroli OK.
