@@ -2,7 +2,6 @@
 local player = game:GetService("Players").LocalPlayer
 local shared = game:GetService("ReplicatedStorage").Shared
 local S = require(shared.Settings)
-local C = require(shared.Purchases)
 local Scope = require(script.Parent.Scope)
 local guidance = require(script.Parent.Guidance)
 local candies = require(script.Parent.Parent.Candies)
@@ -11,18 +10,12 @@ local run = game:GetService("RunService")
 local function attach(plot: Instance, m: Model, hud: any)
 	local scope = Scope.new()
 	scope.add(guidance(plot, m, hud))
-	local move = candies(m)
-	local machines = 0
-	local function update()
-		machines = 0
-		for i = 1, m:GetAttribute("Count") or 0 do
-			if C.purchases[i].kind == "machine" then
-				machines += 1
-			end
-		end
+	local motion = script.Parent.Parent:FindFirstChild("FactoryFx")
+	if motion and motion:IsA("ModuleScript") then
+		scope.add(require(motion).attach(m).destroy)
+	else
+		scope.add(candies(m).destroy)
 	end
-	scope.listen(m:GetAttributeChangedSignal("Count"), update)
-	update()
 	local inside = false
 	local function touch(value: boolean)
 		if inside ~= value then
@@ -33,10 +26,7 @@ local function attach(plot: Instance, m: Model, hud: any)
 	scope.add(function()
 		touch(false)
 	end)
-	scope.listen(run.PreRender, function(dt)
-		if machines > 0 then
-			move(dt, machines)
-		end
+	scope.listen(run.PreRender, function()
 		if plot:GetAttribute("Owner") ~= player.UserId or not player:GetAttribute("CanRebirth") then
 			touch(false)
 			return
