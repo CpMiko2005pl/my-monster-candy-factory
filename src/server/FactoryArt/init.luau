@@ -108,6 +108,7 @@ function FactoryArt.build(purchaseId: string, model: Model, cframe: CFrame, them
 		for _, i in { -1, 1 } do
 			orb("Eye", V(0.76 * i, 4.6, 1.79), 1.02, light)
 			orb("Pupil", V(0.76 * i, 4.6, 2.18), 0.56, ink)
+			orb("Gleam", V(0.76 * i - 0.09, 4.7, 2.42), 0.17, light)
 		end
 		orb("Fizz", V(-1.45, 8.95, 0), 0.53, glow, true):SetAttribute("FactoryMotion", theme.effect)
 		if purchaseId == "strawberry_machine" then
@@ -202,8 +203,9 @@ function FactoryArt.build(purchaseId: string, model: Model, cframe: CFrame, them
 				drum("Fondant", V(0, 5.71 + i * 0.72, 0), 0.21, 3.35 - i * 0.86, hex("D88A55"))
 			end
 		elseif gate == 17 then
+			drum("Reservoir", V(0, 5.21, -0.12), 3, 3.53, shell, front)
 			for i, hue in { hex("FF506B"), gold, hex("52ED9A"), hex("54B6FF"), hex("9752F1") } do
-				drum("Rainbow", V(0, 5.21, 1.8 - i * 0.6), 0.61, 3.84, hue, front)
+				drum("Rainbow", V(0, 5.21, 1.35 + i * 0.09), 0.16, 4.27 - i * 0.62, hue, front)
 			end
 		else
 			charm(V(0, 6.12, 0), 1.25)
@@ -256,7 +258,7 @@ function FactoryArt.build(purchaseId: string, model: Model, cframe: CFrame, them
 		local sign = part("Sign", V(0, 13.74, -2.76), V(19.42, 4.83, 1.24), shell)
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = Enum.NormalId.Back
-		gui.CanvasSize = Vector2.new(960, 240)
+		gui.CanvasSize = Vector2.new(416, 104)
 		gui.Parent = sign
 		local label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
@@ -281,6 +283,7 @@ function FactoryArt.build(purchaseId: string, model: Model, cframe: CFrame, them
 			drum("Stand", V(0, 0.98, 0), 1, 3.92, shell)
 			orb("Helper", V(0, 3, 0), 3.32, if x < 0 then stripe else glow)
 			for _, i in { -1, 1 } do
+				orb("Paw", V(i * 1.56, 2.71 + i * 0.45, 0.45), 0.91, light)
 				orb("Ear", V(i * 1.22, 4.1, 0), 1.15, trim)
 				orb("Eye", V(i * 0.61, 3.23, 1.44), 0.97, light)
 				orb("Pupil", V(i * 0.61, 3.22, 1.84), 0.49, ink)
