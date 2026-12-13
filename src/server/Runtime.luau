@@ -1,0 +1,251 @@
+--!strict
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local shared = game:GetService("ReplicatedStorage").Shared
+local E = require(shared.Economy)
+local C = require(shared.Purchases)
+local S = require(shared.Settings)
+local Session = require(script.Parent.Session)
+local Factory = require(script.Parent.Factory)
+
+local update: Session.Store = Session.memory()
+if not RunService:IsStudio() then
+	local store = game:GetService("DataStoreService"):GetDataStore(S.storeName)
+	update = function(key, transform)
+		return store:UpdateAsync(key, function(old)
+			local result = transform(old)
+			if result then
+				return result, { tonumber(key) }
+			end
+			return nil
+		end)
+	end
+end
+
+type Entry = {
+	session: Session.Session,
+	plot: Model,
+	model: Model?,
+	leaving: boolean,
+	rate: number,
+	last: number,
+	nextSave: number,
+	cooldown: number,
+	onPad: boolean,
+	onPile: boolean,
+	spawnConnection: RBXScriptConnection?,
+}
+local entries: { [Player]: Entry } = {}
+local plots: { Model } = {}
+local closing = false
+local Runtime = {}
+
+local function refresh(player: Player, e: Entry)
+	local p = e.session.data
+	e.rate = E.rate(C, p)
+	player:SetAttribute("Coins", p.coins)
+	player:SetAttribute("Income", e.rate)
+	player:SetAttribute("Rebirths", p.rebirths)
+	local m = e.model :: Model
+	Factory.offer(m, p.count, E.price(C, p))
+	Factory.pile(m, math.floor(p.pile))
+end
+
+local function accrue(e: Entry)
+	local now = time()
+	E.accrue(e.session.data, e.rate, now - e.last)
+	e.last = now
+end
+
+local function inside(pos: Vector3, target: BasePart): boolean
+	local d = pos - target.Position
+	return d.Y >= 0 and d.Y <= S.maxHeight and d.X * d.X + d.Z * d.Z <= S.padRadius ^ 2
+end
+
+local function tickFactory(player: Player, e: Entry)
+	local m = e.model
+	if not m or e.leaving then
+		return
+	end
+	if e.session.state == "closed" or os.time() >= e.session.expires then
+		player:Kick("Session expired. Please reconnect.")
+		return
+	end
+	local p = e.session.data
+	accrue(e)
+	local amount = math.floor(p.pile)
+	if amount ~= m:GetAttribute("Amount") then
+		Factory.pile(m, amount)
+	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if
+		not root
+		or not root:IsA("BasePart")
+		or not humanoid
+		or humanoid.Health <= 0
+		or e.plot:GetAttribute("Owner") ~= player.UserId
+	then
+		return
+	end
+	local pad, pile = inside(root.Position, m.Pad), inside(root.Position, m.Pile)
+	local buying, collecting = pad and not e.onPad, pile and not e.onPile
+	e.onPad, e.onPile = pad, pile
+	if time() < e.cooldown or not (buying or collecting) then
+		return
+	end
+	e.cooldown = time() + S.cooldown
+	if collecting then
+		if E.collect(p) > 0 then
+			refresh(player, e)
+		end
+		return
+	end
+	local item = C.purchases[p.count + 1]
+	if item then
+		if not E.buy(C, p, item.id) then
+			return
+		end
+		Factory.build(m, p.count)
+	elseif E.rebirth(C, p) then
+		m:Destroy()
+		e.model = Factory.open(e.plot)
+	else
+		return
+	end
+	refresh(player, e)
+end
+
+local function leave(player: Player)
+	local e = entries[player]
+	if not e or e.leaving then
+		return
+	end
+	e.leaving = true
+	if e.spawnConnection then
+		e.spawnConnection:Disconnect()
+	end
+	if e.model then
+		accrue(e)
+		e.model:Destroy()
+	end
+	e.plot:SetAttribute("Owner", nil)
+	while e.session.state == "loading" or e.session.state == "saving" do
+		task.wait()
+	end
+	if e.session.state == "active" and not Session.save(e.session, true) then
+		warn("Final save failed")
+	end
+	entries[player] = nil
+end
+
+local function join(player: Player)
+	if closing or entries[player] or player.Parent ~= Players then
+		return
+	end
+	local plot = nil
+	for _, candidate in plots do
+		if not candidate:GetAttribute("Owner") then
+			plot = candidate
+			break
+		end
+	end
+	if not plot then
+		player:Kick("All factories are occupied.")
+		return
+	end
+	plot:SetAttribute("Owner", player.UserId)
+	local session = Session.new(update, player.UserId, HttpService:GenerateGUID(false), S, os.time, function(delay)
+		task.wait(delay)
+	end)
+	local e: Entry = {
+		plot = plot,
+		session = session,
+		model = nil,
+		leaving = false,
+		rate = 0,
+		last = time(),
+		nextSave = time() + S.autosave,
+		cooldown = 0,
+		onPad = false,
+		onPile = false,
+		spawnConnection = nil,
+	}
+	entries[player] = e
+	local function spawnAtPlot(char: Model)
+		if char:WaitForChild("HumanoidRootPart", 10) and not e.leaving and player.Character == char then
+			char:PivotTo(e.plot:GetPivot() * CFrame.new(4, 4, 26))
+		end
+	end
+	e.spawnConnection = player.CharacterAdded:Connect(spawnAtPlot)
+	if player.Character then
+		task.spawn(spawnAtPlot, player.Character)
+	end
+	if
+		not Session.load(session, E.new, function(p)
+			return E.valid(C, p)
+		end, function()
+			return not e.leaving and player.Parent == Players
+		end)
+	then
+		if not e.leaving then
+			leave(player)
+			player:Kick("Could not load your factory. Please reconnect.")
+		end
+		return
+	end
+	local m = Factory.open(e.plot)
+	for i = 1, session.data.count do
+		Factory.build(m, i)
+	end
+	e.model = m
+	e.last = time()
+	refresh(player, e)
+end
+
+function Runtime.start()
+	for i = 1, S.plots do
+		table.insert(plots, Factory.plot(i))
+	end
+	Players.PlayerRemoving:Connect(leave)
+	Players.PlayerAdded:Connect(join)
+	for _, player in Players:GetPlayers() do
+		task.spawn(join, player)
+	end
+	game:BindToClose(function()
+		closing = true
+		for player in table.clone(entries) do
+			task.spawn(leave, player)
+		end
+		while next(entries) do
+			task.wait()
+		end
+	end)
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed < S.step then
+			return
+		end
+		elapsed = 0
+		for player, e in entries do
+			tickFactory(player, e)
+			if e.model and not e.leaving and time() >= e.nextSave and e.session.state == "active" then
+				e.nextSave = time() + S.autosave
+				task.spawn(function()
+					if not Session.save(e.session, false) then
+						warn("Autosave failed")
+					end
+				end)
+			end
+		end
+	end)
+end
+
+function Runtime.progress(player: Player): E.Progress?
+	local e = entries[player]
+	return if e and e.model and not e.leaving then e.session.data else nil
+end
+return Runtime
