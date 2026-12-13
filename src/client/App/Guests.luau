@@ -2,6 +2,7 @@
 local player = game:GetService("Players").LocalPlayer
 local short = require(game:GetService("ReplicatedStorage").Shared.Format)
 local Scope = require(script.Parent.Scope)
+local Holiday = require(script.Parent.Parent.Holiday)
 local Fx = require(script.Parent.Parent.Fx)
 local Network = require(script.Parent.Network)
 
@@ -45,9 +46,16 @@ return function(net: typeof(Network()), hud: any)
 		if not customers or not customers:IsA("ModuleScript") or not monsters or not monsters:IsA("ModuleScript") then
 			return function() end
 		end
+		local provider = require(monsters)
 		local site = require(customers).start({
 			factory = m,
-			monsters = require(monsters),
+			monsters = {
+				create = function(species: string, parent: Instance, at: CFrame)
+					local actor = provider.create(species, parent, at)
+					Holiday.hat(actor.model)
+					return actor
+				end,
+			},
 			serve = function(id: number)
 				if plot:GetAttribute("Owner") == player.UserId then
 					net.send("ServeGourmet", id)

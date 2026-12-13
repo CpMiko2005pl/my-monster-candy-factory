@@ -157,6 +157,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	end
 	local income, recipe, day, reward, away = 0, 0, 1, 0, 0
 	local ready, available = false, false
+	local onPad = false
 	local owned: { [string]: boolean } = {}
 	local quotes: { [string]: number } = {}
 	local album: { [number]: Entry } = {}
@@ -451,8 +452,8 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 					action = actions.claimGift
 				end
 			elseif reset then
-				caption = if ready then "confirm" else "locked"
-				if ready then
+				caption = if not ready then "locked" elseif onPad then "confirm" else "findPad"
+				if ready and onPad then
 					action = actions.rebirth
 				end
 			else
@@ -551,8 +552,11 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			show(active)
 		end
 	end
-	function handle.openRecipe()
-		show("rebirth")
+	function handle.setOnPad(touching: boolean)
+		onPad = touching
+		if touching or active == "rebirth" then
+			show("rebirth")
+		end
 	end
 	function handle.setSettings(values: any)
 		local language = values.language
@@ -580,6 +584,9 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		end
 	end
 	function handle.setRebirth(count: number, canReset: boolean)
+		if count > recipe and active == "rebirth" then
+			show("")
+		end
 		recipe, ready = count, canReset
 		if active == "rebirth" then
 			show(active)
@@ -601,21 +608,29 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		away = amount
 		show("offline")
 	end
+	local pending: { string } = {}
 	local toast: Frame? = nil
-	function handle.notify(key: string, value: string?)
-		if toast then
-			toast:Destroy()
+	local function displayNext()
+		if toast or not gui.Parent or #pending == 0 then
+			return
 		end
+		local message = table.remove(pending, 1) or ""
 		local w = math.min(320, width - 30)
 		local f = box(root, "Toast", width / 2, if width < 530 then 142 else 80, w, 44, ink, 19)
 		f.AnchorPoint = Vector2.new(0.5, 0)
 		A.stroke(f, mint, 2)
-		label(f, if value then string.format(t(key), value) else t(key), 8, 3, w - 16, 38, 19, white)
+		label(f, message, 8, 3, w - 16, 38, 19, white)
 		pop(f)
 		toast = f
 		task.delay(2.4, function()
 			f:Destroy()
+			toast = nil
+			displayNext()
 		end)
+	end
+	function handle.notify(key: string, value: string?)
+		table.insert(pending, if value then string.format(t(key), value) else t(key))
+		displayNext()
 	end
 	function handle.destroy()
 		if animation then

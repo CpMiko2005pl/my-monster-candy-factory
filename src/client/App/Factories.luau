@@ -24,26 +24,32 @@ local function attach(plot: Instance, m: Model, hud: any)
 	scope.listen(m:GetAttributeChangedSignal("Count"), update)
 	update()
 	local inside = false
+	local function touch(value: boolean)
+		if inside ~= value then
+			inside = value
+			hud.setOnPad(value)
+		end
+	end
+	scope.add(function()
+		touch(false)
+	end)
 	scope.listen(run.PreRender, function(dt)
 		if machines > 0 then
 			move(dt, machines)
 		end
 		if plot:GetAttribute("Owner") ~= player.UserId or not player:GetAttribute("CanRebirth") then
-			inside = false
+			touch(false)
 			return
 		end
 		local pad = m:FindFirstChild("Pad")
 		local root = player.Character and player.Character.PrimaryPart
 		if not root or not pad or not pad:IsA("BasePart") then
-			inside = false
+			touch(false)
 			return
 		end
 		local d = root.Position - pad.Position
 		local touching = d.Y >= 0 and d.Y <= S.maxHeight and d.X * d.X + d.Z * d.Z <= S.padRadius ^ 2
-		if touching and not inside then
-			hud.openRecipe()
-		end
-		inside = touching
+		touch(touching)
 	end)
 	return scope.destroy
 end

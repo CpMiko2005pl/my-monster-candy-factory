@@ -6,6 +6,9 @@ local WorldFx = if source and source:IsA("ModuleScript") then require(source) el
 
 return function(hud: any)
 	local scope = Scope.new()
+	local Holiday = require(script.Parent.Parent.Holiday)
+	Holiday.start()
+	scope.add(Holiday.destroy)
 	if WorldFx then
 		WorldFx.start()
 	end
