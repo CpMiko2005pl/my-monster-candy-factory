@@ -182,6 +182,7 @@ return function(anchor: BasePart, info: Info): Handle
 	local icon = buildIcon(model, current)
 	local coins = 0
 	local shownFill = 0
+	local faded = 0
 	local wasAffordable = false
 	local pop = 0
 
@@ -232,9 +233,13 @@ return function(anchor: BasePart, info: Info): Handle
 		local popLift = 0.7 * math.sin(math.clamp(pop / 0.4, 0, 1) * math.pi)
 		local bob = 0.25 * math.sin(now * 2.2) + (if affordable then 0.15 * math.sin(now * 6) else 0)
 		local pivot = base * CFrame.new(0, 3 + bob + popLift, 0) * CFrame.Angles(0, now * 0.7 % (math.pi * 2), 0)
+		-- whoever stands on the pad is inside the icon, so it fades away and the player stays visible
+		local character = game:GetService("Players").LocalPlayer.Character
+		local away = if character then (character:GetPivot().Position - anchor.Position) * V(1, 0, 1) else V(99, 0, 0)
+		faded = Kit.damp(faded, if away.Magnitude < 5 then 0.88 else 0, 10, dt)
 		for _, item in icon do
 			item.part.CFrame = pivot * item.offset
-			item.part.Transparency = 0
+			item.part.Transparency = faded
 			if affordable then
 				item.part.Color = item.color
 				item.part.Material = item.material
