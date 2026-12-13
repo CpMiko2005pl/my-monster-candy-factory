@@ -194,7 +194,9 @@ end
 function Factory.offer(m: Model, count: number, price: number)
 	local item = config.purchases[count + 1]
 	local pad = m.Pad
-	pad.Position = m:GetPivot() * V(if not item then -10 elseif count % 2 == 0 then 4 else 13, 0.56, 14)
+	local alternate = count % 2 == 1
+	pad.Position = m:GetPivot()
+		* V(if not item then -10 elseif alternate then 13 else 4, 0.56, if alternate then 18 else 14)
 	pad.Color = if item then mint else pink
 	m:SetAttribute("Price", price)
 	m:SetAttribute("Count", count)

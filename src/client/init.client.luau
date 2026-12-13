@@ -70,14 +70,28 @@ for _, key in { "Coins", "Income" } do
 	player:GetAttributeChangedSignal(key):Connect(display)
 end
 
-local function tag(p: BasePart, width: number, color: Color3)
-	local b = Instance.new("BillboardGui")
-	b.Size = UDim2.fromOffset(width, 52)
-	b.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
-	b.AlwaysOnTop = true
-	b.MaxDistance = 60
-	b.Parent = p
-	return label(b, color)
+local function tag(width: number, color: Color3)
+	local t = label(gui, color)
+	t.Visible = false
+	t.AnchorPoint = Vector2.new(0.5, 1)
+	t.Size = UDim2.fromOffset(width, 48)
+	return t
+end
+local function project(t: TextLabel, p: BasePart, enabled: boolean)
+	local camera = workspace.CurrentCamera
+	if not enabled or not camera or (camera.CFrame.Position - p.Position).Magnitude > 80 then
+		t.Visible = false
+		return
+	end
+	local point, visible = camera:WorldToScreenPoint(p.Position + Vector3.new(0, 3, 0))
+	t.Visible = visible
+	if visible then
+		local half = t.AbsoluteSize.X / 2
+		t.Position = UDim2.fromOffset(
+			math.clamp(point.X, half, math.max(half, gui.AbsoluteSize.X - half)),
+			math.max(106, point.Y)
+		)
+	end
 end
 local function attach(plot: Model, m: Model)
 	local pad = m:WaitForChild("Pad", 5)
@@ -87,11 +101,8 @@ local function attach(plot: Model, m: Model)
 	end
 	local move = candies(m)
 	local machines = 0
-	local buy, cash
-	if plot:GetAttribute("Owner") == player.UserId then
-		buy = tag(pad :: BasePart, 220, mint)
-		cash = tag(pile :: BasePart, 126, gold)
-	end
+	local buy = tag(218, mint)
+	local cash = tag(110, gold)
 	local function offer()
 		local count = m:GetAttribute("Count") or 0
 		machines = 0
@@ -99,9 +110,6 @@ local function attach(plot: Model, m: Model)
 			if C.purchases[i].kind == "machine" then
 				machines += 1
 			end
-		end
-		if not buy then
-			return
 		end
 		local item = C.purchases[count + 1]
 		if item then
@@ -114,11 +122,7 @@ local function attach(plot: Model, m: Model)
 		end
 	end
 	local function amount()
-		if not cash then
-			return
-		end
 		local n = m:GetAttribute("Amount") or 0
-		cash.Visible = n > 0 or machines > 0
 		cash.Text = (if pl then "Zbierz\n" else "Collect\n") .. format(n)
 	end
 	m:GetAttributeChangedSignal("Count"):Connect(offer)
@@ -126,13 +130,26 @@ local function attach(plot: Model, m: Model)
 	m:GetAttributeChangedSignal("Amount"):Connect(amount)
 	offer()
 	amount()
-	local connection = game:GetService("RunService").Heartbeat:Connect(function(dt)
+	local connection = game:GetService("RunService").PreRender:Connect(function(dt)
+		local owned = plot:GetAttribute("Owner") == player.UserId
+		project(buy, pad :: BasePart, owned)
+		project(cash, pile :: BasePart, owned and machines > 0)
+		if
+			buy.Visible
+			and cash.Visible
+			and math.abs(buy.Position.X.Offset - cash.Position.X.Offset) < 170
+			and math.abs(buy.Position.Y.Offset - cash.Position.Y.Offset) < 54
+		then
+			cash.Position = UDim2.fromOffset(cash.Position.X.Offset, buy.Position.Y.Offset + 54)
+		end
 		if machines > 0 then
 			move(dt, machines)
 		end
 	end)
 	m.Destroying:Connect(function()
 		connection:Disconnect()
+		buy:Destroy()
+		cash:Destroy()
 	end)
 end
 for i = 1, S.plots do

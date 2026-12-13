@@ -31,7 +31,8 @@ type Entry = {
 	rate: number,
 	last: number,
 	nextSave: number,
-	cooldown: number,
+	nextBuy: number,
+	nextCollect: number,
 	onPad: boolean,
 	onPile: boolean,
 	spawnConnection: RBXScriptConnection?,
@@ -93,16 +94,17 @@ local function tickFactory(player: Player, e: Entry)
 	local pad, pile = inside(root.Position, m.Pad), inside(root.Position, m.Pile)
 	local buying, collecting = pad and not e.onPad, pile and not e.onPile
 	e.onPad, e.onPile = pad, pile
-	if time() < e.cooldown or not (buying or collecting) then
-		return
-	end
-	e.cooldown = time() + S.cooldown
-	if collecting then
+	if collecting and time() >= e.nextCollect then
+		e.nextCollect = time() + S.cooldown
 		if E.collect(p) > 0 then
 			refresh(player, e)
 		end
 		return
 	end
+	if not buying or time() < e.nextBuy then
+		return
+	end
+	e.nextBuy = time() + S.cooldown
 	local item = C.purchases[p.count + 1]
 	if item then
 		if not E.buy(C, p, item.id) then
@@ -168,7 +170,8 @@ local function join(player: Player)
 		rate = 0,
 		last = time(),
 		nextSave = time() + S.autosave,
-		cooldown = 0,
+		nextBuy = 0,
+		nextCollect = 0,
 		onPad = false,
 		onPile = false,
 		spawnConnection = nil,
