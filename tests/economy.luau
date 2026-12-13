@@ -29,3 +29,9 @@ assert(not e.valid(c, p))
 p.count = 1
 p.version = 2
 assert(not e.valid(c, p))
+p.version = 1
+p.coins = 2 ^ 60
+assert(not e.valid(c, p) and not e.buy(c, p, "serving_window"))
+p.coins = 2 ^ 53 - 2
+p.pile = 4
+assert(e.collect(p) == 1 and p.pile == 3 and e.valid(c, p))

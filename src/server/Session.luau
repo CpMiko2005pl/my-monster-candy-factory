@@ -98,7 +98,7 @@ function Session.load(s: Session, create: () -> any, valid: (any) -> boolean, pr
 		end
 		return { data = if old then old.data else create(), owner = s.token, expires = s.now() + s.lease }
 	end)
-	if not result then
+	if not result or result.expires <= s.now() then
 		s.state = "closed"
 		return false
 	end

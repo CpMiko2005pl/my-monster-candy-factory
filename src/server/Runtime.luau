@@ -254,6 +254,16 @@ end
 
 function Runtime.progress(player: Player): E.Progress?
 	local e = entries[player]
-	return if e and e.model and not e.leaving then e.session.data else nil
+	if
+		closing
+		or not e
+		or not e.model
+		or e.leaving
+		or e.session.state ~= "active"
+		or e.session.expires <= os.time()
+	then
+		return nil
+	end
+	return e.session.data
 end
 return Runtime

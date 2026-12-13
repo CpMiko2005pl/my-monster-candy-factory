@@ -1,5 +1,6 @@
 --!strict
 local Economy = {}
+local MAX_INTEGER = 2 ^ 53 - 1
 export type Progress = { version: number, coins: number, count: number, rebirths: number, pile: number }
 export type Config = {
 	rebirth: { incomeBonus: number, priceGrowth: number },
@@ -16,7 +17,7 @@ function Economy.valid(c: Config, p: any): boolean
 	end
 	for _, key in { "coins", "pile", "count", "rebirths" } do
 		local v = p[key]
-		if type(v) ~= "number" or not (v >= 0 and v < math.huge) then
+		if type(v) ~= "number" or not (v >= 0 and v <= MAX_INTEGER) then
 			return false
 		end
 	end
@@ -37,11 +38,11 @@ function Economy.rate(c: Config, p: Progress): number
 end
 
 function Economy.accrue(p: Progress, rate: number, seconds: number)
-	p.pile += rate * math.max(seconds, 0)
+	p.pile = math.min(MAX_INTEGER, p.pile + rate * math.max(seconds, 0))
 end
 
 function Economy.collect(p: Progress): number
-	local amount = math.floor(p.pile)
+	local amount = math.min(math.floor(p.pile), MAX_INTEGER - p.coins)
 	p.pile -= amount
 	p.coins += amount
 	return amount
@@ -61,7 +62,7 @@ function Economy.buy(c: Config, p: Progress, id: string): boolean
 		return false
 	end
 	local cost = Economy.price(c, p)
-	if p.coins < cost then
+	if not Economy.valid(c, p) or p.coins < cost then
 		return false
 	end
 	p.coins -= cost

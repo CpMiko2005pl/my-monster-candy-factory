@@ -26,6 +26,13 @@ local function load(s, present)
 	end)
 end
 local a = new("a")
+local delayed = new("delayed")
+delayed.update = function(key, transform)
+	local result = update(key, transform)
+	now += settings.lease + 1
+	return result
+end
+assert(not load(delayed) and delayed.state == "closed" and delayed.data == nil)
 assert(load(a) and not load(a))
 a.data.coins = 77
 assert(not load(new("b")))
