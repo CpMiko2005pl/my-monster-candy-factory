@@ -84,7 +84,7 @@ local function attach(part: Instance, event: RemoteEvent)
 end
 
 local function display(stat: string)
-	local render = Boards.create(stat, Language.get() == "pl")
+	local render = Boards.create(stat)
 	local function refresh()
 		local encoded = shared:GetAttribute("Top" .. stat)
 		if encoded then
