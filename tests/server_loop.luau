@@ -104,3 +104,12 @@ clock += 86400
 assert(s.data.count == 3 and U.change(entry, "RefundRecipes", nil, clock))
 assert(not U.change(entry, "RefundRecipes", nil, clock))
 assert(E.price(C, s.data, 0.5) == math.ceil(E.price(C, s.data) / 2))
+assert(U.change(entry, "BuyRecipe", "rain", clock))
+local storm = Production.new(C, entries, 0, function() end)
+local start = s.data.pile
+storm.rain(10, "test")
+local _, ends = storm.state()
+assert(ends == 10 + require("../src/shared/FeatureConfig").rainSeconds + entry.effects.rainSecondsAdd)
+local normal = storm.rate(entry, 0, true)
+storm.step(ends + 5)
+assert(math.abs(s.data.pile - start - normal * (10 + (ends - 10) * 2 + 5)) < 1e-5)

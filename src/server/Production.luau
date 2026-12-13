@@ -22,10 +22,25 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 		)
 		return if offline then amount else live.income(amount, g, t)
 	end
+	-- The longest unlocked duration applies once to a shared storm.
+	local function extend(after: any, now: number)
+		local adjusted = live.rain(g, after, now)
+		if after.rainEnd > g.rainEnd then
+			local bonus = 0
+			for _, e in entries do
+				if e.model and not e.leaving and e.effects and e.session.state ~= "closed" then
+					bonus = math.max(bonus, e.effects.rainSecondsAdd)
+				end
+			end
+			local cycles = (after.rainEnd - math.max(g.rainEnd, now)) / F.rainSeconds
+			adjusted.rainEnd += cycles * bonus
+		end
+		return adjusted
+	end
 	local function step(now: number)
 		while now > last do
 			local stop = if last < g.rainEnd then math.min(now, g.rainEnd) else now
-			local sales, total, bonus = 0, 0, 0
+			local sales, total = 0, 0
 			for _, e in entries do
 				if e.model and not e.leaving and e.session.state ~= "closed" then
 					local p = e.session.data
@@ -33,17 +48,13 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 					local current = rate(e, last)
 					E.accrue(p, current, stop - last)
 					sales += (p.pile - before) / (if e.effects then e.effects.fillMult else 1)
-					if e.effects and current > 0 then
-						bonus = math.max(bonus, e.effects.rainSecondsAdd)
-					end
 					total += current
 				end
 			end
 			local nextState, full = Gobbler.feed(g, stop, sales, total)
-			g = live.rain(g, nextState, stop)
+			g = extend(nextState, stop)
 			last = stop
 			if full then
-				g.rainEnd += bonus
 				announce("")
 			end
 		end
@@ -56,7 +67,7 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 		end,
 		rain = function(now: number, by: string)
 			step(now)
-			g = live.rain(g, Gobbler.rain(g, now), now)
+			g = extend(Gobbler.rain(g, now), now)
 			announce(by)
 		end,
 	}
