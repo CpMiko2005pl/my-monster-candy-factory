@@ -1,6 +1,11 @@
 --!strict
 local locale: { [string]: { [string]: string } } = {
 	en = {
+		shopTab = "Shop",
+		albumTab = "Album",
+		giftTab = "Gift",
+		rebirthTab = "Recipe",
+		settingsTab = "Options",
 		shop = "Shop",
 		album = "Monster album",
 		gift = "Daily gift",
@@ -59,6 +64,11 @@ local locale: { [string]: { [string]: string } } = {
 		error = "Try again later",
 	},
 	pl = {
+		shopTab = "Sklep",
+		albumTab = "Album",
+		giftTab = "Prezent",
+		rebirthTab = "Przepis",
+		settingsTab = "Opcje",
 		shop = "Sklep",
 		album = "Album potworów",
 		gift = "Prezent dnia",

@@ -1,0 +1,528 @@
+--!strict
+local Tween = game:GetService("TweenService")
+local Market = game:GetService("MarketplaceService")
+local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local catalog = require(shared:WaitForChild("ShopCatalog"))
+local locale = require(shared:WaitForChild("Locale"))
+local short = require(shared:WaitForChild("Format"))
+local A = require(script.Art)
+local box, icon = A.box, A.icon
+local ink, cream, pink, mint, purple, gold, white = A.ink, A.cream, A.pink, A.mint, A.purple, A.gold, A.white
+local offset = UDim2.fromOffset
+local Ui = {}
+export type Actions = {
+	buyPass: (string) -> (),
+	buyProduct: (string) -> (),
+	claimGift: () -> (),
+	rebirth: () -> (),
+	setSetting: (string, boolean | string) -> (),
+}
+export type Entry = { en: string, pl: string }
+local function pop(g: GuiObject)
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.93
+	scale.Parent = g
+	Tween:Create(scale, TweenInfo.new(0.23, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+local function label(
+	p: Instance,
+	str: string,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	size: number,
+	color: Color3?,
+	left: boolean?
+): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Position = offset(x, y)
+	l.Size = offset(w, h)
+	l.Font = Enum.Font.FredokaOne
+	l.TextColor3 = color or ink
+	l.Text = str
+	l.TextScaled = true
+	l.TextWrapped = true
+	if left then
+		l.TextXAlignment = Enum.TextXAlignment.Left
+	end
+	local c = Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = size
+	c.Parent = l
+	l.Parent = p
+	return l
+end
+local function button(
+	p: Instance,
+	name: string,
+	str: string,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	color: Color3,
+	click: (() -> ())?
+): TextButton
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.Position = offset(x, y)
+	b.Size = offset(w, h)
+	b.BackgroundColor3 = color
+	b.BorderSizePixel = 0
+	A.round(b, 15)
+	A.paint(b)
+	A.stroke(b, ink, 2)
+	if str ~= "" then
+		label(b, str, 5, 3, w - 10, h - 6, 18, if color == purple then white else ink)
+	end
+	if click then
+		b.Activated:Connect(click)
+		local function hover(to: Color3)
+			Tween:Create(b, TweenInfo.new(0.16), { BackgroundColor3 = to }):Play()
+		end
+		b.MouseEnter:Connect(function()
+			hover(color:Lerp(white, 0.27))
+		end)
+		b.MouseLeave:Connect(function()
+			hover(color)
+		end)
+	else
+		b.Selectable = false
+		b.Active = false
+	end
+	b.Parent = p
+	return b
+end
+function Ui.mount(playerGui: PlayerGui, actions: Actions)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "CandyUI"
+	gui.DisplayOrder = 20
+	gui.AutoLocalize = false
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = playerGui
+	local root = box(gui, "Safe", 0, 0, 0, 0, nil)
+	root.Size = UDim2.fromScale(1, 1)
+	local hud = box(root, "HUD", 0, 0, 0, 0, nil)
+	local wallet = box(hud, "Wallet", 10, 8, 174, 56, ink, 20)
+	A.stroke(wallet, cream, 2)
+	icon(wallet, "coins", 6, 6, 44)
+	local balance = label(wallet, "", 54, 1, 112, 32, 28, white, true)
+	local rate = label(wallet, "", 54, 31, 112, 21, 17, mint, true)
+	local menu = box(hud, "Menu", 0, 0, 0, 0, nil)
+	local shade = box(root, "Shade", 0, 0, 0, 0, ink)
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.Active = true
+	shade.BackgroundTransparency = 0.38
+	local lang = if game:GetService("LocalizationService").RobloxLocaleId:sub(1, 2) == "pl" then "pl" else "en"
+	local function t(key: string): string
+		return locale[lang][key] or key
+	end
+	local income, recipe, day, reward, away = 0, 0, 1, 0, 0
+	local ready, available = false, false
+	local owned: { [string]: boolean } = {}
+	local album: { [number]: Entry } = {}
+	local settings: { [string]: boolean } = { music = true, effects = true }
+	local prices: { [string]: number } = {}
+	local requested: { [string]: boolean } = {}
+	local active = ""
+	local page = 1
+	local passes = true
+	local width, height = 0, 0
+	local function drawShop(p: Frame, w: number, h: number, refresh: () -> ())
+		for i, key in { "passes", "products" } do
+			local selectPass = i == 1
+			local half = math.floor((w - 8) / 2)
+			button(
+				p,
+				key,
+				t(key),
+				(i - 1) * (half + 8),
+				0,
+				half,
+				44,
+				if passes == selectPass then purple else A.pastel,
+				function()
+					local oldList = p:FindFirstChildOfClass("ScrollingFrame")
+					if oldList then
+						oldList.CanvasPosition = Vector2.zero
+					end
+					passes = selectPass
+					refresh()
+				end
+			)
+		end
+		local list = Instance.new("ScrollingFrame")
+		list.Name = "Items"
+		list.Position = offset(0, 51)
+		list.Size = offset(w, h - 51)
+		list.ScrollingDirection = Enum.ScrollingDirection.Y
+		list.BackgroundTransparency = 1
+		list.BorderSizePixel = 0
+		list.ScrollBarThickness = 4
+		list.ScrollBarImageColor3 = purple
+		list.Parent = p
+		local y = 0
+		for i, item in catalog do
+			if passes ~= item.pass then
+				continue
+			end
+			local id = item.id
+			local live = item.robloxId > 0
+			local has = passes and owned[id]
+			local bh = if w < 360 then 112 else 90
+			local row = box(list, id, 0, y, w - 8, bh, white, 16)
+			local x = if w >= 410 then 65 else 10
+			if x > 10 then
+				local badge = box(row, "Badge", 7, 20, 48, 48, ({ cream, A.pastel, mint })[i % 3 + 1], 16)
+				icon(badge, id, 4, 4, 40, i)
+			end
+			local desc = t(id .. "Info")
+			local amount = math.floor(income * (item.minutes or 0) * 60)
+			if item.minutes then
+				desc = string.format(desc, string.format("%.0f", amount), item.minutes)
+			end
+			local tw = w - x - 132
+			label(row, t(id), x, 5, tw, 26, 20, ink, true)
+			label(row, desc, x, 31, tw, bh - 36, 16, A.dark, true)
+			local price = label(
+				row,
+				string.format(t("price"), prices[id] or item.price),
+				w - 122,
+				bh / 2 - 35,
+				106,
+				20,
+				16,
+				A.dark
+			)
+			local buy: (() -> ())? = nil
+			if live and not has and (not item.minutes or amount > 0) then
+				buy = function()
+					if item.pass then
+						actions.buyPass(id)
+					else
+						actions.buyProduct(id)
+					end
+				end
+			end
+			local caption = if has then t("owned") elseif not live then t("soon") else price.Text
+			price.Visible = not live
+			button(
+				row,
+				"Buy",
+				caption,
+				w - 121,
+				if live then bh / 2 - 22 else bh / 2 - 10,
+				104,
+				44,
+				if buy then mint else A.pastel,
+				buy
+			)
+			if live and not requested[id] then
+				requested[id] = true
+				task.spawn(function()
+					local ok, info = pcall(function()
+						return Market:GetProductInfoAsync(
+							item.robloxId,
+							if item.pass then Enum.InfoType.GamePass else Enum.InfoType.Product
+						)
+					end)
+					if ok and info.PriceInRobux then
+						prices[id] = info.PriceInRobux
+						if active == "shop" and passes == item.pass and gui.Parent then
+							refresh()
+						end
+					end
+				end)
+			end
+			y += bh + 7
+		end
+		list.CanvasSize = offset(0, y)
+	end
+	local function drawAlbum(p: Frame, w: number, h: number, refresh: () -> ())
+		local cols = if h > w then 2 else 3
+		local cw, ch = math.floor((w + 8) / cols) - 8, math.floor((h - 48) / (6 / cols)) - 8
+		for i = 0, 5 do
+			local n = (page - 1) * 6 + i + 1
+			local entry = album[n]
+			local tile = box(
+				p,
+				"Slot" .. n,
+				(i % cols) * (cw + 8),
+				math.floor(i / cols) * (ch + 8),
+				cw,
+				ch,
+				if entry then white else A.pastel,
+				15
+			)
+			local side = math.min(ch - 18, cw - 6, 80)
+			icon(tile, "monster", (cw - side) / 2, (ch - 18 - side) / 2, side, n, not entry)
+			label(
+				tile,
+				if entry then (if lang == "pl" then entry.pl else entry.en) else t("unknown"),
+				3,
+				ch - 20,
+				cw - 6,
+				19,
+				16
+			)
+		end
+		for i, key in { "prev", "next" } do
+			local b = button(p, key, "", if i == 1 then 0 else w - 48, h - 44, 48, 44, mint, function()
+				page = (page - 1 + (if i == 1 then -1 else 1)) % 4 + 1
+				refresh()
+			end)
+			icon(b, key, 6, 4, 36)
+		end
+		label(p, string.format(t("page"), page), 54, h - 46, w - 108, 24, 21)
+		label(p, t("bonus"), 54, h - 22, w - 108, 21, 15, A.dark)
+	end
+	local function drawSettings(p: Frame, w: number, h: number, refresh: () -> ())
+		local step = math.min(80, math.floor(h / 3))
+		for i, key in { "music", "effects", "language" } do
+			local y = (h - 3 * step) / 2 + (i - 1) * step
+			local row = box(p, key, 0, y, w, step - 5, white, 16)
+			label(row, t(key), 14, 0, w - 150, step - 5, 21, ink, true)
+			local value = if i == 3 then "lang" elseif settings[key] then "on" else "off"
+			button(
+				row,
+				"Toggle",
+				t(value),
+				w - 122,
+				(step - 49) / 2,
+				114,
+				44,
+				if i == 3 then purple elseif settings[key] then mint else A.pastel,
+				function()
+					if i == 3 then
+						lang = if lang == "en" then "pl" else "en"
+					else
+						settings[key] = not settings[key]
+					end
+					refresh()
+					actions.setSetting(key, if i == 3 then lang else settings[key])
+				end
+			)
+		end
+	end
+	local function show(key: string)
+		if key == "" then
+			for _, b in menu:GetChildren() do
+				local caption = b:FindFirstChildOfClass("TextLabel")
+				if caption then
+					caption.Text = t(b.Name .. "Tab")
+				end
+			end
+		end
+		local changed = active ~= key
+		local scroll = shade:FindFirstChildWhichIsA("ScrollingFrame", true)
+		local position = if scroll then scroll.CanvasPosition else Vector2.zero
+		active = key
+		shade:ClearAllChildren()
+		shade.Visible = key ~= ""
+		hud.Visible = not shade.Visible
+		rate.Text = string.format(t("rate"), short(income))
+		if not shade.Visible then
+			return
+		end
+		local tall = height > width
+		local side = if tall then 12 else math.clamp((width - 345) / 2, 12, 145)
+		local wide = key == "shop" or key == "album"
+		local pw = math.floor(math.min(width - side * 2, if wide then 554 else 416))
+		local ph = math.floor(math.min(height - 18, if wide then 474 else 356))
+		local panel = box(shade, "Panel", width / 2, height / 2, pw, ph, cream, 24)
+		panel.AnchorPoint = Vector2.new(0.5, 0.5)
+		A.stroke(panel, ink, 4)
+		local head = box(panel, "Header", 0, 0, pw, 58, purple, 22)
+		A.paint(head)
+		icon(head, key, 10, 7, 44)
+		label(head, t(key), 62, 5, pw - 126, 46, 29, white, true)
+		local close = button(head, "Close", "", pw - 52, 7, 44, 44, pink, function()
+			show("")
+		end)
+		icon(close, "close", 4, 4, 36)
+		local w, h = pw - 28, ph - 82
+		local body = box(panel, "Body", 14, 68, w, h, nil)
+		local function refresh()
+			show(key)
+		end
+		if key == "shop" then
+			drawShop(body, w, h, refresh)
+		elseif key == "album" then
+			drawAlbum(body, w, h, refresh)
+		elseif key == "settings" then
+			drawSettings(body, w, h, refresh)
+		else
+			local gift = key == "gift"
+			local reset = key == "rebirth"
+			local size = math.clamp(h - 152, 0, 90)
+			if size >= 30 then
+				icon(body, key, (w - size) / 2, 0, size)
+			else
+				size = 0
+			end
+			local space = h - size - 54
+			local title = if reset
+				then string.format(t("level"), recipe + 1)
+				elseif gift then string.format(t("day"), day)
+				else string.format(t("coins"), away)
+			label(body, title, 0, size, w, space * 0.32, 25, A.dark)
+			if reset or gift then
+				label(
+					body,
+					if gift then string.format(t("coins"), reward) else t("loss"),
+					0,
+					size + space * 0.32,
+					w,
+					space * 0.31,
+					if gift then 24 else 18
+				)
+				label(body, if gift then t("keep") else t("gain"), 0, size + space * 0.63, w, space * 0.37, 17, A.dark)
+			else
+				label(body, t("away"), 8, size + space * 0.32, w - 16, space * 0.68, 19)
+			end
+			local action: (() -> ())? = nil
+			local caption = "ok"
+			if gift then
+				caption = if available then "claim" else "claimed"
+				if available then
+					action = actions.claimGift
+				end
+			elseif reset then
+				caption = if ready then "confirm" else "locked"
+				if ready then
+					action = actions.rebirth
+				end
+			else
+				action = function()
+					show("")
+				end
+			end
+			button(body, "Action", t(caption), 0, h - 44, w, 44, if action then mint else A.pastel, action)
+		end
+		if changed then
+			pop(panel)
+		elseif key == "shop" then
+			local list = body:FindFirstChildOfClass("ScrollingFrame")
+			if list then
+				list.CanvasPosition = position
+			end
+		end
+	end
+	local function layout()
+		width, height = root.AbsoluteSize.X, root.AbsoluteSize.Y
+		if width < 240 or height < 220 then
+			return
+		end
+		menu:ClearAllChildren()
+		local wrap = width < 530
+		local step = math.min(if width > 800 then 80 else 66, math.floor((width - 12) / 5))
+		menu.Position = offset(if wrap then (width - step * 5) / 2 else width - step * 5 - 6, if wrap then 74 else 8)
+		for i, key in { "shop", "album", "gift", "rebirth", "settings" } do
+			local b = button(
+				menu,
+				key,
+				"",
+				(i - 1) * step + 4,
+				0,
+				step - 8,
+				56,
+				({ pink, mint, gold, A.blue, cream })[i],
+				function()
+					show(key)
+				end
+			)
+			icon(b, key, (step - 8 - 38) / 2, 1, 38)
+			label(b, t(key .. "Tab"), 2, 37, step - 12, 17, 14)
+		end
+		show(active)
+	end
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	layout()
+	local counter = Instance.new("NumberValue")
+	counter.Parent = gui
+	balance.Text = short(0)
+	counter.Changed:Connect(function(value)
+		balance.Text = short(math.round(value))
+	end)
+	local animation: Tween? = nil
+	local handle = {}
+	function handle.setCoins(n: number)
+		if animation then
+			animation:Cancel()
+		end
+		if n <= counter.Value then
+			counter.Value = n
+			return
+		end
+		local tween = Tween:Create(counter, TweenInfo.new(0.28, Enum.EasingStyle.Quad), { Value = n })
+		animation = tween
+		tween:Play()
+	end
+	function handle.setIncome(n: number)
+		if income == n then
+			return
+		end
+		income = n
+		rate.Text = string.format(t("rate"), short(n))
+		if active == "shop" and not passes then
+			show(active)
+		end
+	end
+	function handle.setOwned(ids: { [string]: boolean })
+		owned = ids
+		if active == "shop" then
+			show(active)
+		end
+	end
+	function handle.setRebirth(count: number, canReset: boolean)
+		recipe, ready = count, canReset
+		if active == "rebirth" then
+			show(active)
+		end
+	end
+	function handle.setAlbum(entries: { [number]: Entry })
+		album = entries
+		if active == "album" then
+			show(active)
+		end
+	end
+	function handle.setGift(numberOfDay: number, amount: number, canClaim: boolean)
+		day, reward, available = numberOfDay, amount, canClaim
+		if active == "gift" then
+			show(active)
+		end
+	end
+	function handle.showOffline(amount: number)
+		away = amount
+		show("offline")
+	end
+	local toast: Frame? = nil
+	function handle.notify(key: string)
+		if toast then
+			toast:Destroy()
+		end
+		local w = math.min(320, width - 30)
+		local f = box(root, "Toast", width / 2, if width < 530 then 142 else 80, w, 44, ink, 19)
+		f.AnchorPoint = Vector2.new(0.5, 0)
+		A.stroke(f, mint, 2)
+		label(f, t(key), 8, 3, w - 16, 38, 19, white)
+		pop(f)
+		toast = f
+		task.delay(2.4, function()
+			f:Destroy()
+		end)
+	end
+	function handle.destroy()
+		if animation then
+			animation:Cancel()
+		end
+		gui:Destroy()
+	end
+	return handle
+end
+return Ui
