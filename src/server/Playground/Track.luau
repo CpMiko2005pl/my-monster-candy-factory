@@ -6,6 +6,7 @@ export type Track = {
 	started: number?,
 	step: number,
 	stepAt: number,
+	lowAt: number?,
 	best: number?,
 	last: number?,
 }
@@ -37,7 +38,7 @@ function Track.under(config: any, u: number, feet: number, r: number): number?
 end
 
 local function stop(t: Track)
-	t.started, t.armed, t.step = nil, nil, 0
+	t.started, t.armed, t.lowAt, t.step = nil, nil, nil, 0
 end
 
 function Track.update(t: Track, config: any, u: number, feet: number, r: number, now: number): Event?
@@ -68,9 +69,17 @@ function Track.update(t: Track, config: any, u: number, feet: number, r: number,
 		stop(t)
 		return "cancel"
 	elseif feet < c.ground then
+		-- A hard landing bends the legs for a moment, only a lasting low is a fall.
+		local since = t.lowAt or now
+		t.lowAt = since
+		if now - since < c.fallSeconds then
+			return nil
+		end
 		stop(t)
 		return "fall"
-	elseif at and at ~= t.step then
+	end
+	t.lowAt = nil
+	if at and at ~= t.step then
 		-- Nobody jumps that far or that fast. Dropping to a lower platform is fine.
 		if at > t.step + c.reach or (at > t.step and now - t.stepAt < c.minStep) then
 			stop(t)

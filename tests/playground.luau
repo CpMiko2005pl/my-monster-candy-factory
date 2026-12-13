@@ -147,7 +147,9 @@ assert(feed(t, 1, 705) == nil and not t.started, "the start plate was left too l
 feed(t, 0, 800)
 assert(feed(t, 1, 801) == "start" and feed(t, 2, 802) == nil)
 local u, _, r = at(2)
-assert(Track.update(t, config, u, 0, r, 803) == "fall")
+assert(Track.update(t, config, u, 0, r, 803) == nil and t.started, "bent legs after a landing are not a fall")
+assert(feed(t, 2, 803.1) == nil and Track.update(t, config, u, 0, r, 803.3) == nil)
+assert(Track.update(t, config, u, 0, r, 803.5) == "fall")
 assert(Track.update(t, config, u, 0, r, 804) == nil)
 -- Dropping to a lower platform continues, leaving the yard cancels without a teleport.
 feed(t, 0, 900)

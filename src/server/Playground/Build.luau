@@ -124,13 +124,13 @@ local function slide(parent: Instance)
 			floor.CastShadow = true
 			floor.Reflectance = 0.06
 			for _, side in { -1, 1 } do
-				-- Outer wall segments are longer than inner ones.
-				local long = length * (1 + side * s.width / 2 / s.radius) + 0.35
+				-- The ride turns right: the left wall is the outer, longer one.
+				local long = length * (1 - side * s.width / 2 / s.radius) + 0.35
 				Kit.solid(
 					Kit.block(
 						m,
 						middle * at(side * s.width / 2, 0.5, 0),
-						V(0.8, 1.9, long),
+						V(0.8, 1.9, long + 0.25),
 						if side > 0 then c.pink else c.purple
 					)
 				).Name =

@@ -59,6 +59,7 @@ local config = {
 		board = { u = -9.5, r = 43.4 } :: Spot,
 		-- Feet below this height during a run mean a fall.
 		ground = 1.4,
+		fallSeconds = 0.2,
 		armSeconds = 4,
 		minStep = 0.25,
 		-- 14 jumps of 0.49 s each are needed even at infinite running speed.
