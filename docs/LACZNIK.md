@@ -1,0 +1,23 @@
+# Umowa serwer ↔ klient
+
+Zmiana tej umowy wymaga linii w TASKS.md do drugiej strony. Nazwy są dosłowne.
+
+## Atrybuty (serwer ustawia, klient czyta)
+- `Player`: Coins, Income, Rebirths, CanRebirth (bool), Ready (bool, po wczytaniu zapisu).
+- `PlotN`: Owner (UserId), Theme ("default" | "haunted" | "ice" | "galaxy"), Likes.
+- `PlotN.Factory`: Count, Price, Amount.
+- `Workspace`: Hunger (0..1), RainUntil (`workspace:GetServerTimeNow()`), RainBy (nazwa wyświetlana albo "").
+
+## Folder `ReplicatedStorage.Net`, tworzy go serwer
+Serwer → klient (RemoteEvent):
+- `Snapshot`: tabela przy wejściu i po każdej zmianie: `album` {[1..24]=true}, `gift` {day, coins, available}, `owned` {[id]=true}, `quotes` {small=liczba?, large=liczba?}, `settings` {music, effects, language}.
+- `Notice`: (kind, value): "offline" kwota, "gift" kwota, "monster" numer gatunku, "rain" nazwa, "save_error", "like".
+- `GourmetOrder`: {id, species, flavor, expiresAt (GetServerTimeNow)}. `GourmetResult`: (id, ok, coins).
+
+Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek widać w Snapshot, Notice i atrybutach):
+- `ServeGourmet`(id), `ClaimGift`(), `Rebirth`(), `SetSetting`(key, value), `Quote`(), `Like`(numer działki).
+
+## Ustalenia
+- Rebirth następuje tylko przez `Rebirth`. Wejście na końcowy przycisk otwiera u klienta okno z potwierdzeniem, samo niczego nie zeruje.
+- Okno zakupu otwiera klient po kliknięciu gracza (`MarketplaceService`), serwer przyznaje po paragonie. Paczki monet tylko, gdy `quotes` ma wartość.
+- Klient nigdy nie wysyła kwot, dochodu ani gatunku.
