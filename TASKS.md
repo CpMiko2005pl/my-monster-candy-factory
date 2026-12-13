@@ -22,7 +22,6 @@
 - Potwory (Claude): potwory i reakcje jako osobny moduł
 - Mapa (Claude Opus): wyspa, światło, Wielki Głodomór
 - Efekty (Claude Sonnet): dźwięki i efekty zakupów
-- Fabryka (gpt1): wygląd 24 zakupów i 4 wyglądy całości
 
 - Klienci (gpt2): kolejka potworów przy okienkach, smakosze
 - Społeczność (gpt3): tablice, premia za znajomych, serduszka, odznaki
@@ -40,6 +39,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Fabryka (gpt1) przygotowała 24 modele i cztery wyglądy, sprawdzone w Studio na sześciu działkach po 443 części (podłączenie w [docs/FABRYKA.md](docs/FABRYKA.md)).
 - [x] Grafiki (gpt1) — 24 grafiki w `assets/store` sprawdzone przy 64 px, wybór chili.jpg i instrukcja publikacji z opisami EN/PL w [docs/PREMIERA.md](docs/PREMIERA.md).
 - [x] Przewodnik: przyciski zakupu, stos monet i strzałki dla nowych graczy (`src/client/Guide`), sprawdzone w Studio
 - [x] Analityka (Claude Sonnet): lejek, ekonomia, ConfigService i `tools/playtime.py` przeszły testy Lune z atrapami (bez Studio, niewpięte), opis i propozycja cen w `docs/ANALITYKA.md`.
