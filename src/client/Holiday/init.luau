@@ -1,12 +1,11 @@
 --!strict
 local config = require(game:GetService("ReplicatedStorage").Shared.HolidayConfig)
-local Quality = require(script.Parent.Quality)
 local RunService = game:GetService("RunService")
 local Holiday = {}
 local root: Folder?
 local connection: RBXScriptConnection?
 -- `rest`: the hat seen from the part it sits on, `offsets`: every ball of the hat seen from its brim.
-type Hat = { model: Model, seat: BasePart, rest: CFrame, parts: { BasePart }, offsets: { CFrame }, wait: number }
+type Hat = { model: Model, seat: BasePart, rest: CFrame, parts: { BasePart }, offsets: { CFrame }, last: CFrame }
 local hats: { [Model]: Hat } = {}
 local moved: { BasePart } = {}
 local frames: { CFrame } = {}
@@ -100,7 +99,7 @@ function Holiday.hat(monster: Model): Model?
 		rest = at(0, top - 0.08 * w, 0),
 		parts = {},
 		offsets = {},
-		wait = 0,
+		last = seat.CFrame,
 	}
 	for _, part in hat:GetChildren() do
 		if part:IsA("BasePart") then
@@ -145,8 +144,7 @@ function Holiday.start()
 	end
 	folder.Parent = workspace
 	local elapsed, pending, pulse, scan = 0, 0, 1, 3
-	local function wear(dt: number)
-		local camera = workspace.CurrentCamera
+	local function wear()
 		for monster, hat in hats do
 			local shown = monster:IsDescendantOf(workspace) -- a guest waiting in the pool takes the hat along
 			if not monster.Parent then
@@ -154,18 +152,17 @@ function Holiday.start()
 				hat.model:Destroy()
 			elseif shown ~= (hat.model.Parent ~= nil) then
 				hat.model.Parent = if shown then folder else nil
-			elseif shown and camera then
-				hat.wait += dt
-				local every = Quality.interval(camera, hat.seat.Position, 4)
-				if every and hat.wait >= every then
-					hat.wait = 0
+			elseif shown then
+				local now = hat.seat.CFrame
+				if now ~= hat.last then -- exactly as often as the monster itself moves
+					hat.last = now
 					follow(hat)
 				end
 			end
 		end
 	end
 	connection = RunService.Heartbeat:Connect(function(dt)
-		wear(dt)
+		wear()
 		flush()
 		pending += dt
 		if pending < 1 / 30 then
