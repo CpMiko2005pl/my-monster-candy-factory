@@ -5,6 +5,10 @@ local E = if shared then require(shared.Economy) else require("../shared/Economy
 local Album = if shared then require(shared.Features.Album) else require("../shared/Features/Album")
 local Gift = if shared then require(shared.Features.DailyGift) else require("../shared/Features/DailyGift")
 local Offline = if shared then require(shared.Features.Offline) else require("../shared/Features/Offline")
+local Pets = if script then require(script.Parent.Pets) else require("./Pets/Logic")
+local Locales = if shared then require(shared.Locales) else require("../shared/Locales")
+local Calendar = if script then require(script.Parent.Holiday.Calendar) else require("./Holiday/Calendar")
+local Holiday = if shared then require(shared.HolidayConfig) else require("../shared/HolidayConfig")
 local Profile = {}
 local function integer(v: any): boolean
 	return type(v) == "number" and v >= 0 and v < 2 ^ 53 and v % 1 == 0
@@ -55,7 +59,14 @@ function Profile.redeem(s: any, save: any, activate: () -> ()): boolean
 	return true
 end
 function Profile.valid(c: any, p: any): boolean
-	if not E.valid(c, p) or not validStore(p) then
+	if not E.valid(c, p) or not validStore(p) or not Pets.valid(p.pets) then
+		return false
+	end
+	local h = p.holiday
+	if
+		h ~= nil
+		and (type(h) ~= "table" or not integer(h.claimed) or h.claimed > #Holiday.gifts or not integer(h.lastAt))
+	then
 		return false
 	end
 	local prefs = p.settings
@@ -68,15 +79,17 @@ function Profile.valid(c: any, p: any): boolean
 				type(prefs) == "table"
 				and type(prefs.music) == "boolean"
 				and type(prefs.effects) == "boolean"
-				and (prefs.language == "pl" or prefs.language == "en")
+				and Locales.isSupported(prefs.language)
 			)
 		)
 end
 function Profile.prepare(p: any, language: string)
+	p.pets = p.pets or Pets.new()
+	p.holiday = p.holiday or { claimed = 0, lastAt = 0 }
 	p.album = p.album or Album.new()
 	p.gift = p.gift or Gift.new()
 	p.offline = p.offline or Offline.new()
-	p.settings = p.settings or { music = true, effects = true, language = language }
+	p.settings = p.settings or { music = true, effects = true, language = Locales.resolve(language, nil) }
 end
 function Profile.enter(s: any, rate: number): number
 	local p = s.data
@@ -91,6 +104,15 @@ function Profile.claim(p: any, now: number): number
 	p.coins += coins
 	return coins
 end
+function Profile.holiday(p: any, now: number): number
+	local state, coins = Calendar.claim(p.holiday, now, Holiday)
+	if not state or not coins then
+		return 0
+	end
+	p.holiday = state
+	p.coins += coins
+	return coins
+end
 function Profile.snapshot(e: any, now: number)
 	local p = e.session.data
 	local album = {}
@@ -102,6 +124,7 @@ function Profile.snapshot(e: any, now: number)
 	local day = p.gift.nextDay
 	e.day = math.floor(now / F.daySeconds)
 	return {
+		holiday = { claimed = p.holiday.claimed, available = Calendar.available(p.holiday, now, Holiday) },
 		album = album,
 		gift = { day = day, coins = F.gifts[day], available = e.day > p.gift.lastDay },
 		owned = e.owned or {},

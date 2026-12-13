@@ -5,6 +5,7 @@ local F = if shared then require(shared.FeatureConfig) else require("../shared/F
 local Album = if shared then require(shared.Features.Album) else require("../shared/Features/Album")
 local Gobbler = if shared then require(shared.Features.Gobbler) else require("../shared/Features/Gobbler")
 local LiveConfig = if script then require(script.Parent.LiveConfig) else require("./LiveConfig")
+local Pets = if script then require(script.Parent.Pets) else require("./Pets/Logic")
 local Production = {}
 function Production.new(c: any, entries: any, start: number, announce: (string) -> (), config: any?)
 	local live = config or LiveConfig.new(F, c)
@@ -16,7 +17,7 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 			if offline then Gobbler.new() else g,
 			t,
 			E.rate(live.economy(), p),
-			Album.multiplier(p.album),
+			Album.multiplier(p.album) * Pets.multiplier(p),
 			(e.income or 1) * (if offline then 1 else e.friends or 1)
 		)
 		return if offline then amount else live.income(amount, g, t)

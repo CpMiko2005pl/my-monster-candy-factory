@@ -88,3 +88,8 @@ assert(Session.save(s, true))
 s, offline = join("fifth")
 assert(s.data.coins == 2700 and storms == 1 and s.data.rainCredits == 0)
 assert(not shop.process({ ProductId = 10, PurchaseId = "fake", PlayerId = 14 }))
+local holiday = require("../src/shared/HolidayConfig")
+if holiday.enabled then
+	assert(Profile.holiday(s.data, holiday.firstGift) == holiday.gifts[1])
+	assert(Profile.holiday(s.data, holiday.firstGift) == 0)
+end

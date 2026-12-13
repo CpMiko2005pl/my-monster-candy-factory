@@ -7,6 +7,8 @@ local E = require(shared.Economy)
 local C = require(shared.Purchases)
 local S = require(shared.Settings)
 local Session = require(script.Parent.Session)
+local Pets = require(script.Parent.Pets)
+local playground: any
 local Social = require(script.Parent.Social)
 local services = require(script.Parent.Services)
 local analytics = services.analytics
@@ -73,6 +75,7 @@ end, services.live)
 local function refresh(player: Player, e: Entry)
 	local p = e.session.data
 	e.rate = production.rate(e, time())
+	Pets.sync(player, p)
 	Social.sync(player, e.plot, p, e.rate)
 	player:SetAttribute("CanRebirth", p.count == #C.purchases)
 	player:SetAttribute("Coins", p.coins)
@@ -298,8 +301,11 @@ local function join(player: Player)
 	if e.leaving then
 		return
 	end
-	Profile.prepare(session.data, if player.LocaleId:sub(1, 2) == "pl" then "pl" else "en")
+	Profile.prepare(session.data, player.LocaleId)
 	step()
+	if playground then
+		playground.restore(player, session.data.trackBest)
+	end
 	analytics.join(player, session.data)
 	e.friends = Social.multiplier(player)
 	e.friendConnection = player:GetAttributeChangedSignal("FriendMultiplier"):Connect(function()
@@ -362,8 +368,12 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 			e.model = Factory.restore(e.plot, p)
 			refresh(player, e)
 		end
-	elseif name == "ClaimGift" then
-		local coins = Profile.claim(p, os.time())
+	elseif name == "ChoosePet" then
+		if Pets.choose(p, a) then
+			Pets.sync(player, p)
+		end
+	elseif name == "ClaimGift" or name == "ClaimHoliday" then
+		local coins = if name == "ClaimGift" then Profile.claim(p, os.time()) else Profile.holiday(p, os.time())
 		if coins > 0 then
 			analytics.earn(player, "gift", coins, p.coins)
 			Net.send(player, "Notice", "gift", coins)
@@ -389,6 +399,13 @@ function Runtime.start()
 	local world = script.Parent:FindFirstChild("World")
 	if world and world:IsA("ModuleScript") then
 		require(world).build()
+		playground = require(script.Parent.Playground)
+		playground.start(function(player: Player, seconds: number)
+			local p: any = Runtime.progress(player)
+			if p then
+				p.trackBest = seconds
+			end
+		end)
 		local holiday = script.Parent:FindFirstChild("Holiday")
 		if holiday and holiday:IsA("ModuleScript") then
 			require(holiday).build()

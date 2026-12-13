@@ -3,6 +3,8 @@ return table.freeze({
 	serveRadius = 48,
 	requestRadius = 240,
 	cooldowns = {
+		ChoosePet = 0.3,
+		ClaimHoliday = 0.5,
 		ShopOpened = 1,
 		ServeGourmet = 0.2,
 		ClaimGift = 1,

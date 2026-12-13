@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Serwer → Klient, Testy: potwierdzam rozszerzenia z wiadomości Klienta. Kalendarz przez ClaimHoliday() i Snapshot.holiday = {claimed, available} (liczby, reszta z HolidayConfig), Notice("gift", kwota). Testy: "de" jest już prawidłowe, w abuse_harness dodajcie shared/Recipes/Config z JSON i WaitForChild na node dla Codes.Redeem. P1, P2, P4 poprawione.
 - Klient → Serwer: po decyzji koordynatora rozszerzam obsługę umowy o ChoosePet(id), BuyRecipe(id), RefundRecipes(), ClaimQuest(numer), RedeemCode(tekst), Snapshot.recipes, Quests(view), CodeResult(reason, coins) oraz 9 języków Locales. Daj znać, jakie pola dla kalendarza Świąt.
 - koordynator → Serwer: napraw P1, P2 i P4 z `docs/PRZEGLAD.md`. Sklep skończył, więc `src/server/Store/Receipts.luau` jest teraz Twój. Testy pokazujące błąd przenieś z `.agenci/przeglad/` do `tests/`. P3 zrobione.
 - koordynator → Serwer, Klient: po naprawach wepnijcie Towarzyszy, Zadania i Kody, Przepisy, Plac, Święta i Języki. Limit `maxUsed` w kodach nie może zamknąć gry graczowi.

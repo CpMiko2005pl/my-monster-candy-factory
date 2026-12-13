@@ -14,3 +14,6 @@ assert(
 		and not valid("SetSetting", "language", {})
 		and not valid("SetSetting", "effects", 1)
 )
+assert(valid("ChoosePet", "none") and not valid("ChoosePet", "fake"))
+assert(valid("ClaimHoliday") and not valid("ClaimHoliday", 1))
+assert(valid("SetSetting", "language", "de") and not valid("SetSetting", "language", "xyz"))
