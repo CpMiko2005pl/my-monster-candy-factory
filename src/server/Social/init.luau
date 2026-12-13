@@ -82,7 +82,7 @@ local function sign(p: Player, plot: Model, total: number)
 	local part = Instance.new("Part")
 	part.Name = "FactoryHearts"
 	part.Size = Vector3.new(7, 3.5, 0.5)
-	part.CFrame = plot:GetPivot() * CFrame.new(-12, 2.2, 20) * CFrame.Angles(0, math.pi, 0)
+	part.CFrame = plot:GetPivot() * CFrame.new(-19, 2.2, 20) * CFrame.Angles(0, math.pi, 0)
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
@@ -91,7 +91,7 @@ local function sign(p: Player, plot: Model, total: number)
 	part:SetAttribute("Owner", p.UserId)
 	part:SetAttribute("Hearts", total)
 	local face = Instance.new("BillboardGui")
-	face.Size = UDim2.fromScale(7, 3.5)
+	face.Size = UDim2.fromScale(4, 2)
 	face.Adornee = part
 	face.LightInfluence = 0
 	face.Parent = part
@@ -99,7 +99,13 @@ local function sign(p: Player, plot: Model, total: number)
 	count.BackgroundColor3 = Color3.fromHex("2A2350")
 	count.BorderSizePixel = 0
 	count.Size = UDim2.fromScale(1, 1)
+	count.AnchorPoint = Vector2.new(0.5, 0.5)
+	count.Position = UDim2.fromScale(0.5, 0.5)
 	count.TextScaled = true
+	-- up close the counter stays small instead of covering the player
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(96, 48)
+	limit.Parent = count
 	count.Font = Enum.Font.BuilderSansBold
 	count.TextColor3 = Color3.fromHex("FF6FB5")
 	count.Parent = face
