@@ -100,7 +100,7 @@ return function(getTarget: GetTarget): Handle
 		local dir = flat / distance
 		local groundFrom = from.Y - 2.4
 		phase = (phase + dt * SPEED) % SPACING
-		local count = math.clamp(math.floor(distance / SPACING), 0, ARROWS)
+		local count = Logic.trailCount(distance, groundFrom - goal.Y, SPACING, ARROWS)
 		local facing = math.atan2(-dir.X, -dir.Z)
 		for i = 1, ARROWS do
 			local along = phase + (i - 1) * SPACING

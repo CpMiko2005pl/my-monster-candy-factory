@@ -60,4 +60,12 @@ function Logic.shouldShow(purchases: number, idleSeconds: number): boolean
 	return purchases < 5 or idleSeconds >= 40
 end
 
+-- Keep the destination marker, but never draw a floating or truncated trail across the plaza.
+function Logic.trailCount(distance: number, height: number, spacing: number, capacity: number): number
+	if height > spacing or distance > capacity * spacing then
+		return 0
+	end
+	return math.max(0, math.floor(distance / spacing))
+end
+
 return Logic
