@@ -13,6 +13,7 @@ export type Session = {
 	attempts: number,
 	rejoinAttempts: number,
 	rejoinDelay: number,
+	releaseRetryCap: number,
 	lease: number,
 	data: any,
 	state: string,
@@ -34,7 +35,13 @@ function Session.new(
 	update: Store,
 	id: number,
 	token: string,
-	settings: { lease: number, attempts: number, rejoinAttempts: number?, rejoinDelay: number? },
+	settings: {
+		lease: number,
+		attempts: number,
+		rejoinAttempts: number?,
+		rejoinDelay: number?,
+		releaseRetryCap: number?,
+	},
 	now: () -> number,
 	pause: (number) -> ()
 ): Session
@@ -48,20 +55,33 @@ function Session.new(
 		attempts = settings.attempts,
 		rejoinAttempts = settings.rejoinAttempts or 0,
 		rejoinDelay = settings.rejoinDelay or 0,
+		releaseRetryCap = settings.releaseRetryCap or settings.lease,
 		state = "new",
 		data = nil,
 		expires = 0,
 	}
 end
 
-local function transact(s: Session, transform: (any) -> any): (any, string)
-	for i = 1, s.attempts do
+local function transact(s: Session, transform: (any) -> any, release: boolean?): (any, string)
+	local limit = if release then s.lease + 1 else s.attempts
+	for i = 1, limit do
+		if release and s.now() >= s.expires then
+			break
+		end
 		local ok, result = pcall(s.update, s.key, transform)
 		if ok then
 			return result, if result then "ok" else "rejected"
 		end
-		if i < s.attempts then
-			s.pause(2 ^ (i - 1))
+		if i < limit then
+			local delay = 2 ^ (i - 1)
+			if release then
+				local remaining = s.expires - s.now()
+				if remaining <= 1 then
+					break
+				end
+				delay = math.min(delay, s.releaseRetryCap, remaining - 1)
+			end
+			s.pause(delay)
 		end
 	end
 	return nil, "error"
@@ -84,7 +104,7 @@ function Session.save(s: Session, release: boolean): boolean
 			return { data = snapshot }
 		end
 		return { data = snapshot, owner = s.token, expires = s.now() + s.lease }
-	end)
+	end, release)
 	if result and not release then
 		s.expires = result.expires
 	end

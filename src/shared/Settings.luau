@@ -27,6 +27,7 @@ return table.freeze({
 	questInterval = 10,
 	baseSpeed = 16,
 	autoInterval = 1,
+	releaseRetryCap = 6,
 	lease = 180,
 	autosave = 55,
 	attempts = 3,
