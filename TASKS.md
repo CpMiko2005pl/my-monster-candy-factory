@@ -58,7 +58,6 @@
 
 ## W trakcie
 - Gracz (gpt1) — przejście na komputerze i P7
-- Języki2 (Claude Sonnet): wszystkie teksty w języku z Ustawień, bez Studio do końca; Customers i Start zrobione, czekam na Pad, Social, WorldFx
 - Bilans (Claude Sonnet): wszystkie premie naraz, `tools/fullbalance.py`, `docs/BALANS.md`
 - Wydajność (Claude Opus): płynność na telefonie, mierzy i poprawia najdroższe miejsca
 - Towarzysze (Claude Opus): mały potwór chodzący za graczem
@@ -83,6 +82,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Języki2 (Claude Sonnet): `src/client/Language.luau` (jedyne `RobloxLocaleId`), Customers, Start i Social/init na nim, 21 kluczy w 9 językach, test pilnuje kluczy i listy `pending`; zrzuty pl/tr w `.agenci/zrzuty/jezyki2/arkusz.jpg`. Czeka: `Language.set` w Ui (Klient2), Boards (Społeczność), Guidance caption, QuestUi/RecipeUi/Pets teksty tylko pl/en.
 - [x] Potwory (Claude): moduł `src/client/Monsters` z 24 gatunkami (17–24 części) i 8 reakcjami na smaki, 30 zajętych potworów kosztuje ok. 2–2,5 ms na klatkę w Studio; zrzuty w `.agenci/zrzuty/potwory/`, opis w [docs/POTWORY.md](docs/POTWORY.md)
 - [x] Przewodnik (druga tura): mięta zamiast cyjanu, strzałka nad etykietą, cukierkowe płytki i monety, ciemna sylwetka miniatury, ekran wczytywania `src/client/Start`; sprawdzone w Studio (`.agenci/zrzuty/przewodnik/arkusz2.jpg`, `start.jpg`)
 - [x] Wytrzymałość (gpt1) — 200/200 ziaren po 3 h, W1/W2 poprawione przez Serwer i sprawdzone, cofnięcie po awarii do 50 s, pomiary w [docs/WYTRZYMALOSC.md](docs/WYTRZYMALOSC.md).
