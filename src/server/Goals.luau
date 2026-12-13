@@ -1,7 +1,6 @@
 --!strict
 local shared = game:GetService("ReplicatedStorage").Shared
 local Daily = require(shared.Quests.Daily)
-local Redeem = require(script.Parent.Codes.Redeem)
 local purchases = require(shared.Purchases)
 local features = require(shared.FeatureConfig)
 local settings = require(shared.Settings)
@@ -31,7 +30,6 @@ end
 function Goals.enter(player: Player, e: any)
 	local p = e.session.data
 	p.quests = Daily.load(p.quests)
-	p.codes = Redeem.load(p.codes)
 	e.onlineAt = time()
 	local now = os.time()
 	roll(player, e, now)
@@ -63,7 +61,16 @@ function Goals.claim(player: Player, e: any, name: string, arg: any): boolean
 		p.quests, coins = Daily.claim(p.quests, arg, now)
 		send(player, e, now)
 	else
-		local state, result = Redeem.redeem(p.codes, arg, now, e.rate)
+		-- Codes are optional. Never reset a malformed or over-limit history and pay it again.
+		local Redeem = require(script.Parent.Codes.Redeem)
+		if e.leaving or e.session.state ~= "active" or e.session.expires <= os.time() then
+			return false
+		end
+		if p.codes ~= nil and not Redeem.valid(p.codes) then
+			Net.send(player, "CodeResult", "locked", 0)
+			return false
+		end
+		local state, result = Redeem.redeem(Redeem.load(p.codes), arg, now, e.rate)
 		if not Redeem.valid(state) then
 			Net.send(player, "CodeResult", "locked", 0)
 			return false
