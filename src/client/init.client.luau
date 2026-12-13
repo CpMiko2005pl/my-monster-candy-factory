@@ -19,6 +19,7 @@ end
 scope.add(interface.destroy)
 scope.add(net.destroy)
 scope.add(guests.destroy)
+scope.add(require(app:WaitForChild("Chat"))().destroy)
 scope.add(factories.destroy)
 scope.add(require(app:WaitForChild("World"))(interface.hud).destroy)
 local function ready()
