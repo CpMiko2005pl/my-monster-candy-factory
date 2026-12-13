@@ -1,0 +1,114 @@
+--!strict
+local Session = {}
+export type Store = (string, (any) -> any) -> any
+export type Session = {
+	key: string,
+	token: string,
+	update: Store,
+	now: () -> number,
+	pause: (number) -> (),
+	attempts: number,
+	lease: number,
+	data: any,
+	state: string,
+	expires: number,
+}
+
+function Session.memory(): Store
+	local records: { [string]: any } = {}
+	return function(key, transform)
+		local nextRecord = transform(records[key])
+		if nextRecord then
+			records[key] = nextRecord
+		end
+		return nextRecord
+	end
+end
+
+function Session.new(
+	update: Store,
+	id: number,
+	token: string,
+	settings: { lease: number, attempts: number },
+	now: () -> number,
+	pause: (number) -> ()
+): Session
+	return {
+		update = update,
+		key = tostring(id),
+		token = token,
+		now = now,
+		pause = pause,
+		lease = settings.lease,
+		attempts = settings.attempts,
+		state = "new",
+		data = nil,
+		expires = 0,
+	}
+end
+
+local function transact(s: Session, transform: (any) -> any): (any, string)
+	for i = 1, s.attempts do
+		local ok, result = pcall(s.update, s.key, transform)
+		if ok then
+			return result, if result then "ok" else "rejected"
+		end
+		if i < s.attempts then
+			s.pause(2 ^ (i - 1))
+		end
+	end
+	return nil, "error"
+end
+
+function Session.save(s: Session, release: boolean): boolean
+	if s.state ~= "active" then
+		return false
+	end
+	s.state = "saving"
+	local snapshot = table.clone(s.data)
+	local result, status = transact(s, function(old)
+		if not old or old.owner ~= s.token or old.expires <= s.now() then
+			return nil
+		end
+		if release then
+			return { data = snapshot }
+		end
+		return { data = snapshot, owner = s.token, expires = s.now() + s.lease }
+	end)
+	if result and not release then
+		s.expires = result.expires
+	end
+	s.state = if release or status == "rejected" or s.now() >= s.expires then "closed" else "active"
+	return result ~= nil
+end
+
+function Session.load(s: Session, create: () -> any, valid: (any) -> boolean, present: () -> boolean): boolean
+	if s.state ~= "new" then
+		return false
+	end
+	s.state = "loading"
+	local result = transact(s, function(old)
+		if old ~= nil then
+			if type(old) ~= "table" or not valid(old.data) then
+				return nil
+			end
+			if old.owner and old.owner ~= s.token and old.expires > s.now() then
+				return nil
+			end
+		end
+		return { data = if old then old.data else create(), owner = s.token, expires = s.now() + s.lease }
+	end)
+	if not result then
+		s.state = "closed"
+		return false
+	end
+	s.data = table.clone(result.data)
+	s.expires = result.expires
+	s.state = "active"
+	if not present() then
+		Session.save(s, true)
+		return false
+	end
+	return true
+end
+return Session
