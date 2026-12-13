@@ -1,0 +1,26 @@
+--!strict
+return table.freeze({
+	friendBonus = 0.1,
+	friendCap = 3,
+	friendRefresh = 90,
+	heartDistance = 12,
+	heartCooldown = 1,
+	day = 86400,
+	inviteCooldown = 5,
+	stores = { Rebirths = "CandyRebirths_v1", Income = "CandyPeakIncome_v1" },
+	refresh = 120,
+	rows = 5,
+	writes = 12,
+	attempts = 3,
+	queueLimit = 120,
+	badges = {
+		purchase = { robloxId = 0 },
+		factory = { robloxId = 0 },
+		first = { robloxId = 0, rebirths = 1 },
+		fifth = { robloxId = 0, rebirths = 5 },
+		tenth = { robloxId = 0, rebirths = 10 },
+		feast = { robloxId = 0 },
+		page = { robloxId = 0 },
+		album = { robloxId = 0 },
+	},
+})
