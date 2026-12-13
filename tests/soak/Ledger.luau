@@ -1,0 +1,191 @@
+--!strict
+local Store = require("./Store")
+local Ledger = {}
+local sentinel = { lastDay = true, lockedUntil = true, since = true, collect = true, online = true, feed = true }
+local function sane(t: any)
+	for k, v in t do
+		if type(v) == "number" then
+			assert((v >= 0 and v < math.huge) or (v == -1 and sentinel[k]), "invalid number " .. k)
+		elseif type(v) == "table" then
+			sane(v)
+		end
+	end
+end
+
+function Ledger.new()
+	return { coins = 0, pile = 0, count = 0, rebirths = 0, paid = {}, rewards = {}, rain = 0 }
+end
+
+function Ledger.check(b: any, p: any)
+	sane(p)
+	for _, k in { "coins", "pile", "count", "rebirths" } do
+		assert(b[k] == p[k], k .. " mismatch expected " .. tostring(b[k]) .. " got " .. tostring(p[k]))
+	end
+	assert((p.rainCredits or 0) == b.rain, "rain balance")
+end
+
+local function reward(b: any, key: string, value: number)
+	assert(not b.rewards[key], "duplicate " .. key)
+	b.rewards[key] = true
+	b.coins += value
+end
+
+function Ledger.roll(b: any, q: any, day: number)
+	if q and day > q.day then
+		for i, row in q.quests do
+			if row.done and not row.claimed then
+				reward(b, "quest" .. q.day .. "/" .. i, row.reward)
+			end
+		end
+	end
+end
+
+function Ledger.enter(w: any, a: any, p: any, old: any)
+	local b = a.book
+	Ledger.roll(b, old and old.quests, math.floor(w.unix / w.features.daySeconds))
+	if old and old.offline then
+		local fx = w.entries[a.player].effects
+		local base, mul = 0, 1
+		for i = 1, b.count do
+			local item = w.config.purchases[i]
+			if item.kind == "machine" then
+				base += item.value
+			else
+				mul *= item.value
+			end
+		end
+		local modules = w.modules
+		local bonus = modules["shared/Features/Album"].multiplier(p.album) * modules["server/Pets"].multiplier(p)
+		local rate = base * mul * (1 + w.config.rebirth.incomeBonus * b.rebirths) * fx.incomeMult * bonus
+		local seconds = math.min(w.unix - old.offline.lastSeen, w.features.offlineLimit + fx.offlineLimitAdd)
+		b.coins += math.floor(rate * (w.features.offlineFraction + fx.offlineFractionAdd) * seconds)
+		for _, k in { "pets", "recipes", "album", "codes", "gift", "holiday", "receipts", "quotes" } do
+			assert(Store.same(old[k], p[k]), "reload " .. k)
+		end
+	end
+	Ledger.check(b, p)
+end
+
+function Ledger.claim(w: any, a: any, name: string, arg: any, stats: any)
+	local b, player = a.book, a.player
+	local entry = w.entries[player]
+	local p = entry.session.data
+	local day = math.floor(w.unix / w.features.daySeconds)
+	local rate = entry.rate
+	local order = entry.order
+	local fx = entry.effects
+	local old = p.recipes
+	if name == "ClaimGift" and p.gift.lastDay < day then
+		reward(b, "gift" .. day, w.features.gifts[p.gift.nextDay])
+		stats.gifts += 1
+	elseif name == "ClaimHoliday" then
+		local h = w.modules["shared/HolidayConfig"]
+		local n = p.holiday.claimed + 1
+		if h.active(w.unix) and w.unix >= h.firstGift + (n - 1) * h.daySeconds and h.gifts[n] then
+			reward(b, "holiday" .. n, h.gifts[n])
+			stats.holiday += 1
+		end
+	elseif name == "ClaimQuest" then
+		local q = p.quests.quests[arg]
+		if q and q.done and not q.claimed then
+			reward(b, "quest" .. day .. "/" .. arg, q.reward)
+			stats.quests += 1
+		end
+	elseif name == "RedeemCode" and (not p.codes or (not p.codes.used[arg] and w.unix >= p.codes.lockedUntil)) then
+		local code = w.modules["server/Codes/List"][arg]
+		if code and code.enabled and code.endsAt > w.unix then
+			reward(
+				b,
+				"code" .. arg,
+				math.floor(math.max(rate, w.modules["shared/Quests/Config"].minRate) * 60 * code.minutes)
+			)
+			stats.codes += 1
+		end
+	elseif name == "ServeGourmet" and order.flavor ~= "" and order.id == arg and w.clock < order.expires then
+		local seconds = w.features.tipSeconds
+		reward(
+			b,
+			"tip" .. entry.session.token .. "/" .. b.rebirths .. "/" .. arg,
+			math.floor(rate * seconds / seconds * fx.tipMult * seconds)
+		)
+		stats.tips += 1
+	elseif name == "Rebirth" and b.count == #w.config.purchases then
+		b.rebirths += 1
+		b.coins, b.pile, b.count = 0, 0, fx.startCount
+		stats.rebirths += 1
+	end
+	local pet = p.pets.chosen
+	if arg == nil then
+		w.fire(player, name)
+	else
+		w.fire(player, name, arg)
+	end
+	if old ~= p.recipes and name == "BuyRecipe" then
+		stats.upgrades += 1
+	end
+	if pet ~= p.pets.chosen then
+		stats.pets += 1
+	end
+	Ledger.check(b, p)
+end
+
+function Ledger.pad(w: any, a: any, buy: boolean, stats: any)
+	local b, player = a.book, a.player
+	if buy then
+		local item = w.config.purchases[b.count + 1]
+		if item then
+			local cost = math.ceil(
+				math.ceil(item.price * w.config.rebirth.priceGrowth ^ b.rebirths) * w.entries[player].effects.priceMult
+			)
+			if cost <= b.coins then
+				b.count += 1
+				b.coins -= cost
+				stats.buys += 1
+			end
+		end
+		w.stand(player, w.padOf(player))
+	else
+		local amount = math.floor(b.pile)
+		b.coins += amount
+		b.pile -= amount
+		stats.collections += 1
+		w.stand(player, w.pile())
+	end
+	w.tick(0)
+	Ledger.check(b, w.progress(player))
+	w.stand(player, w.away())
+end
+
+function Ledger.receipt(w: any, a: any, info: any, stats: any, db: any)
+	local b, p = a.book, w.progress(a.player)
+	local item = w.modules["shared/ShopCatalog"][info.ProductId]
+	local key = info.PurchaseId
+	local rate = a.player:GetAttribute("Income")
+	local value = if item.minutes
+		then math.max(math.floor(rate * 60 * item.minutes), (p.quotes or {})[item.id] or 0)
+		else 0
+	local processed = w.process(info)
+	local duplicate = b.paid[key]
+	if duplicate or value > 0 or not item.minutes then
+		assert(processed, "receipt rejected")
+		if duplicate then
+			stats.replays += 1
+		else
+			b.paid[key] = true
+			b.coins += value
+			stats.grants += 1
+			if not item.minutes then
+				stats.rain += 1
+			end
+		end
+		local saved = db.read(w, info.PlayerId).data
+		assert(table.find(saved.receipts, key) or db.archived(w, key) == info.PlayerId, "receipt not durable")
+		if not duplicate then
+			Ledger.check(b, saved)
+		end
+	else
+		assert(not processed, "unpriced receipt")
+	end
+	Ledger.check(b, p)
+end
+return Ledger
