@@ -5,6 +5,7 @@ local S = require(shared.Settings)
 local Scope = require(script.Parent.Scope)
 local guidance = require(script.Parent.Guidance)
 local candies = require(script.Parent.Parent.Candies)
+local Fx = require(script.Parent.Parent.Fx)
 local run = game:GetService("RunService")
 
 local function attach(plot: Instance, m: Model, hud: any)
@@ -13,6 +14,15 @@ local function attach(plot: Instance, m: Model, hud: any)
 	local motion = script.Parent.Parent:FindFirstChild("FactoryFx")
 	if motion and motion:IsA("ModuleScript") then
 		scope.add(require(motion).attach(m).destroy)
+		local machines = require(motion:WaitForChild("Line")).machines
+		for _, spec in machines do
+			scope.observe(m, spec.id, function()
+				local hum = Fx.work(m:GetPivot() * Vector3.new(spec.x, 2, 0), 1)
+				return function()
+					hum:Destroy()
+				end
+			end)
+		end
 	else
 		scope.add(candies(m).destroy)
 	end
