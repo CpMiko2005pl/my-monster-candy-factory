@@ -27,16 +27,12 @@ function Orders.tick(player: Player, e: any, now: number)
 	end
 	if order.flavor ~= "" then
 		e.species = math.random(#species)
-		Net.send(
-			player,
-			"GourmetOrder",
-			{
-				id = order.id,
-				species = e.species,
-				flavor = order.flavor,
-				expiresAt = workspace:GetServerTimeNow() + order.expires - now,
-			}
-		)
+		Net.send(player, "GourmetOrder", {
+			id = order.id,
+			species = e.species,
+			flavor = order.flavor,
+			expiresAt = workspace:GetServerTimeNow() + order.expires - now,
+		})
 	end
 end
 function Orders.serve(player: Player, e: any, id: number): boolean

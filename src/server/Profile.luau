@@ -6,8 +6,56 @@ local Album = if shared then require(shared.Features.Album) else require("../sha
 local Gift = if shared then require(shared.Features.DailyGift) else require("../shared/Features/DailyGift")
 local Offline = if shared then require(shared.Features.Offline) else require("../shared/Features/Offline")
 local Profile = {}
+local function integer(v: any): boolean
+	return type(v) == "number" and v >= 0 and v < 2 ^ 53 and v % 1 == 0
+end
+local function validStore(p: any): boolean
+	if
+		(p.archived ~= nil and type(p.archived) ~= "boolean") or (p.rainCredits ~= nil and not integer(p.rainCredits))
+	then
+		return false
+	end
+	if p.receipts ~= nil then
+		if type(p.receipts) ~= "table" then
+			return false
+		end
+		local count = 0
+		for i, id in p.receipts do
+			if not integer(i) or i < 1 or i > #p.receipts or type(id) ~= "string" or #id == 0 or #id > 50 then
+				return false
+			end
+			count += 1
+		end
+		if count ~= #p.receipts then
+			return false
+		end
+	end
+	if p.quotes ~= nil then
+		if type(p.quotes) ~= "table" then
+			return false
+		end
+		for key, value in p.quotes do
+			if (key ~= "small" and key ~= "large") or not integer(value) then
+				return false
+			end
+		end
+	end
+	return true
+end
+function Profile.redeem(s: any, save: any, activate: () -> ()): boolean
+	if s.state ~= "active" or (s.data.rainCredits or 0) == 0 then
+		return false
+	end
+	s.data.rainCredits -= 1
+	if not save(s, false) then
+		s.state = "closed"
+		return false
+	end
+	activate()
+	return true
+end
 function Profile.valid(c: any, p: any): boolean
-	if not E.valid(c, p) then
+	if not E.valid(c, p) or not validStore(p) then
 		return false
 	end
 	local prefs = p.settings

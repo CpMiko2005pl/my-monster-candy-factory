@@ -7,6 +7,7 @@ local E = require(shared.Economy)
 local C = require(shared.Purchases)
 local S = require(shared.Settings)
 local Session = require(script.Parent.Session)
+local Commerce = require(script.Parent.Commerce)
 local Profile = require(script.Parent.Profile)
 local Orders = require(script.Parent.Orders)
 local Production = require(script.Parent.Production)
@@ -35,6 +36,10 @@ type Entry = {
 	leaving: boolean,
 	rate: number,
 	order: any,
+	auto: boolean?,
+	vip: boolean?,
+	income: number?,
+	speed: number?,
 	day: number,
 	nextSave: number,
 	nextBuy: number,
@@ -112,6 +117,10 @@ local function tickFactory(player: Player, e: Entry)
 	if e.day ~= math.floor(os.time() / F.daySeconds) then
 		Net.snapshot(player, e)
 	end
+	if e.auto and e.session.state == "active" and E.collect(p) > 0 then
+		player:SetAttribute("Coins", p.coins)
+	end
+	Commerce.redeem(player, e, production, step)
 	local amount = math.floor(p.pile)
 	if amount ~= m:GetAttribute("Amount") then
 		Factory.pile(m, amount)
@@ -164,6 +173,7 @@ local function leave(player: Player)
 	end
 	step()
 	e.leaving = true
+	Commerce.leave(player)
 	Net.remove(player.UserId)
 	player:SetAttribute("Ready", false)
 	if e.spawnConnection then
@@ -173,6 +183,9 @@ local function leave(player: Player)
 		e.model:Destroy()
 	end
 	e.plot:SetAttribute("Owner", nil)
+	e.plot:SetAttribute("Theme", "default")
+	e.plot:SetAttribute("VIP", false)
+	e.plot:SetAttribute("Likes", 0)
 	while e.session.state == "loading" or e.session.state == "saving" do
 		task.wait()
 	end
@@ -225,6 +238,7 @@ local function join(player: Player)
 		end
 		RunService.Heartbeat:Wait()
 		if root and not e.leaving and player.Character == char then
+			Commerce.character(char, e)
 			char:PivotTo(e.plot:GetPivot() * CFrame.new(4, 6, 26))
 		end
 	end
@@ -243,6 +257,10 @@ local function join(player: Player)
 			leave(player)
 			player:Kick("Could not load your factory. Please reconnect.")
 		end
+		return
+	end
+	Commerce.join(player, e)
+	if e.leaving then
 		return
 	end
 	Profile.prepare(session.data, if player.LocaleId:sub(1, 2) == "pl" then "pl" else "en")
@@ -307,7 +325,7 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 		p.settings[a] = b
 		Net.snapshot(player, e)
 	elseif name == "Quote" then
-		Net.snapshot(player, e)
+		Commerce.quote(player, e)
 	end
 end
 
@@ -315,6 +333,9 @@ function Runtime.start()
 	workspace:SetAttribute("Hunger", 0)
 	workspace:SetAttribute("RainUntil", 0)
 	workspace:SetAttribute("RainBy", "")
+	Commerce.start(entries, production, step, refresh, function()
+		return closing
+	end)
 	Net.start(dispatch)
 	for i = 1, S.plots do
 		local plot = Factory.plot(i)

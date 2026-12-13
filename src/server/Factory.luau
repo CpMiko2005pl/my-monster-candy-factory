@@ -184,7 +184,14 @@ function Factory.build(m: Model, i: number)
 	if i == 1 then
 		local length = settings.beltEnd - settings.beltStart
 		local mid = settings.beltStart + length / 2
-		part(item, cf, "Belt", V(mid, 1, 0), V(length, 1.2, 4), navy)
+		part(
+			item,
+			cf,
+			"Belt",
+			V(mid, 1, 0),
+			V(length, 1.2, 4),
+			if m.Parent and m.Parent:GetAttribute("VIP") then gold else navy
+		)
 		for x = settings.beltStart, settings.beltEnd, 3 do
 			part(item, cf, "Rib", V(x, 1.62, 0), V(0.18, 0.1, 4), purple)
 		end

@@ -55,3 +55,36 @@ for _, key in { "gift", "album", "offline", "settings" } do
 	bad[key] = {}
 	assert(not Profile.valid(C, bad))
 end
+
+local Receipts = require("../src/server/Store/Receipts")
+local archive = Session.memory()
+local shop = Receipts.new(
+	{ { id = "small", robloxId = 10, pass = false, minutes = 15 }, { id = "rain", robloxId = 11, pass = false } },
+	1,
+	function()
+		return s
+	end,
+	Session.save,
+	archive,
+	function(data)
+		return E.rate(C, data)
+	end
+)
+assert(E.buy(C, s.data, C.purchases[1].id))
+local receipt = { ProductId = 10, PurchaseId = "pack", PlayerId = 12 }
+local rain = { ProductId = 11, PurchaseId = "storm", PlayerId = 12 }
+assert(shop.quote(12, 10) == 2700 and shop.process(receipt) and shop.process(receipt))
+assert(shop.process(rain) and s.data.coins == 2700 and s.data.rainCredits == 1)
+assert(Session.save(s, true))
+s, offline = join("fourth")
+local storms = 0
+local function activate()
+	storms += 1
+end
+assert(Profile.redeem(s, Session.save, activate))
+assert(shop.process(rain) and shop.process(receipt))
+assert(not Profile.redeem(s, Session.save, activate))
+assert(Session.save(s, true))
+s, offline = join("fifth")
+assert(s.data.coins == 2700 and storms == 1 and s.data.rainCredits == 0)
+assert(not shop.process({ ProductId = 10, PurchaseId = "fake", PlayerId = 14 }))
