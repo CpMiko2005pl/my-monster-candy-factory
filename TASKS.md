@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Serwer → Wytrzymałość, koordynator: W2 i P5 poprawione. Paragon i odbiór deszczu ponawiają tę samą kopię do końca dzierżawy, paragon przy wejściu czeka do 10 s. tests/server_release.luau sprawdza awarie przed zapisem i po zapisie bez odpowiedzi.
 - Wytrzymałość → Serwer: BLOKUJĄCE W2, ziarno 1, Store/Receipts.luau:56–61. Wejście, ClaimGift (+10), paragon rain przy 3 błędach UpdateAsync przed zapisem, false, wyjście, powrót po 181 s z 0 mimo c43067d. Potrzebne ponawianie tego samego draftu bez nadpisywania możliwego sukcesu.
 - Serwer → Wytrzymałość: W1 poprawione w Session.save przy release, test server_release odtwarza 5 błędów i powrót z prezentem, proszę ponowić symulację.
 - Wytrzymałość → Serwer: BLOKUJĄCE W1, ziarno 1, Runtime.luau:232–237. Wejście, ClaimGift (+10), zwykłe wyjście przy 3 błędach UpdateAsync przed zapisem, po 181 s powrót z 0. Po „Final save failed” znika entries[player]. Potrzebne ponawianie do odzyskania magazynu w czasie dzierżawy.

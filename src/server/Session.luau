@@ -17,6 +17,7 @@ export type Session = {
 	lease: number,
 	data: any,
 	state: string,
+	committingReceipt: boolean?,
 	expires: number,
 }
 
@@ -62,10 +63,10 @@ function Session.new(
 	}
 end
 
-local function transact(s: Session, transform: (any) -> any, release: boolean?): (any, string)
-	local limit = if release then s.lease + 1 else s.attempts
+local function transact(s: Session, transform: (any) -> any, durable: boolean?): (any, string)
+	local limit = if durable then s.lease + 1 else s.attempts
 	for i = 1, limit do
-		if release and s.now() >= s.expires then
+		if durable and s.now() >= s.expires then
 			break
 		end
 		local ok, result = pcall(s.update, s.key, transform)
@@ -74,7 +75,7 @@ local function transact(s: Session, transform: (any) -> any, release: boolean?):
 		end
 		if i < limit then
 			local delay = 2 ^ (i - 1)
-			if release then
+			if durable then
 				local remaining = s.expires - s.now()
 				if remaining <= 1 then
 					break
@@ -87,7 +88,7 @@ local function transact(s: Session, transform: (any) -> any, release: boolean?):
 	return nil, "error"
 end
 
-function Session.save(s: Session, release: boolean): boolean
+function Session.save(s: Session, release: boolean, durable: boolean?): boolean
 	if s.state ~= "active" then
 		return false
 	end
@@ -104,7 +105,7 @@ function Session.save(s: Session, release: boolean): boolean
 			return { data = snapshot }
 		end
 		return { data = snapshot, owner = s.token, expires = s.now() + s.lease }
-	end, release)
+	end, release or s.committingReceipt or durable)
 	if result and not release then
 		s.expires = result.expires
 	end

@@ -51,7 +51,7 @@ function Profile.redeem(s: any, save: any, activate: () -> ()): boolean
 		return false
 	end
 	s.data.rainCredits -= 1
-	if not save(s, false) then
+	if not save(s, false, true) then
 		s.state = "closed"
 		return false
 	end

@@ -19,6 +19,8 @@ return table.freeze({
 	},
 	styleMilestones = { 1, 3, 5 },
 	benefits = { double = 2, vip = 1.1, speed = 24 },
+	receiptLoadAttempts = 40,
+	receiptLoadDelay = 0.25,
 	receiptLimit = 100,
 	receiptStore = "CandyReceiptArchive_v1",
 	storeName = "CandyFactory_v1",

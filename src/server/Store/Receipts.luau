@@ -1,4 +1,7 @@
 --!strict
+local settings = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Settings)
+	else require("../../shared/Settings")
 local Receipts = {}
 type Item = { id: string, robloxId: number, pass: boolean, minutes: number? }
 type Update = (string, (any) -> any) -> any
@@ -12,7 +15,8 @@ function Receipts.new(
 	find: (number) -> any,
 	save: (any, boolean) -> boolean,
 	archive: Update,
-	rate: (any) -> number
+	rate: (any) -> number,
+	waitForLoad: ((number) -> ())?
 )
 	assert(positive(limit))
 	local products: { [number]: Item } = {}
@@ -23,11 +27,21 @@ function Receipts.new(
 		end
 	end
 
-	local function ready(user: number)
+	local pause = waitForLoad or (if script then task.wait else nil)
+	local function ready(user: number, receipt: boolean?)
 		if not positive(user) then
 			return nil
 		end
 		local s = find(user)
+		if receipt and pause then
+			for _ = 1, settings.receiptLoadAttempts do
+				if s and s.state ~= "loading" then
+					break
+				end
+				pause(settings.receiptLoadDelay)
+				s = find(user)
+			end
+		end
 		if not s or s.key ~= tostring(user) then
 			return nil
 		end
@@ -37,7 +51,10 @@ function Receipts.new(
 				return nil
 			end
 		end
-		return if s.state == "active" and s.now() < s.expires then s else nil
+		if s.state == "active" and s.now() >= s.expires then
+			s.state = "closed"
+		end
+		return if s.state == "active" then s else nil
 	end
 
 	-- Save a private snapshot. An ambiguous timeout must never be followed by a stale autosave.
@@ -45,6 +62,7 @@ function Receipts.new(
 		local coinsBefore = s.data.coins
 		local draft = table.clone(s)
 		draft.data = table.clone(s.data)
+		draft.committingReceipt = changes.receipts ~= nil
 		for key, value in changes do
 			draft.data[key] = value
 		end
@@ -160,7 +178,7 @@ function Receipts.new(
 		if not item or type(key) ~= "string" or #key == 0 or #key > 50 then
 			return false
 		end
-		local s = ready(info.PlayerId)
+		local s = ready(info.PlayerId, true)
 		if not s then
 			return false
 		end
