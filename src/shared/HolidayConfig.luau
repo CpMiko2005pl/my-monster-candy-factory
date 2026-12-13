@@ -6,8 +6,8 @@ local config = {
 	endsAt = 1798848000, -- 2027-01-02 UTC, exclusive
 	daySeconds = 86400,
 	gifts = table.freeze({ 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 100, 65, 70, 75, 80, 85, 90, 150 }),
-	flakes = 30,
-	maxHats = 10,
+	flakes = 20,
+	maxHats = 6,
 }
 function config.active(now: number): boolean
 	return config.enabled and now >= config.startsAt and now < config.endsAt
