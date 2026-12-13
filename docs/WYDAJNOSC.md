@@ -12,6 +12,7 @@ Pomiar: `python tools/perf.py <imię> <etykieta> 6 [level1|level2|level3]` po `r
 | trójkąty (tys., waha się z klientami) | 388 | 395 | 363 | 325 |
 
 Moduły przed → poziom 3 (ms): Monsters 2,42 → 1,56, FactoryFx 1,11 → 1,09, WorldFx 0,65 → 0,03 (Głodomór poza ekranem stoi), Holiday 0,58 → 0,40, Guide 0,42 → 0,16. Serwer: 0,03 ms.
+Symulowany telefon w Studio: start na poziomie 2, skrypty 3,19 ms. Obiekty w świecie co minutę przy 6 fabrykach: 9284, 9590, 9661, 9633, 9519 (4 minuty, bez wzrostu).
 Jedna fabryka: 4,64 ms i 195 wywołań, czyli sąsiedzi prawie nic nie dokładają. Pomiary różnią się między próbami o kilkanaście procent, bo na komputerze pracuje wiele programów.
 
 ## Jak działa `src/client/Quality`
