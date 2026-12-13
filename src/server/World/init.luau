@@ -9,7 +9,7 @@ function World.build(): Folder
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "World"
-	require(script.Sky)(folder)
+	require(script.Sky)()
 	require(script.Ground).build()
 	require(script.Scenery).build(folder)
 	folder.Parent = workspace

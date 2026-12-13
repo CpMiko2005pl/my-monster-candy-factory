@@ -51,6 +51,7 @@ local function bubble(parent: Instance): BillboardGui
 	return gui
 end
 local shout: BillboardGui
+local home: Folder
 
 local function animate(dt: number)
 	clock += dt
@@ -88,9 +89,9 @@ local function animate(dt: number)
 		else
 			if out - dt < 0 then
 				raining = true
-				-- Beside the head and in front of it, seen from this camera.
+				-- The giant faces the player, so its left is the free side, away from the lollipop.
 				local spot = shout.Parent :: BasePart
-				spot.Position = giant.mouthFrame.Position + camera.CFrame:VectorToWorldSpace(Vector3.new(24, 8, 14))
+				spot.Position = giant.mouthFrame * Vector3.new(-25, 10, -12)
 				rain:start(giant.mouthFrame, config.rainSeconds)
 			end
 			local open = math.clamp(out / 0.12, 0, 1) * (1 - math.clamp((out - 1.9) / 0.5, 0, 1))
@@ -123,6 +124,7 @@ function WorldFx.start()
 		return
 	end
 	local folder = Instance.new("Folder")
+	home = folder
 	folder.Name = "WorldFx"
 	folder.Parent = workspace
 	giant = Glutton.new(folder)
@@ -138,6 +140,16 @@ function WorldFx.start()
 			raining = rain:step(math.min(dt, 0.05))
 		end
 	end)
+end
+
+function WorldFx.destroy()
+	if not connection then
+		return
+	end
+	connection:Disconnect()
+	connection = nil
+	home:Destroy()
+	burpTime, raining, shown, target, yaw = nil, false, 0, 0, nil
 end
 
 -- 0 is starving, 1 is full. The belly follows smoothly.

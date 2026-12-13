@@ -132,8 +132,8 @@ function Kit.lamp(parent: Instance, at: CFrame, color: Color3)
 	glow.Material = Enum.Material.Neon
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromHex("FFC07A")
-	light.Range = 22
-	light.Brightness = 1.1
+	light.Range = 18
+	light.Brightness = 0.5
 	light.Shadows = false
 	light.Parent = glow
 end

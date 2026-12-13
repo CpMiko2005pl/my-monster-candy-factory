@@ -176,8 +176,8 @@ local function horizon(parent: Instance)
 		{ Color3.fromHex("D58BEA"), Color3.fromHex("FF9CCB"), Color3.fromHex("8FE0CF"), Color3.fromHex("FFC79B") }
 	for i = 1, 13 do
 		local at = CFrame.Angles(0, rad(i * 360 / 13 + rng:NextNumber(-8, 8)), 0)
-			* CFrame.new(0, config.seaLevel - 12, -rng:NextNumber(400, 560))
-		local width = rng:NextNumber(130, 210)
+			* CFrame.new(0, config.seaLevel - 12, -rng:NextNumber(330, 430))
+		local width = rng:NextNumber(105, 165)
 		Kit.swirl(parent, at, width, width * rng:NextNumber(0.6, 0.95), tones[i % 4 + 1], 5)
 		Kit.blob(
 			parent,
