@@ -1,0 +1,282 @@
+--!strict
+-- Brings factories to life on the client. One shared loop, pooled parts, distant factories redrawn less often.
+-- local handle = FactoryFx.attach(plot.Factory) ... handle.destroy()
+local RunService = game:GetService("RunService")
+local settings = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Settings"))
+local Batch = require(script.Batch)
+local Belt = require(script.Belt)
+local Line = require(script.Line)
+local Pool = require(script.Pool)
+local Pose = require(script.Pose)
+local Rig = require(script.Rig)
+
+export type Handle = { destroy: () -> () }
+type Unit = {
+	update: (now: number, dt: number, interval: number) -> (),
+	destroy: () -> (),
+	centre: Vector3,
+	wait: number,
+}
+type Bound = { rig: Rig.Rig?, gate: Belt.GateState?, machine: Line.Machine?, order: number }
+
+local FactoryFx = {}
+local settle = 1.1 -- a fresh purchase pops in for up to 0.8 s; measure it only after that
+local maxStep = 0.25
+local units: { [Unit]: boolean } = {}
+local connection: RBXScriptConnection? = nil
+local now = 0
+local stats = { ms = 0, worst = 0, moved = 0, candies = 0, drawn = 0 }
+
+local machineSpecs: { [string]: { spec: Line.Machine, order: number } } = {}
+for i, spec in Line.machines do
+	machineSpecs[spec.id] = { spec = spec, order = i }
+end
+local gateSpecs: { [string]: Line.Gate } = {}
+for _, spec in Line.gates do
+	gateSpecs[spec.id] = spec
+end
+
+local function step(dt: number)
+	local began = os.clock()
+	dt = math.min(dt, maxStep)
+	now += dt
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local eye = camera.CFrame
+	stats.drawn, stats.candies = 0, 0
+	for unit in units do
+		local rel = eye:PointToObjectSpace(unit.centre)
+		local interval = Pose.interval(rel.Magnitude, -rel.Z, math.abs(rel.X), 45)
+		if not interval then
+			unit.wait = 0
+			continue
+		end
+		stats.drawn += 1
+		unit.wait += dt
+		if unit.wait >= interval then
+			local passed = math.min(unit.wait, maxStep)
+			unit.wait = 0
+			unit.update(now, passed, interval)
+		end
+	end
+	Pool.step(dt)
+	Batch.flush()
+	stats.moved = Batch.moved
+	local ms = (os.clock() - began) * 1000
+	stats.ms += (ms - stats.ms) * 0.05
+	stats.worst = math.max(stats.worst, ms)
+end
+
+function FactoryFx.attach(factory: Model): Handle
+	local pivot = factory:GetPivot()
+	local start, stop = settings.beltStart, settings.beltEnd
+	local belt = Belt.new(pivot, start, stop)
+	local bound: { [Instance]: Bound } = {}
+	local pending: { [Instance]: number } = {} -- seconds until the model is measured
+	local watched: { [Instance]: { RBXScriptConnection } } = {}
+	local signals: { RBXScriptConnection } = {}
+	local machines: { Bound } = {}
+	local gates: { Belt.GateState } = {}
+	local last: { [string]: number } = {}
+	local ribs: ((number) -> ())? = nil
+	local distance = 0
+	local window, turbo = false, false
+
+	local function arrange()
+		table.clear(machines)
+		table.clear(gates)
+		table.clear(last)
+		window, turbo = false, false
+		for model, b in bound do
+			if b.machine then
+				table.insert(machines, b)
+			elseif b.gate then
+				table.insert(gates, b.gate)
+			elseif model.Name == "serving_window" then
+				window = true
+			elseif model.Name == "turbo_belts" then
+				turbo = true
+			end
+		end
+		table.sort(machines, function(a, b)
+			return a.order < b.order
+		end)
+		table.sort(gates, function(a, b)
+			return a.spec.x < b.spec.x
+		end)
+		belt.regate(distance, gates)
+	end
+
+	local function unbind(model: Instance, restore: boolean)
+		local b = bound[model]
+		if b then
+			if b.rig and restore then
+				b.rig.restore()
+			end
+			bound[model] = nil
+			if model.Name == "strawberry_machine" then
+				ribs = nil
+			end
+		end
+	end
+
+	local function bind(model: Instance)
+		unbind(model, true)
+		local id = model.Name
+		local b: Bound = { order = 0 }
+		local machine, gate = machineSpecs[id], gateSpecs[id]
+		if machine then
+			b.machine, b.order = machine.spec, machine.order
+			b.rig = Rig.machine(model, pivot, machine.spec, machine.order)
+			if id == "strawberry_machine" then
+				ribs = Rig.belt(model, pivot, start, stop)
+			end
+		elseif gate then
+			local barrel = model:FindFirstChild("Barrel")
+			local color = if barrel and barrel:IsA("BasePart") then barrel.Color else Color3.new(1, 1, 1)
+			b.gate = { spec = gate, color = color:Lerp(Color3.new(1, 1, 1), 0.35), passed = -9 }
+			b.rig = Rig.gate(model, pivot, gate)
+		elseif id == "helper_monsters" then
+			b.rig = Rig.helpers(model, pivot)
+		else
+			b.rig = Rig.plain(model, pivot)
+		end
+		bound[model] = b
+		arrange()
+	end
+
+	local function watch(model: Instance, delay: number)
+		if not model:IsA("Model") or watched[model] then
+			return
+		end
+		pending[model] = delay
+		local function late()
+			pending[model] = math.max(pending[model] or 0, 0.4)
+		end
+		watched[model] = {
+			model.DescendantAdded:Connect(late),
+			model.DescendantRemoving:Connect(late),
+		}
+	end
+	local function forget(model: Instance)
+		for _, c in watched[model] or {} do
+			c:Disconnect()
+		end
+		watched[model] = nil
+		pending[model] = nil
+		if bound[model] then
+			unbind(model, false)
+			arrange()
+		end
+	end
+
+	local unit: Unit
+	unit = {
+		centre = pivot * Vector3.new(0, 5, -5),
+		wait = 0,
+		update = function(t, dt, interval)
+			for model, left in pending do
+				if left <= dt then
+					pending[model] = nil
+					bind(model)
+				else
+					pending[model] = left - dt
+				end
+			end
+			local speed = settings.beltSpeed * (if turbo then Line.turbo else 1)
+			local lite = interval > 0
+			local total = #machines
+			local period = Line.period(total, speed)
+			local view = { now = t, dt = dt, interval = interval }
+			if total > 0 then
+				distance += speed * dt
+			end
+			for i, b in machines do
+				local spec = b.machine :: Line.Machine
+				local progress = Line.progress(spec, i, total, distance, start, speed)
+				local spit = math.floor(progress)
+				local since = (progress - spit) * period
+				if last[spec.id] and last[spec.id] ~= spit then
+					belt.spit(Line.slot(spit, i, total), spec, lite)
+					if interval == 0 then
+						Rig.spit(pivot, spec)
+					end
+				end
+				last[spec.id] = spit
+				if interval < 0.1 and b.rig then
+					b.rig.update(view, since, period - since)
+				end
+			end
+			belt.update(t, dt, distance, speed, lite, gates, window)
+			for _, b in bound do
+				if b.rig and not b.machine and interval < 0.1 then
+					b.rig.update(view, if b.gate then t - b.gate.passed else 0, 0)
+				end
+			end
+			if ribs and interval < 0.1 and total > 0 then
+				ribs(distance)
+			end
+			stats.candies += belt.count
+		end,
+		destroy = function()
+			if not units[unit] then
+				return
+			end
+			units[unit] = nil
+			for _, c in signals do
+				c:Disconnect()
+			end
+			for model in watched do
+				for _, c in watched[model] do
+					c:Disconnect()
+				end
+			end
+			for _, b in bound do
+				if b.rig then
+					b.rig.restore()
+				end
+			end
+			table.clear(bound)
+			table.clear(watched)
+			table.clear(pending)
+			belt.destroy()
+			Batch.flush()
+			if next(units) == nil then
+				if connection then
+					connection:Disconnect()
+					connection = nil
+				end
+				Pool.clear()
+			end
+		end,
+	}
+
+	for _, child in factory:GetChildren() do
+		watch(child, 0)
+	end
+	table.insert(
+		signals,
+		factory.ChildAdded:Connect(function(child)
+			watch(child, settle)
+		end)
+	)
+	table.insert(signals, factory.ChildRemoved:Connect(forget))
+	table.insert(signals, factory.Destroying:Connect(unit.destroy))
+	units[unit] = true
+	if not connection then
+		connection = RunService.PreRender:Connect(step)
+	end
+	return { destroy = unit.destroy }
+end
+
+-- ms: smoothed cost of one frame, worst: highest since the previous call, moved: parts moved in the last frame.
+function FactoryFx.stats()
+	local out = table.clone(stats)
+	out.parts = Pool.parts
+	stats.worst = 0
+	return out
+end
+
+return FactoryFx
