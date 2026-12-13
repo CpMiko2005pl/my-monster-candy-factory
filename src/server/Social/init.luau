@@ -1,6 +1,7 @@
 --!strict
 local players = game:GetService("Players")
 local shared = game:GetService("ReplicatedStorage").Shared
+local settings = require(shared.Settings)
 local C = require(shared.SocialConfig)
 local purchases = require(shared.Purchases)
 local features = require(shared.FeatureConfig)
@@ -66,6 +67,10 @@ local function remove(p: Player)
 	pending[p] = nil
 	nextHeart[p] = nil
 	if signs[p] then
+		local plot = signs[p].Parent
+		if plot and (not plot:GetAttribute("Owner") or plot:GetAttribute("Owner") == p.UserId) then
+			plot:SetAttribute("Likes", nil)
+		end
 		signs[p]:Destroy()
 		signs[p] = nil
 	end
@@ -102,19 +107,28 @@ local function sign(p: Player, plot: Model, total: number)
 	end
 	display()
 	part:GetAttributeChangedSignal("Hearts"):Connect(display)
+	plot:SetAttribute("Likes", total)
 	part.Parent = plot
 	signs[p] = part
 	part:AddTag("FactoryHearts")
 end
 
-local function vote(event: RemoteEvent, voter: Player, id: any)
+function Social.like(voter: Player, index: any): boolean
 	local now = time()
 	if now < (nextHeart[voter] or 0) then
-		return
+		return false
 	end
 	nextHeart[voter] = now + C.heartCooldown
-	if type(id) ~= "number" or id % 1 ~= 0 or math.abs(id) > 2 ^ 53 or not progress(voter) then
-		return
+	if type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > settings.plots or not progress(voter) then
+		return false
+	end
+	local plot = workspace:FindFirstChild("Plot" .. index)
+	if not plot then
+		return false
+	end
+	local id = plot:GetAttribute("Owner")
+	if type(id) ~= "number" then
+		return false
 	end
 	local owner = players:GetPlayerByUserId(id)
 	local part = owner and signs[owner]
@@ -124,33 +138,33 @@ local function vote(event: RemoteEvent, voter: Player, id: any)
 	if
 		not owner
 		or not part
-		or not part.Parent
+		or part.Parent ~= plot
 		or not root
 		or not root:IsA("BasePart")
 		or not human
 		or human.Health <= 0
 	then
-		return
+		return false
 	end
 	local data = progress(owner)
 	if not data or not data.social then
-		return
+		return false
 	end
 	local result = Logic.heart(
 		data.social,
 		voter.UserId,
 		id,
-		part.Parent:GetAttribute("Owner"),
+		plot:GetAttribute("Owner"),
 		(root.Position - part.Position).Magnitude,
 		os.time()
 	)
-	if result then
-		data.social = result
-		part:SetAttribute("Hearts", result.total)
+	if not result then
+		return false
 	end
-	if data.social.voters[tostring(voter.UserId)] then
-		event:FireClient(voter, part)
-	end
+	data.social = result
+	part:SetAttribute("Hearts", result.total)
+	plot:SetAttribute("Likes", result.total)
+	return true
 end
 
 function Social.sync(p: Player, plot: Model, data: any, rate: number, full: boolean?)
@@ -198,12 +212,6 @@ end
 
 function Social.start(getProgress: (Player) -> any)
 	progress = getProgress
-	local event = Instance.new("RemoteEvent")
-	event.Name = "GiveHeart"
-	event.OnServerEvent:Connect(function(voter, id)
-		vote(event, voter, id)
-	end)
-	event.Parent = shared
 	players.PlayerAdded:Connect(join)
 	players.PlayerRemoving:Connect(remove)
 	for _, p in players:GetPlayers() do

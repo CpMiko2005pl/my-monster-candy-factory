@@ -72,7 +72,11 @@ local function attach(part: Instance, event: RemoteEvent)
 				task.delay(2, refresh)
 			end
 		else
-			event:FireServer(owner)
+			local plot = part.Parent
+			local index = plot and tonumber(string.match(plot.Name, "^Plot(%d+)$") or "")
+			if index then
+				event:FireServer(index)
+			end
 		end
 	end)
 	screens[part] = gui
@@ -119,7 +123,7 @@ function Client.start()
 	for stat in C.stores do
 		display(stat)
 	end
-	local event = shared:WaitForChild("GiveHeart") :: RemoteEvent
+	local event = game:GetService("ReplicatedStorage"):WaitForChild("Net"):WaitForChild("Like") :: RemoteEvent
 	task.spawn(function()
 		while true do
 			local char = player.Character
@@ -132,16 +136,6 @@ function Client.start()
 				end
 			end
 			task.wait(0.2)
-		end
-	end)
-	event.OnClientEvent:Connect(function(part)
-		local gui = screens[part]
-		local button = gui and gui:FindFirstChild("Action")
-		if button and button:IsA("TextButton") then
-			button.Text = if pl then "Serce oddane!" else "Heart given!"
-			task.delay(3, function()
-				button.Text = if pl then "Daj serce" else "Give a heart"
-			end)
 		end
 	end)
 	collection:GetInstanceAddedSignal("FactoryHearts"):Connect(function(part)
