@@ -19,6 +19,7 @@ local Goals = require(script.Parent.Goals)
 local Orders = require(script.Parent.Orders)
 local Production = require(script.Parent.Production)
 local F = require(shared.FeatureConfig)
+local Daily = require(shared.Quests.Daily)
 local Net = require(script.Parent.Net)
 local Factory = require(script.Parent.Factory)
 
@@ -58,6 +59,8 @@ type Entry = {
 	friends: number?,
 	friendConnection: RBXScriptConnection?,
 	spawnConnection: RBXScriptConnection?,
+	offline: number,
+	offlineResent: boolean,
 }
 local entries: { [Player]: Entry } = {}
 local plots: { Model } = {}
@@ -273,6 +276,8 @@ local function join(player: Player)
 		onPad = false,
 		onPile = false,
 		spawnConnection = nil,
+		offline = 0,
+		offlineResent = false,
 	}
 	entries[player] = e
 	local function spawnAtPlot(char: Model)
@@ -325,6 +330,7 @@ local function join(player: Player)
 		refresh(player, e)
 	end)
 	local offline = Profile.enter(session, production.rate(e, time(), true), e.effects)
+	e.offline = offline
 	if offline > 0 then
 		analytics.earn(player, "offline", offline, session.data.coins)
 		Net.send(player, "Notice", "offline", offline)
@@ -333,6 +339,21 @@ local function join(player: Player)
 	e.model = Factory.restore(e.plot, session.data)
 	refresh(player, e)
 	player:SetAttribute("Ready", true)
+end
+
+-- The client asks once after it has connected every receiver: state sent before that may have been lost.
+-- Nothing is paid or rolled again, the same data is simply sent a second time.
+function Runtime.resend(player: Player)
+	local e = entries[player]
+	if not e or not e.model or e.leaving then
+		return
+	end
+	Net.snapshot(player, e)
+	Net.send(player, "Quests", Daily.view(e.session.data.quests, os.time()))
+	if e.offline > 0 and not e.offlineResent then
+		e.offlineResent = true
+		Net.send(player, "Notice", "offline", e.offline)
+	end
 end
 
 function Runtime.start()
@@ -359,7 +380,14 @@ function Runtime.start()
 	Commerce.start(entries, production, step, refresh, function()
 		return closing
 	end)
-	Net.start(require(script.Parent.Net.Actions)(entries, Runtime.progress, inside, step, refresh))
+	local actions = require(script.Parent.Net.Actions)(entries, Runtime.progress, inside, step, refresh)
+	Net.start(function(player: Player, name: string, ...: any)
+		if name == "ClientReady" then
+			Runtime.resend(player)
+		else
+			actions(player, name, ...)
+		end
+	end)
 	for i = 1, S.plots do
 		local plot = Factory.plot(i)
 		plot:SetAttribute("Theme", "default")

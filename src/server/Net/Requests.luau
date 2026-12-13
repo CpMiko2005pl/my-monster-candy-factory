@@ -38,6 +38,7 @@ function Requests.valid(name: string, ...: any): boolean
 			name == "RefundRecipes"
 			or name == "ClaimHoliday"
 			or name == "ShopOpened"
+			or name == "ClientReady"
 			or name == "Quote"
 			or name == "ClaimGift"
 			or name == "Rebirth"

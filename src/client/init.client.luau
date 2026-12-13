@@ -6,6 +6,9 @@ local loading = if start and start:IsA("ModuleScript")
 	else nil
 local app = script:WaitForChild("App")
 local scope = require(app:WaitForChild("Scope")).new()
+local quality = require(script:WaitForChild("Quality"))
+quality.start()
+scope.add(quality.destroy)
 local net = require(app:WaitForChild("Network"))()
 local interface = require(app:WaitForChild("Interface"))(net)
 local guests = require(app:WaitForChild("Guests"))(net, interface.hud)
@@ -25,4 +28,21 @@ local function ready()
 end
 scope.listen(player:GetAttributeChangedSignal("Ready"), ready)
 ready()
+-- Every receiver above is connected: ask the server once to repeat anything sent before that.
+local stopped = false
+scope.add(function()
+	stopped = true
+end)
+task.spawn(function()
+	local folder = game:GetService("ReplicatedStorage"):WaitForChild("Net", 30)
+	if not folder or not folder:WaitForChild("ClientReady", 30) then
+		return
+	end
+	while not stopped and not player:GetAttribute("Ready") do
+		player:GetAttributeChangedSignal("Ready"):Wait()
+	end
+	if not stopped then
+		net.send("ClientReady")
+	end
+end)
 script.Destroying:Connect(scope.destroy)

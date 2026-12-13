@@ -15,6 +15,7 @@ return table.freeze({
 		Rebirth = 1,
 		SetSetting = 0.15,
 		Quote = 2,
+		ClientReady = 5,
 		Like = 0.5,
 	},
 	styleMilestones = { 1, 3, 5 },

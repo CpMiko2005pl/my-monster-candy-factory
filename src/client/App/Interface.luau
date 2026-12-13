@@ -127,7 +127,15 @@ return function(net: typeof(Network()))
 		hud.setAlbum(entries)
 		panels.snapshot(data)
 	end)
+	local offlineShown = false
 	net.on("Notice", function(kind, value)
+		if kind == "offline" then
+			-- ClientReady makes the server send the notice again; the player sees it once
+			if offlineShown then
+				return
+			end
+			offlineShown = true
+		end
 		if kind == "rain" then
 			Fx.serverEvent()
 		else

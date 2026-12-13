@@ -61,7 +61,7 @@
 - Przepisy (Claude Sonnet): stałe ulepszenia po rebirth
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
-- Klient (gpt2): składanie strony klienta
+- Klient2 (Claude Sonnet): ClientReady, cena tylko z Robloxa, jedno okno naraz, przejście od pustego profilu w Studio (src/client/App, Ui, init)
 - Potwory (Claude): potwory i reakcje jako osobny moduł
 
 - Społeczność (gpt3): tablice, premia za znajomych, serduszka, odznaki

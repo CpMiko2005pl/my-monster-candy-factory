@@ -15,9 +15,10 @@ Serwer → klient (RemoteEvent):
 - `GourmetOrder`: {id, species, flavor, expiresAt (GetServerTimeNow)}. `GourmetResult`: (id, ok, coins).
 
 Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek widać w Snapshot, Notice i atrybutach):
-- `ServeGourmet`(id), `ClaimGift`(), `Rebirth`(), `SetSetting`(key, value), `Quote`(), `Like`(numer działki), `ShopOpened`() (tylko do statystyk).
+- `ServeGourmet`(id), `ClaimGift`(), `Rebirth`(), `SetSetting`(key, value), `Quote`(), `Like`(numer działki), `ShopOpened`() (tylko do statystyk), `ClientReady`().
 
 ## Ustalenia
+- `ClientReady`: klient wysyła ją raz, gdy podłączył wszystkie odbiorniki i `Player.Ready` jest prawdą. Serwer odpowiada ponownie `Snapshot`, `Quests` i (tylko przy pierwszym żądaniu, gdy był dochód) `Notice "offline"` z kwotą wypłaconą przy wejściu. Niczego nie wypłaca i nie losuje drugi raz. Limit w Guard: `Settings.cooldowns.ClientReady`. Klient pokazuje powiadomienie offline najwyżej raz.
 - Rebirth następuje tylko przez `Rebirth`. Wejście na końcowy przycisk otwiera u klienta okno z potwierdzeniem, samo niczego nie zeruje.
 - Okno zakupu otwiera klient po kliknięciu gracza (`MarketplaceService`), serwer przyznaje po paragonie. Paczki monet tylko, gdy `quotes` ma wartość.
 - Klient nigdy nie wysyła kwot, dochodu ani gatunku.
