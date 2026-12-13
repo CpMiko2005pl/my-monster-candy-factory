@@ -33,7 +33,7 @@ function Effects.confetti(origin: Vector3, count: number, power: number, colors:
 		end
 		part.Material = Enum.Material.SmoothPlastic
 		part.Color = colors[rng:NextInteger(1, #colors)]
-		part.Size = Vector3.new(0.45, 0.07, 0.3) * size
+		part.Size = Vector3.new(0.8, 0.1, 0.5) * size
 		local angle = rng:NextNumber(0, math.pi * 2)
 		local lift = rng:NextNumber(0.55, 1)
 		local speed = power * rng:NextNumber(0.45, 1)
@@ -114,7 +114,7 @@ function Effects.ring(
 			local d = (radius0 + (radius1 - radius0) * ease(u)) * 2
 			part.Size = Vector3.new(0.35, d, d)
 			part.CFrame = base
-			part.Transparency = 0.15 + 0.85 * u
+			part.Transparency = 0.5 + 0.5 * u
 			if u >= 1 then
 				Parts.release("disc", part)
 				return true
@@ -127,7 +127,7 @@ function Effects.ring(
 	})
 end
 
--- Soft round flash that grows and fades.
+-- Soft translucent ball that grows and fades; the two sizes are diameters.
 function Effects.puff(center: Vector3, radius0: number, radius1: number, duration: number, color: Color3)
 	local part = Parts.acquire("ball")
 	if not part then
@@ -142,7 +142,7 @@ function Effects.puff(center: Vector3, radius0: number, radius1: number, duratio
 			local u = math.min(age / duration, 1)
 			local d = radius0 + (radius1 - radius0) * ease(u)
 			part.Size = Vector3.one * d
-			part.Transparency = 0.25 + 0.75 * u
+			part.Transparency = 0.5 + 0.5 * u
 			if u >= 1 then
 				Parts.release("ball", part)
 				return true
@@ -165,7 +165,7 @@ function Effects.coins(from: Vector3, count: number, onArrive: (number) -> ())
 			break
 		end
 		part.Color = gold
-		part.Size = Vector3.new(0.18, 1.3, 1.3)
+		part.Size = Vector3.new(0.25, 1.8, 1.8)
 		part.CFrame = CFrame.new(from)
 		table.insert(coins, {
 			part = part,

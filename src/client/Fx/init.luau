@@ -103,7 +103,7 @@ function Fx.purchase(model: Model, options: { rich: boolean? }?)
 			0.7,
 			gold
 		)
-		Effects.puff(top, 1, 7, 0.5, palette[5])
+		Effects.puff(top, 1, 6, 0.5, palette[5])
 	end
 end
 
@@ -154,9 +154,9 @@ function Fx.rebirth(plotModel: Model)
 	cue("rebirth")
 	local l = catalog.limits[profile]
 	for i, color in { palette[1], palette[2], gold } do
-		Effects.ring(center, 3, 22 + i * 10, 1.1, color, (i - 1) * 0.18)
+		Effects.ring(center, 3, 14 + i * 6, 1.1, color, (i - 1) * 0.18)
 	end
-	Effects.puff(center + Vector3.new(0, 4, 0), 2, 18, 0.9, palette[5])
+	Effects.puff(center + Vector3.new(0, 4, 0), 3, 12, 0.9, palette[5])
 	Effects.confetti(center + Vector3.new(0, 3, 0), l.confetti, 52, palette, 1.3)
 	Loop.add({
 		step = (function()

@@ -38,11 +38,11 @@ local sounds: { [string]: Sound } = {
 		loop = true,
 	},
 	work = {
-		id = 16480555593,
-		name = "Audio/Roblox_Pinball_Modern_Machine_Mechanics_01",
+		id = 9118934517,
+		name = "Servo Motor 11 (SFX)",
 		author = "Roblox",
 		bus = "effects",
-		volume = 0.5,
+		volume = 0.4,
 		loop = true,
 	},
 }
