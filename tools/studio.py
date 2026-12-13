@@ -1,8 +1,8 @@
-"""The only way agents may touch Roblox Studio. Three windows, one agent per window.
+"""The only way agents may touch Roblox Studio. Four windows, one agent per window.
 
 `take` gives you a free window and every later command finds it by your name.
 
-  python tools/studio.py take <agent> [minutes]   wait in the queue, then own one window (default 8, max 15 min)
+  python tools/studio.py take <agent> [minutes]   wait in the queue, then own one window (default 5, max 5 min)
   python tools/studio.py release <agent>          stop play mode and hand Studio over
   python tools/studio.py reload <agent>           rojo build + reopen the place in your window (opens it if missing)
   python tools/studio.py play|stop <agent>        start / stop a playtest
@@ -22,8 +22,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.join(ROOT, ".studio")
 USER, QUEUE = os.path.join(STATE, "USER"), os.path.join(STATE, "queue")
 SWITCH = os.path.join(STATE, "switch")  # held while a window closes one place and opens another
-SLOTS = 3
-MIN_FREE_GB = 4.0  # a new window needs about 3 GB
+SLOTS = 4
+MIN_FREE_GB = 5.5  # a new window needs about 3 GB, Windows needs the rest
+FIRST = ("klient", "serwer", "wydajnosc", "koordynator")  # whoever assembles the game skips the queue
+LONG = ("testy", "wydajnosc")  # may hold a window for 12 min, others for 5
 ROJO = os.environ.get("ROJO") or os.path.join(os.path.dirname(ROOT), "narzedzia", "bin", "rojo.exe")
 WAIT_LIMIT = 40 * 60
 # Nothing here can publish, spend Robux, upload or talk to Open Cloud.
@@ -202,7 +204,7 @@ def pick(studios, agent):
 
 def take(agent, minutes):
     os.makedirs(QUEUE, exist_ok=True)
-    minutes = min(15.0, minutes)
+    minutes = min(12.0 if agent.lower() in LONG else 5.0, minutes)
     ticket = os.path.join(QUEUE, "%d_%s" % (time.time() * 1000, re.sub(r"\W", "", agent)))
     start, told = time.time(), ""
     mcp = Mcp()
@@ -211,7 +213,7 @@ def take(agent, minutes):
             with open(ticket, "w") as f:
                 f.write(str(time.time()))
             alive = []
-            for t in sorted(os.listdir(QUEUE)):
+            for t in sorted(os.listdir(QUEUE), key=lambda n: (n.split("_")[-1].lower() not in FIRST, n)):
                 try:
                     if time.time() - os.path.getmtime(os.path.join(QUEUE, t)) < 60:
                         alive.append(t)
@@ -341,7 +343,7 @@ def main(a):
         fail(__doc__)
     agent, rest = a[1], a[2:]
     if cmd == "take":
-        return take(agent, float(rest[0]) if rest else 8)
+        return take(agent, float(rest[0]) if rest else 5)
     slot = guard(agent)
     mcp = Mcp()
     if cmd == "reload":

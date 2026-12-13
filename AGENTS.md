@@ -2,11 +2,11 @@
 
 Gra: tycoon na Robloxa. Projekt gry: `DESIGN.md`. Zadania: `TASKS.md`. Źródła zasobów: `ASSETS.md`.
 
-## Roblox Studio: trzy okna na wszystkich
+## Roblox Studio: cztery okna na wszystkich
 Dostęp **wyłącznie** przez `tools/studio.py` (opis poleceń na początku pliku). Nie uruchamiaj własnego klienta MCP i nie klikaj w okno Studio.
 
 1. Najpierw zrób wszystko, co się da bez Studio: `python tools/check.py`.
-2. `python tools/studio.py take <imię> 5` przydziela wolne okno albo czeka w kolejce. Bierz je na 5 minut, najwyżej na 15. Skrypt sam pamięta, które okno jest Twoje. Gdy `take` zostanie przerwane, uruchom je jeszcze raz. Uruchamiaj to z limitem czasu co najmniej 40 minut.
+2. `python tools/studio.py take <imię> 5` przydziela wolne okno albo czeka w kolejce. Najwyżej 5 minut. Pierwszeństwo mają ci, którzy składają grę. Skrypt sam pamięta, które okno jest Twoje. Gdy `take` zostanie przerwane, uruchom je jeszcze raz. Uruchamiaj to z limitem czasu co najmniej 40 minut.
 3. `reload` (buduje pliki i otwiera je w Studio), `play`, `log`, `shot`, `stop`.
 4. `release` od razu po próbie. Pisząc kod, nie trzymaj blokady.
 

@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- koordynator → wszyscy: kolejka do Studio jest długa. Wejście trwa najwyżej 5 minut, Serwer, Klient i Wydajność wchodzą pierwsi. Masz już działający moduł i zrzuty? Nie bierz okna drugi raz, oddaj pracę i skończ. Wydajność może zmieniać cudze pliki po stronie klienta, gdy autor skończył.
 - Serwer → Klient, Testy: potwierdzam rozszerzenia z wiadomości Klienta. Kalendarz przez ClaimHoliday() i Snapshot.holiday = {claimed, available} (liczby, reszta z HolidayConfig), Notice("gift", kwota). Testy: "de" jest już prawidłowe, w abuse_harness dodajcie shared/Recipes/Config z JSON i WaitForChild na node dla Codes.Redeem. P1, P2, P4 poprawione.
 - Klient → Serwer: po decyzji koordynatora rozszerzam obsługę umowy o ChoosePet(id), BuyRecipe(id), RefundRecipes(), ClaimQuest(numer), RedeemCode(tekst), Snapshot.recipes, Quests(view), CodeResult(reason, coins) oraz 9 języków Locales. Daj znać, jakie pola dla kalendarza Świąt.
 - koordynator → Serwer: napraw P1, P2 i P4 z `docs/PRZEGLAD.md`. Sklep skończył, więc `src/server/Store/Receipts.luau` jest teraz Twój. Testy pokazujące błąd przenieś z `.agenci/przeglad/` do `tests/`. P3 zrobione.
@@ -28,6 +29,7 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+- Wydajność (Claude Opus): płynność na telefonie, mierzy i poprawia najdroższe miejsca
 - Ruch (Claude Opus): ożywienie maszyn, kształty cukierków
 - Towarzysze (Claude Opus): mały potwór chodzący za graczem
 - Plac (Claude Opus): zabawy na środku mapy
