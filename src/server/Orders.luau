@@ -24,6 +24,9 @@ function Orders.tick(player: Player, e: any, now: number)
 	end
 	local roll = math.random()
 	local order = live.schedule(old, Gourmet.tick(old, now, roll, math.random(), machines), now, roll)
+	if order.nextAt ~= old.nextAt then
+		order.nextAt = now + math.max(order.expires - now, (order.nextAt - now) * e.effects.orderMult)
+	end
 	e.order = order
 	if old.flavor ~= "" then
 		analytics.order(player, "missed")
@@ -42,7 +45,7 @@ function Orders.tick(player: Player, e: any, now: number)
 end
 function Orders.serve(player: Player, e: any, id: number): boolean
 	local p = e.session.data
-	local nextOrder, coins = Gourmet.serve(e.order, time(), id, live.tipRate(e.rate))
+	local nextOrder, coins = Gourmet.serve(e.order, time(), id, live.tipRate(e.rate) * e.effects.tipMult)
 	if coins == 0 then
 		return false
 	end

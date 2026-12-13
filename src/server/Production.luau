@@ -16,7 +16,7 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 		local amount = Gobbler.income(
 			if offline then Gobbler.new() else g,
 			t,
-			E.rate(live.economy(), p),
+			E.rate(live.economy(), p) * (if e.effects then e.effects.incomeMult else 1),
 			Album.multiplier(p.album) * Pets.multiplier(p),
 			(e.income or 1) * (if offline then 1 else e.friends or 1)
 		)
@@ -25,14 +25,17 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 	local function step(now: number)
 		while now > last do
 			local stop = if last < g.rainEnd then math.min(now, g.rainEnd) else now
-			local sales, total = 0, 0
+			local sales, total, bonus = 0, 0, 0
 			for _, e in entries do
 				if e.model and not e.leaving and e.session.state ~= "closed" then
 					local p = e.session.data
 					local before = p.pile
 					local current = rate(e, last)
 					E.accrue(p, current, stop - last)
-					sales += p.pile - before
+					sales += (p.pile - before) / (if e.effects then e.effects.fillMult else 1)
+					if e.effects and current > 0 then
+						bonus = math.max(bonus, e.effects.rainSecondsAdd)
+					end
 					total += current
 				end
 			end
@@ -40,6 +43,7 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 			g = live.rain(g, nextState, stop)
 			last = stop
 			if full then
+				g.rainEnd += bonus
 				announce("")
 			end
 		end

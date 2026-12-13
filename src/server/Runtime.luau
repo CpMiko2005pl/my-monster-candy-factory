@@ -14,6 +14,7 @@ local services = require(script.Parent.Services)
 local analytics = services.analytics
 local Commerce = require(script.Parent.Commerce)
 local Profile = require(script.Parent.Profile)
+local Upgrades = require(script.Parent.Upgrades)
 local Orders = require(script.Parent.Orders)
 local Production = require(script.Parent.Production)
 local F = require(shared.FeatureConfig)
@@ -41,6 +42,7 @@ type Entry = {
 	leaving: boolean,
 	rate: number,
 	order: any,
+	effects: any,
 	auto: boolean?,
 	vip: boolean?,
 	income: number?,
@@ -87,7 +89,7 @@ local function refresh(player: Player, e: Entry)
 		m = Factory.restore(e.plot, p)
 		e.model = m
 	end
-	Factory.offer(m, p.count, E.price(C, p))
+	Factory.offer(m, p.count, E.price(C, p, e.effects.priceMult))
 	Factory.pile(m, math.floor(p.pile))
 	Net.snapshot(player, e)
 end
@@ -184,8 +186,8 @@ local function tickFactory(player: Player, e: Entry)
 	e.nextBuy = time() + S.cooldown
 	local item = C.purchases[p.count + 1]
 	if item then
-		local cost = E.price(C, p)
-		if not E.buy(C, p, item.id) then
+		local cost = E.price(C, p, e.effects.priceMult)
+		if not E.buy(C, p, item.id, e.effects.priceMult) then
 			return
 		end
 		analytics.purchase(player, p.count, item.id, cost, p.coins)
@@ -258,6 +260,7 @@ local function join(player: Player)
 		leaving = false,
 		rate = 0,
 		order = Orders.new(),
+		effects = nil,
 		day = -1,
 		nextSave = time() + S.autosave,
 		nextBuy = 0,
@@ -297,6 +300,7 @@ local function join(player: Player)
 		end
 		return
 	end
+	Upgrades.load(e)
 	Commerce.join(player, e)
 	if e.leaving then
 		return
@@ -316,7 +320,7 @@ local function join(player: Player)
 		e.friends = Social.multiplier(player)
 		refresh(player, e)
 	end)
-	local offline = Profile.enter(session, production.rate(e, time(), true))
+	local offline = Profile.enter(session, production.rate(e, time(), true), e.effects)
 	if offline > 0 then
 		analytics.earn(player, "offline", offline, session.data.coins)
 		Net.send(player, "Notice", "offline", offline)
@@ -360,12 +364,21 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 		local before = p.coins
 		if E.rebirth(C, p) then
 			analytics.rebirth(player, p.rebirths, before)
+			Upgrades.rebirth(e)
 			if e.order.flavor ~= "" then
 				Net.send(player, "GourmetResult", e.order.id, false, 0)
 			end
 			e.order = Orders.new()
 			m:Destroy()
 			e.model = Factory.restore(e.plot, p)
+			refresh(player, e)
+		end
+	elseif name == "BuyRecipe" or name == "RefundRecipes" then
+		step()
+		if Upgrades.change(e, name, a, os.time()) then
+			if char then
+				Commerce.character(char, e)
+			end
 			refresh(player, e)
 		end
 	elseif name == "ChoosePet" then

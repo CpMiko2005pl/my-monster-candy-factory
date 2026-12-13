@@ -48,20 +48,20 @@ function Economy.collect(p: Progress): number
 	return amount
 end
 
-function Economy.price(c: Config, p: Progress): number
+function Economy.price(c: Config, p: Progress, discount: number?): number
 	local item = c.purchases[p.count + 1]
 	if not item or item.price == 0 then
 		return 0
 	end
-	return math.ceil(item.price * c.rebirth.priceGrowth ^ p.rebirths)
+	return math.ceil(math.ceil(item.price * c.rebirth.priceGrowth ^ p.rebirths) * (discount or 1))
 end
 
-function Economy.buy(c: Config, p: Progress, id: string): boolean
+function Economy.buy(c: Config, p: Progress, id: string, discount: number?): boolean
 	local item = c.purchases[p.count + 1]
 	if not item or item.id ~= id then
 		return false
 	end
-	local cost = Economy.price(c, p)
+	local cost = Economy.price(c, p, discount)
 	if not Economy.valid(c, p) or p.coins < cost then
 		return false
 	end

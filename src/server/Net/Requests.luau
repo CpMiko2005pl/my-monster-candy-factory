@@ -11,7 +11,9 @@ local Requests = {}
 function Requests.valid(name: string, ...: any): boolean
 	local a, b = ...
 	local count = select("#", ...)
-	if name == "ChoosePet" then
+	if name == "BuyRecipe" then
+		return count == 1 and Guard.text(a, 24)
+	elseif name == "ChoosePet" then
 		return count == 1 and Pets.request(a)
 	elseif name == "SetSetting" then
 		return count == 2
@@ -25,7 +27,8 @@ function Requests.valid(name: string, ...: any): boolean
 	end
 	return count == 0
 		and (
-			name == "ClaimHoliday"
+			name == "RefundRecipes"
+			or name == "ClaimHoliday"
 			or name == "ShopOpened"
 			or name == "Quote"
 			or name == "ClaimGift"

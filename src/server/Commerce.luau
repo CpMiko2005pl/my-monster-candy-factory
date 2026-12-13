@@ -15,8 +15,8 @@ local function player(uid: number)
 end
 function Commerce.character(char: Model, e: any)
 	local h = char:FindFirstChildOfClass("Humanoid")
-	if h and e.speed then
-		h.WalkSpeed = e.speed
+	if h and e.effects then
+		h.WalkSpeed = (e.speed or S.baseSpeed) * e.effects.walkSpeed
 	end
 	if h and e.vip and not h.DisplayName:match("^%[VIP%]") then
 		h.DisplayName = "[VIP] " .. h.DisplayName

@@ -93,3 +93,14 @@ if holiday.enabled then
 	assert(Profile.holiday(s.data, holiday.firstGift) == holiday.gifts[1])
 	assert(Profile.holiday(s.data, holiday.firstGift) == 0)
 end
+local U = require("../src/server/Upgrades")
+local entry = entries[12]
+U.load(entry)
+assert(U.change(entry, "BuyRecipe", "start", clock) and not U.change(entry, "BuyRecipe", "start", clock))
+assert(not U.change(entry, "BuyRecipe", "forged", clock) and s.data.count == 1)
+s.data.rebirths += 1
+U.rebirth(entry)
+clock += 86400
+assert(s.data.count == 3 and U.change(entry, "RefundRecipes", nil, clock))
+assert(not U.change(entry, "RefundRecipes", nil, clock))
+assert(E.price(C, s.data, 0.5) == math.ceil(E.price(C, s.data) / 2))

@@ -91,9 +91,14 @@ function Profile.prepare(p: any, language: string)
 	p.offline = p.offline or Offline.new()
 	p.settings = p.settings or { music = true, effects = true, language = Locales.resolve(language, nil) }
 end
-function Profile.enter(s: any, rate: number): number
+function Profile.enter(s: any, rate: number, effects: any?): number
 	local p = s.data
-	local state, coins = Offline.enter(p.offline, s.now(), s.token, rate)
+	local now = s.now()
+	local state, coins = Offline.enter(p.offline, now, s.token, rate)
+	if effects and p.offline.token ~= "" and state ~= p.offline then
+		local elapsed = math.clamp(now - p.offline.lastSeen, 0, F.offlineLimit + effects.offlineLimitAdd)
+		coins = math.floor(rate * (F.offlineFraction + effects.offlineFractionAdd) * elapsed)
+	end
 	p.offline = state
 	p.coins += coins
 	return coins
@@ -130,6 +135,7 @@ function Profile.snapshot(e: any, now: number)
 		owned = e.owned or {},
 		quotes = e.quotes or {},
 		settings = p.settings,
+		recipes = p.recipes,
 	}
 end
 return Profile
