@@ -68,6 +68,13 @@ local function new(stats: any)
 		if result ~= nil then
 			records[key] = copy(result)
 			stats.writes += 1
+			w.commits = w.commits or {}
+			while w.commits[1] and w.commits[1] <= w.clock - 60 do
+				table.remove(w.commits, 1)
+			end
+			table.insert(w.commits, w.clock)
+			stats.commitPeak = math.max(stats.commitPeak or 0, #w.commits)
+			stats.commitBudget = math.max(stats.commitBudget or 0, #w.commits / (60 + 40 * #w.players))
 		end
 		return result
 	end

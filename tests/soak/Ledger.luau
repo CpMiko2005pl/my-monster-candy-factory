@@ -140,6 +140,7 @@ function Ledger.pad(w: any, a: any, buy: boolean, stats: any)
 			if cost <= b.coins then
 				b.count += 1
 				b.coins -= cost
+				b.buys = (b.buys or 0) + 1
 				stats.buys += 1
 			end
 		end
@@ -164,8 +165,17 @@ function Ledger.receipt(w: any, a: any, info: any, stats: any, db: any)
 	local value = if item.minutes
 		then math.max(math.floor(rate * 60 * item.minutes), (p.quotes or {})[item.id] or 0)
 		else 0
+	local before = #w.sent
 	local processed = w.process(info)
 	local duplicate = b.paid[key]
+	local activations = 0
+	for i = before + 1, #w.sent do
+		local m = w.sent[i]
+		if m.to == a.player and m.name == "Notice" and m.args[1] == "rain" and m.args[2] == a.player.DisplayName then
+			activations += 1
+		end
+	end
+	assert(activations == (if not duplicate and item.id == "rain" then 1 else 0), "rain activation count")
 	if duplicate or value > 0 or not item.minutes then
 		assert(processed, "receipt rejected")
 		if duplicate then

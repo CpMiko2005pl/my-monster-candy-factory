@@ -121,14 +121,16 @@ local function crash(slot: number)
 			local diff = (b.coins - s.coins) + (b.pile - s.pile)
 			stats.loss += math.max(0, diff)
 			stats.rollback += math.max(0, -diff)
-			stats.lostBuys = (stats.lostBuys or 0) + math.max(0, b.count - s.count)
+			stats.lostBuys = (stats.lostBuys or 0) + (b.buys or 0) - (s.buys or 0)
 			stats.lostRebirths = (stats.lostRebirths or 0) + b.rebirths - s.rebirths
 			stats.age = math.max(stats.age, db.clock - a.at)
 			assert(Store.same(b.paid, s.paid), "lost receipt")
+			assert(db.clock - a.at < worlds[slot].settings.autosave + 10, "missed autosave")
 			retired[a.player] = db.clock
 			a.book, a.player = s, nil
 		end
 	end
+	table.clear(worlds[slot].sent)
 	worlds[slot] = World.new(db, slot)
 	stats.crashes += 1
 end
@@ -207,7 +209,7 @@ local function resumeSave(w: any)
 	for player, e in w.entries do
 		if e.session.state == "saving" then
 			assert(not w.progress(player), "writable while saving")
-			w.fire(player, "ClaimGift")
+			w.fire(player, "SetSetting", "music", false)
 		end
 	end
 	local ok, msg = coroutine.resume(thread)
@@ -263,6 +265,9 @@ local function run()
 			index = id
 			action = r
 			if not keep or keep[(n - 1) * 6 + id] then
+				if keep then
+					print("action", (n - 1) * 6 + id, "round", n, "player", id, "roll", r)
+				end
 				act(a, r, n)
 				if a.player then
 					checkpoint(a)
@@ -301,7 +306,7 @@ local function run()
 		table.clear(w.sent)
 		assert(not next(w.entries) and #w.players == 0, "session leak")
 	end
-	if steps >= 1080 and not keep then
+	if steps >= 1080 then
 		for _ = 1, 20 do
 			local garbage = table.create(32768, 0)
 			assert(#garbage > 0)
