@@ -7,6 +7,7 @@ local Fx = require(client.Fx)
 
 return function(net: typeof(Network()), hud: any)
 	local scope = Scope.new()
+	scope.add(require(client.Surprises)(net))
 	local gui = player:WaitForChild("PlayerGui") :: PlayerGui
 	local function language()
 		return if hud.language() == "pl" then "pl" else "en"

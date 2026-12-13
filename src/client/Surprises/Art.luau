@@ -126,19 +126,15 @@ function Art.build(kind: string)
 	return m, height
 end
 
-function Art.sweets(n: number)
-	local pool = {}
-	for j = 1, n do
-		local sweet = Instance.new("Model")
-		sweet.Name = "PartyCandy"
-		sweet.WorldPivot = CFrame.identity
-		local color = colors[j % 5 + 1]
-		make(sweet, V(), size(1.07, 0.89, 0.89), color)
-		for _, i in signs do
-			make(sweet, V(i * 0.69, 0, 0) * R(math.pi / 4, 0, 0), size(0.35, 0.52, 0.52), color, block)
-		end
-		table.insert(pool, sweet)
+function Art.sweet(j: number)
+	local sweet = Instance.new("Model")
+	sweet.Name = "PartyCandy"
+	sweet.WorldPivot = CFrame.identity
+	local color = colors[j % 5 + 1]
+	make(sweet, V(), size(1.07, 0.89, 0.89), color)
+	for _, i in signs do
+		make(sweet, V(i * 0.69, 0, 0) * R(math.pi / 4, 0, 0), size(0.35, 0.52, 0.52), color, block)
 	end
-	return pool
+	return sweet
 end
 return Art
