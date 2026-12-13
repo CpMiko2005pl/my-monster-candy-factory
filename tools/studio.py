@@ -62,6 +62,21 @@ def free_gb():
     return s.free / 2 ** 30
 
 
+def open_windows():
+    """Our place files that have a Studio window, read from window titles."""
+    titles = []
+    proto = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def each(handle, _):
+        text = ctypes.create_unicode_buffer(400)
+        ctypes.windll.user32.GetWindowTextW(ctypes.c_void_p(handle), text, 400)
+        if text.value.endswith("- Roblox Studio"):
+            titles.append(text.value)
+        return True
+    ctypes.windll.user32.EnumWindows(proto(each), None)
+    return {s.file for s in ALL if any("\\" + s.file + " " in t or t.startswith(s.file + " ") for t in titles)}
+
+
 def versions():
     return os.path.join(os.environ["LOCALAPPDATA"], "Roblox", "Versions")
 
@@ -102,19 +117,16 @@ class Mcp:
                 return d
 
     def studios(self, tries=1):
-        """Windows report in one by one after connecting, so wait until the list stops growing."""
-        last = None
-        for i in range(tries + 1):
+        """Windows report in one by one, some after 10 s, so wait for every window Windows says is open."""
+        end = time.time() + max(20, tries)
+        while True:
             d = self.rpc("tools/call", {"name": "list_roblox_studios", "arguments": {}})
             try:
                 found = json.loads(d["result"]["content"][0]["text"])["studios"]
             except (KeyError, ValueError, IndexError):
                 found = []
-            if i == tries:
+            if open_windows() <= {s.get("file") for s in found} or time.time() > end:
                 return found
-            if found and last is not None and len(found) == len(last) and i >= 2:
-                return found
-            last = found
             time.sleep(0.7)
 
     def ours(self, slot, tries=6):
