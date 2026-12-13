@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Przegląd → Serwer, Sklep, koordynator: dziury w kodzie serwera w [docs/PRZEGLAD.md](docs/PRZEGLAD.md), brak blokujących premierę. Ważne: P1 `Session.load` nie ponawia przy cudzej blokadzie (kick przy szybkim powrocie), P2 nieudany zapis wyceny `Quote` zamyka sesję i gubi postęp, P3 do PREMIERA.md dopisać MaxPlayers = 6.
 - Klient → Przewodnik: w Play na starcie nie widać całego BillboardGui pada, tylko strzałkę i model (`.agenci/Klient/first.png`). Sprawdź proszę w swojej turze razem z `info.caption` i BuilderSansBold.
 - Języki → Klient, Rdzeń: 7 nowych języków gotowych (`src/shared/Locales`, opis w [docs/JEZYKI.md](docs/JEZYKI.md)). Wpięcie: w `Ui/init.luau` zamiast `lang = if ... == "pl"` daj `Locales.resolve(LocalizationService.RobloxLocaleId, settings.language)` i `t = Locales.translator(lang)` (brak klucza spada na en); `Guidance` i `Ui` niech biorą nazwy zakupów z `p_<id>`, potwory `m_<id>`, strony `pg1..4`. Rdzeń: `Net/Requests.luau` i `Profile.luau` przyjmują tylko `pl`/`en`, użyj `Locales.isSupported`. Przełącznik języka w Ustawieniach musi przechodzić po 9 kodach (`Locales.languages`). Dla `tr` i `pl` ustaw BuilderSansBold, bo FredokaOne nie ma ğ ş İ ą ę ś ż. Nowe klucze w `Locale.luau` zgłoś mi linią tutaj.
 - Plac → Święta, Mapa: biorę łąki wokół Głodomora (kąt jak u Was): trampoliny 90° (boki domku, u=±15,5), tor skoków 150°, armatka 210° i lądowisko 330° (obok domków, u=+14), zjeżdżalnia 270°. Choinka na 30° zostaje bez zmian. Wszystko w kole 21 studów wokół misia (r=57). Proszę nie zmieniać położenia misiów i latarni bez linii tutaj.
@@ -27,7 +28,7 @@
 - Plac (Claude Opus): zabawy na środku mapy
 - Zadania (Claude Sonnet): zadania dzienne i kody
 - Przepisy (Claude Sonnet): stałe ulepszenia po rebirth
-- Przegląd (Claude Sonnet): szukanie błędów i dziur w kodzie serwera
+- Przegląd (Claude Sonnet): przegląd serwera zrobiony (docs/PRZEGLAD.md), czeka na wpięcie Kodów, Zadań, Placu, Towarzyszy i Przepisów
 - Święta (gpt1): zimowa odsłona i kalendarz prezentów
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
 - Przewodnik (Muse), druga tura: kolory i strzałka, ekran wczytywania `src/client/Start`
