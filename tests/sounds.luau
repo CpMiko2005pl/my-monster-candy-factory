@@ -20,7 +20,10 @@ for key, sound in catalog.sounds do
 end
 assert(catalog.sounds.music.bus == "music", "music must use the music bus")
 
-for name, layers in catalog.cues do
+local cues = table.clone(catalog.cues)
+cues.burp = require("../src/client/Fx/Burp")
+assert(cues.burp[1].delay == 1 and #cues.burp <= catalog.limits.mobile.voices)
+for name, layers in cues do
 	assert(#layers > 0, `{name}: empty cue`)
 	for _, layer in layers do
 		local sound = catalog.sounds[layer.sound]
@@ -38,10 +41,10 @@ for key, sound in catalog.sounds do
 	assert(used[key] or sound.loop, `{key}: not used by any cue`)
 end
 for name in string.gmatch(fxCode, 'cue%("([%w_]+)"') do
-	assert(catalog.cues[name], `Fx asks for a cue that does not exist: {name}`)
+	assert(cues[name], `Fx asks for a cue that does not exist: {name}`)
 end
 for name in string.gmatch(fxCode, 'cue%(if %w+ then "([%w_]+)" else "([%w_]+)"') do
-	assert(catalog.cues[name], `Fx asks for a cue that does not exist: {name}`)
+	assert(cues[name], `Fx asks for a cue that does not exist: {name}`)
 end
 
 local d, m = catalog.limits.desktop, catalog.limits.mobile

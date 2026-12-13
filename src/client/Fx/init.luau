@@ -1,10 +1,11 @@
 --!strict
--- Sound and effect feedback for player actions. Not wired into the game yet: see docs/EFEKTY.md.
+-- Sound and effect feedback for player actions.
 local UserInputService = game:GetService("UserInputService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local catalog = require(shared:WaitForChild("SoundCatalog"))
 local purchasesConfig = require(shared:WaitForChild("Purchases"))
 local Audio = require(script.Audio)
+local burp = require(script.Burp)
 local Effects = require(script.Effects)
 local Loop = require(script.Loop)
 local Parts = require(script.Parts)
@@ -45,7 +46,8 @@ end
 -- Plays a cue from the catalog; layers with a delay wait on the effect loop so cancelAll can stop them.
 local function cue(name: string, volume: number?, speed: number?)
 	init()
-	for _, layer in catalog.cues[name] do
+	local layers = if name == "burp" then burp else catalog.cues[name]
+	for _, layer in layers do
 		local v = (layer.volume or 1) * (volume or 1)
 		local s = (layer.speed or 1) * (speed or 1)
 		if (layer.delay or 0) <= 0 then
@@ -182,9 +184,10 @@ function Fx.notify()
 	cue("notify")
 end
 
--- Something happened for the whole server (a visitor arrived, a bonus started): a sweep and a ring at the player.
+-- Candy rain starts with a server notice.
 function Fx.serverEvent()
 	cue("event")
+	cue("burp")
 	Effects.ring(Effects.playerPoint() - Vector3.new(0, 2.5, 0), 1, 14, 0.8, palette[4])
 end
 
