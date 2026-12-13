@@ -136,6 +136,7 @@ function Profile.snapshot(e: any, now: number)
 		quotes = e.quotes or {},
 		settings = p.settings,
 		recipes = p.recipes,
+		refund = { open = p.count <= (p.startCount or 0), free = p.startCount or 0 },
 	}
 end
 return Profile
