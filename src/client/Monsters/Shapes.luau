@@ -142,18 +142,19 @@ function details.ears_bunny(): { Deco }
 	return pairedEars(V(0.33, 0.94, 0.05), V(0.62, 2.0, 0.36), V(0.34, 1.45, 0.16), 0.18, 0.9, 1.3)
 end
 
-function details.ears_cat(): { Deco }
+function details.ears_cat(head: Vector3): { Deco }
 	local list = {}
 	for _, side in { -1, 1 } do
-		local outer =
-			deco("head", unit(side * 0.58, 0.8, 0), V(1.0, 1.0, 0.34), "body", A(0, 0, -side * 0.3), V(0, 0.12, 0))
+		local dir = unit(side * 0.55, 0.82, 0.02)
+		local outer = deco("head", dir, V(1.1, 1.1, 1.1), "body", alignY(normal(dir, head)), V(0, -0.18, 0))
 		outer.shape = "block"
-		outer.post = A(0, 0, math.pi / 4)
+		outer.post = cornerUp
 		outer.sway = 0.4
-		outer.side = side
 		table.insert(list, outer)
-		local inner = chain(#list, CFrame.new(0, 0, -0.12), V(0.56, 0.56, 0.14), "accent")
+		local front = unit(side * 0.5, 0.74, -0.42)
+		local inner = deco("head", front, V(0.55, 0.55, 0.55), "accent", alignY(normal(front, head)), V(0, -0.02, 0))
 		inner.shape = "block"
+		inner.post = cornerUp
 		table.insert(list, inner)
 	end
 	return list
@@ -217,7 +218,7 @@ function details.crest(): { Deco }
 end
 
 function details.mushroom(head: Vector3): { Deco }
-	local cap = deco("head", V(0, 1, 0), V(head.X * 2.75, 1.15, head.Z * 2.75), "accent", nil, V(0, 0.3, 0))
+	local cap = deco("head", V(0, 1, 0), V(head.X * 2.75, 1.15, head.Z * 2.75), "accent", nil, V(0, 0.45, 0))
 	cap.follow = true
 	local spot = V(0.62, 0.2, 0.62)
 	return {
@@ -348,11 +349,11 @@ function details.wings(): { Deco }
 	for _, side in { -1, 1 } do
 		local big = deco(
 			"body",
-			unit(side * 0.55, 0.4, 0.75),
-			V(1.7, 1.0, 0.16),
+			unit(side * 0.8, 0.5, 0.35),
+			V(2.0, 1.25, 0.16),
 			"accent",
-			A(0, -side * 0.45, -side * 0.35),
-			V(side * 0.8, 0.15, 0)
+			A(0, -side * 0.25, -side * 0.45),
+			V(side * 0.95, 0.2, 0)
 		)
 		big.flap = 9
 		big.side = side
@@ -360,7 +361,7 @@ function details.wings(): { Deco }
 		table.insert(list, big)
 		table.insert(
 			list,
-			chain(#list, CFrame.new(side * 0.5, -0.38, 0.02) * A(0, 0, side * 0.35), V(1.15, 0.7, 0.14), "accent")
+			chain(#list, CFrame.new(side * 0.6, -0.45, 0.02) * A(0, 0, side * 0.35), V(1.35, 0.85, 0.14), "accent")
 		)
 	end
 	return list

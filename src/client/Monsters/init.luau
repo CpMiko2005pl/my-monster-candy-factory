@@ -37,9 +37,10 @@ type Eye = {
 	mount: number,
 	at: CFrame,
 	closed: boolean,
+	love: boolean,
 }
 
-type DecoRig = { spec: Deco, piece: Piece, cf: CFrame }
+type DecoRig = { spec: Deco, piece: Piece, cf: CFrame, tail: CFrame }
 type Tinted = { piece: Piece, base: Color3 }
 type Action = { flavor: string, t: number, dur: number, candy: Color3 }
 type Walk = { to: Vector3, yaw: number, phase: number }
@@ -126,6 +127,7 @@ local INK = Color3.fromHex("2A2350")
 local MOUTH = Color3.fromHex("4A1F45")
 local TONGUE = Color3.fromHex("FF7FAE")
 local TOOTH = Color3.fromHex("FFFFFF")
+local LOVE = Color3.fromHex("FF3F8E")
 local BLUSH = Color3.fromHex("FF8FC0")
 local BOLT = Color3.fromHex("FFF3A0")
 local ICE = Color3.fromHex("BFEFFF")
@@ -147,6 +149,7 @@ local cfs: { CFrame } = {}
 local timeScale = 1
 local connection: RBXScriptConnection? = nil
 local costSum, costFrames, lastCost = 0, 0, 0
+local fxSum, moveSum = 0, 0
 
 local FUR_DIRS: { Vector3 } = {}
 for i = 1, 10 do
@@ -157,12 +160,15 @@ for i = 1, 10 do
 end
 
 local STAR_DIRS: { Vector3 } = {}
-for i = 1, 8 do
-	local y = 0.85 - (i - 1) / 7 * 1.5
+for i = 1, 10 do
+	local y = 0.85 - (i - 1) / 9 * 1.5
 	local r = math.sqrt(math.max(0, 1 - y * y))
 	local a = i * 2.4 + 0.5
 	table.insert(STAR_DIRS, V(math.cos(a) * r, y, math.sin(a) * r))
 end
+
+local RING = 6
+local ARM_DIRS = { unit(-0.97, -0.2, -0.15), unit(0.97, -0.2, -0.15) }
 
 local BOLT_POINTS = { V(0.2, 7, 0), V(-0.8, 5.2, 0), V(0.7, 3.6, 0), V(-0.5, 2.0, 0), V(0, 0.4, 0) }
 
@@ -289,7 +295,10 @@ local function build(sp: SpeciesData): Monster
 		if spec.color == "body" then
 			skin(p, bodyColor)
 		end
-		table.insert(decos, { spec = spec, piece = p, cf = CFrame.identity })
+		table.insert(
+			decos,
+			{ spec = spec, piece = p, cf = CFrame.identity, tail = spec.rot * CFrame.new(spec.off) * spec.post }
+		)
 	end
 
 	local eyes: { Eye } = {}
@@ -308,6 +317,7 @@ local function build(sp: SpeciesData): Monster
 			mount = mount or 0,
 			at = CFrame.new(0, 0.62, -0.05),
 			closed = false,
+			love = false,
 		})
 	end
 	local D = shape.eye
@@ -490,7 +500,7 @@ local function borrow(m: Monster, kind: string, color: Color3?)
 			table.insert(list, p)
 		end
 	elseif kind == "stars" then
-		for _ = 1, #STAR_DIRS do
+		for _ = 1, #STAR_DIRS + RING do
 			local p = Fx.take("ball")
 			p.part.Material = Enum.Material.Neon
 			p.part.Color = if #list % 2 == 0 then Color3.new(1, 1, 1) else Color3.fromHex("FFE98A")
@@ -694,7 +704,7 @@ end
 -- Pose to parts ------------------------------------------------------------------
 
 local function setLooks(m: Monster, P: Pose)
-	local amt = P.tintAmt
+	local amt = math.floor(P.tintAmt * 25 + 0.5) / 25
 	if amt ~= m.tintAmt or P.tint ~= m.tintColor then
 		m.tintAmt, m.tintColor = amt, P.tint
 		for _, e in m.tinted do
@@ -767,12 +777,16 @@ local function apply(m: Monster, P: Pose, t: number)
 			if spec.frame == "body" then
 				frame, ext = bodyCF, bodyExt
 			end
-			local idle = 0.05 * math.sin(t * 1.8 + i)
-			local sw = CFrame.Angles((swayP + idle) * spec.sway, 0, swayR * spec.sway * 0.6)
-			if spec.flap > 0 then
-				sw *= CFrame.Angles(0, spec.side * 0.35 * math.sin(t * spec.flap + m.seed), 0)
+			if spec.sway == 0 and spec.flap == 0 then
+				cf = frame * CFrame.new(surface(spec.dir, ext)) * d.tail
+			else
+				local idle = 0.05 * math.sin(t * 1.8 + i)
+				local sw = CFrame.Angles((swayP + idle) * spec.sway, 0, swayR * spec.sway * 0.6)
+				if spec.flap > 0 then
+					sw *= CFrame.Angles(0, spec.side * 0.35 * math.sin(t * spec.flap + m.seed), 0)
+				end
+				cf = frame * CFrame.new(surface(spec.dir, ext)) * spec.rot * sw * CFrame.new(spec.off) * spec.post
 			end
-			cf = frame * CFrame.new(surface(spec.dir, ext)) * spec.rot * sw * CFrame.new(spec.off) * spec.post
 		end
 		d.cf = cf
 		if spec.follow then
@@ -793,29 +807,44 @@ local function apply(m: Monster, P: Pose, t: number)
 	local ey = if closed then 0.14 else math.min(open, 1.5)
 	local eyeScale = V(ex, ey, 1)
 	local lidY = math.min(ey, 1)
+	local squeeze = closed and P.eyeTilt > 0.05
+	local love = P.love > 0.5
 	for _, e in m.eyes do
 		local cf: CFrame
 		if e.mount > 0 then
 			cf = m.decos[e.mount].cf * e.at
 		else
-			local dir = if pk > 0 then e.dir:Lerp(face, math.min(pk, 1.2) * 0.45) else e.dir
+			local dir = if pk > 0 then e.dir:Lerp(face, math.min(pk, 1.2) * 0.3) else e.dir
 			cf = headCF * CFrame.new(surface(dir, headExt) * (1 - 0.1 * pk)) * e.rot * CFrame.new(0, 0, e.d * 0.12)
 		end
-		if P.eyeTilt ~= 0 then
-			cf *= CFrame.Angles(0, 0, -e.side * P.eyeTilt)
-		end
-		scaleTo(e.white, eyeScale)
-		push(e.white.part, cf)
 		if closed ~= e.closed then
 			e.closed = closed
 			e.white.part.Color = if closed then INK else EYE_WHITE
 		end
-		if closed then
+		if love ~= e.love then
+			e.love = love
+			e.pupil.part.Color = if love then LOVE else INK
+		end
+		if squeeze and e.side ~= 0 then
+			-- Squeezed shut: the white and the pupil become the two strokes of ">" or "<".
+			local a, sd = math.min(P.eyeTilt, 0.8), e.side
+			local h = e.d * 0.375 * math.sin(a)
+			scaleTo(e.white, V(0.75, 0.13, 0.6))
+			push(e.white.part, cf * CFrame.new(0, h, 0) * CFrame.Angles(0, 0, sd * a))
+			scaleTo(e.pupil, V(1.5, 0.24, 1.4))
+			push(e.pupil.part, cf * CFrame.new(0, -h, -e.d * 0.2) * CFrame.Angles(0, 0, -sd * a))
+			scaleTo(e.glint, Vector3.zero)
+			push(e.glint.part, cf)
+		elseif closed then
+			scaleTo(e.white, eyeScale)
+			push(e.white.part, cf)
 			scaleTo(e.pupil, Vector3.zero)
 			scaleTo(e.glint, Vector3.zero)
 			push(e.pupil.part, cf)
 			push(e.glint.part, cf)
 		else
+			scaleTo(e.white, eyeScale)
+			push(e.white.part, cf)
 			local ps = P.pupil
 			local lx = P.lookX - e.side * P.cross * 0.8 + P.dizzy * 0.7 * math.cos(t * 12 + e.side * 1.6)
 			local ly = P.lookY + P.dizzy * 0.7 * math.sin(t * 12 + e.side * 1.6)
@@ -870,7 +899,7 @@ local function apply(m: Monster, P: Pose, t: number)
 		local wave = if side < 0 then P.waveL else P.waveR
 		local swing = if side < 0 then P.swingL else P.swingR
 		local ang = 0.42 + raise * 2.25 + wave * math.sin(t * 16 + side)
-		local anchor = surface(unit(side * 0.97, -0.2, -0.15), bodyExt) * 0.92
+		local anchor = surface(ARM_DIRS[i], bodyExt) * 0.92
 		push(
 			a.part,
 			bodyCF
@@ -928,10 +957,19 @@ local function apply(m: Monster, P: Pose, t: number)
 	end
 	local stars = m.borrowed.stars
 	if stars then
+		local n = #STAR_DIRS
 		for i, p in stars do
 			local tw = P.stars * (0.55 + 0.45 * math.sin(t * 9 + i * 1.7))
-			scaleTo(p, V(0.34, 0.34, 0.34) * tw)
-			push(p.part, bodyCF * CFrame.new(surface(STAR_DIRS[i], bodyExt) * 1.02))
+			if i <= n then
+				scaleTo(p, V(0.5, 0.5, 0.5) * tw)
+				push(p.part, bodyCF * CFrame.new(surface(STAR_DIRS[i], bodyExt) * 1.02))
+			else
+				local a = t * 2.4 + (i - n) * TAU / RING
+				local ring =
+					CFrame.new(math.cos(a) * bodyExt.X * 1.6, math.sin(a * 2) * 0.3, math.sin(a) * bodyExt.Z * 1.6)
+				scaleTo(p, V(0.42, 0.42, 0.42) * P.stars)
+				push(p.part, bodyCF * CFrame.Angles(0.35, 0, 0.2) * ring)
+			end
 		end
 	end
 	local ice = m.borrowed.ice
@@ -1037,19 +1075,18 @@ end
 
 -- Loop -----------------------------------------------------------------------------
 
-local function frame(dt: number)
-	local d = math.min(dt, 0.1) * timeScale
-	if d <= 0 then
-		return
-	end
+local function advance(d: number)
 	local started = os.clock()
 	table.clear(parts)
 	table.clear(cfs)
 	local cam = workspace.CurrentCamera
-	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	local camCF = if cam then cam.CFrame else CFrame.identity
+	local camPos, camLook = camCF.Position, camCF.LookVector
 	for _, m in monsters do
-		local far = (m.pos - camPos).Magnitude
-		local every = if far > LOD_FAR then 6 elseif far > LOD_NEAR then 2 else 1
+		local rel = m.pos - camPos
+		local far = rel.Magnitude
+		local behind = far > 30 and rel:Dot(camLook) < -0.3 * far
+		local every = if far > LOD_FAR then 6 elseif far > LOD_NEAR or behind then 3 else 1
 		m.wait += d
 		m.tick += 1
 		if m.tick >= every then
@@ -1058,13 +1095,25 @@ local function frame(dt: number)
 			m.wait = 0
 		end
 	end
+	local fxStart = os.clock()
 	Fx.step(d, parts, cfs)
+	local moveStart = os.clock()
 	if #parts > 0 then
 		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
-	lastCost = (os.clock() - started) * 1000
+	local done = os.clock()
+	fxSum += (moveStart - fxStart) * 1000
+	moveSum += (done - moveStart) * 1000
+	lastCost = (done - started) * 1000
 	costSum += lastCost
 	costFrames += 1
+end
+
+local function frame(dt: number)
+	local d = math.min(dt, 0.1) * timeScale
+	if d > 0 then
+		advance(d)
+	end
 end
 
 local function ensureLoop()
@@ -1165,6 +1214,11 @@ function Monsters.setTimeScale(s: number)
 	Fx.setTimeScale(timeScale)
 end
 
+-- Advances every monster and effect by dt seconds, even while frozen. For previews and tests.
+function Monsters.step(dt: number)
+	advance(math.clamp(dt, 0, 0.1))
+end
+
 function Monsters.stats(): { [string]: number }
 	local count = 0
 	for _, m in monsters do
@@ -1174,9 +1228,19 @@ function Monsters.stats(): { [string]: number }
 			end
 		end
 	end
-	local avg = if costFrames > 0 then costSum / costFrames else 0
-	costSum, costFrames = 0, 0
-	return { monsters = #monsters, parts = count, effects = Fx.count(), lastMs = lastCost, avgMs = avg }
+	local n = math.max(costFrames, 1)
+	local result = {
+		monsters = #monsters,
+		parts = count,
+		effects = Fx.count(),
+		lastMs = lastCost,
+		avgMs = costSum / n,
+		fxMs = fxSum / n,
+		moveMs = moveSum / n,
+		frames = costFrames,
+	}
+	costSum, costFrames, fxSum, moveSum = 0, 0, 0, 0
+	return result
 end
 
 return Monsters

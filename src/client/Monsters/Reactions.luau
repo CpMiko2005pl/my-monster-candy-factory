@@ -47,6 +47,7 @@ export type Pose = {
 	light: number,
 	candy: number,
 	candyK: number,
+	love: number,
 	tint: Color3,
 	lookLock: boolean,
 	blink: boolean,
@@ -93,7 +94,7 @@ Reactions.lights = {
 } :: { [string]: Color3 }
 
 local WHITE = Color3.new(1, 1, 1)
-local LIME = Color3.fromHex("D7F25A")
+local LIME = Color3.fromHex("A6E83A")
 local RED = Color3.fromHex("FF2A1F")
 local ICE = Color3.fromHex("A8E6FF")
 local ZAP = Color3.fromHex("FFF6A8")
@@ -145,6 +146,7 @@ local numeric = {
 	"light",
 	"candy",
 	"candyK",
+	"love",
 }
 
 function Reactions.newPose(): Pose
@@ -286,8 +288,9 @@ local reactions: { [string]: Reaction } = {}
 function reactions.strawberry(c, r, P)
 	local joy = env(r, 0, 0.1, 1.15, 1.45)
 	P.blush = joy
-	P.eyeOpen = lerp(P.eyeOpen, 0.42, joy)
-	P.lookLock, P.lookX, P.lookY = true, 0, 0.55 * joy
+	P.eyeOpen = lerp(P.eyeOpen, 1.18, joy)
+	P.love, P.sparkle, P.pupil = joy, 0.9 * joy, 1 + 0.25 * joy
+	P.lookLock, P.lookX, P.lookY = true, 0, 0.15 * joy
 	P.mouth = lerp(P.mouth, 1.1, joy)
 	P.mouthW = lerp(1, 1.25, joy)
 	P.lift = hop(r, 0.14, 0.6, 2.4) + hop(r, 0.7, 1.05, 1.1)
@@ -319,7 +322,7 @@ function reactions.lime(c, r, P)
 	P.mouthW = lerp(1, 0.32, s1)
 	P.wide = 1 - 0.22 * snap
 	P.sy = 1 + 0.12 * snap + 0.2 * wob(r, 0.95, 20, 5)
-	P.tint, P.tintAmt = LIME, 0.5 * s1
+	P.tint, P.tintAmt = LIME, 0.62 * s1
 	local shake = s1 * (0.55 + 0.45 * smooth(0.2, 0.9, r))
 	P.x = 0.1 * shake * math.sin(r * 75)
 	P.roll = 0.06 * shake * math.sin(r * 61 + 1)
@@ -373,7 +376,7 @@ function reactions.chili(c, r, P)
 	if fire > 0.3 then
 		local dir = (c.mouth.LookVector + up(0.12)).Unit
 		local from = mouthPoint(c)
-		for _ = 1, ticks(c, 0.03) do
+		for _ = 1, ticks(c, 0.04) do
 			Fx.blob("fireball", from, dir * (19 + rng:NextNumber() * 5) + rng:NextUnitVector() * 2.5)
 		end
 		if ticks(c, 0.02) > 0 then
@@ -483,7 +486,7 @@ function reactions.jelly(c, r, P)
 		+ 0.7 * env(r, 0.92, 0.94, 0.95, 1.0)
 		+ 0.4 * env(r, 1.16, 1.18, 1.19, 1.25)
 	local pre = env(r, 0, 0.08, 0.1, 0.16)
-	P.alpha = 0.32 * jel
+	P.alpha = 0.42 * jel
 	P.lift = hop(r, 0.15, 0.53, 2.6) + hop(r, 0.62, 0.92, 1.5) + hop(r, 0.98, 1.16, 0.6)
 	P.sy = 1 + w + 0.3 * air - 0.52 * splat - 0.25 * pre
 	P.wide = 1 - 0.6 * w + 0.35 * splat
@@ -556,13 +559,16 @@ function reactions.galaxy(c, r, P)
 	P.yaw = (TAU * smooth(0.35, 1.1, r)) % TAU
 	P.armL, P.armR = 0.55 * cosmic, 0.55 * cosmic
 	P.waveL, P.waveR = 0.1 * cosmic, 0.1 * cosmic
-	P.light = 2.5 * cosmic
+	P.light = 4 * cosmic
 	P.lookLock, P.lookX, P.lookY = true, 0, 0.35 * cosmic
 	if at(c, 0.4) then
 		Fx.emit("stars", c.center, 25)
 	end
 	if cosmic > 0.3 then
-		for _ = 1, ticks(c, 0.08) do
+		if ticks(c, 0.12) > 0 then
+			Fx.emit("stars", c.center, 3)
+		end
+		for _ = 1, ticks(c, 0.06) do
 			local d = rng:NextUnitVector()
 			local pos = c.center.Position + Vector3.new(d.X * c.ext.X, d.Y * c.ext.Y, d.Z * c.ext.Z) * 1.4
 			Fx.blob("star", pos, up(0.8) + d * 0.5)
