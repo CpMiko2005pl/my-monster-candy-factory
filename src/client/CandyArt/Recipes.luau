@@ -36,7 +36,7 @@ local bases: { [string]: { Solid } } = {
 	lime = {
 		{ shape = "disc", size = { 0.72, 1.65, 1.65 }, at = { 0, 0.83, 0 }, turn = front, color = "4FB83A" },
 		{ shape = "disc", size = { 0.8, 1.4, 1.4 }, at = { 0, 0.83, 0 }, turn = front, color = cream },
-		{ shape = "disc", size = { 0.88, 1.2, 1.2 }, at = { 0, 0.83, 0 }, turn = front, color = "B7EA50" },
+		{ shape = "disc", size = { 0.88, 1.2, 1.2 }, at = { 0, 0.83, 0 }, turn = front, color = "C6FF4A" },
 		{ shape = "block", size = { 0.13, 1.25, 0.94 }, at = { 0, 0.83, 0 }, turn = { 0, 0, 35 }, color = cream },
 	},
 	chili = {
@@ -71,9 +71,9 @@ local bases: { [string]: { Solid } } = {
 	},
 	thunder = {
 		{ shape = "egg", size = { 1.6, 0.75, 1.1 }, at = { 0, 0.38, 0 }, color = "6A5BC9" },
-		{ shape = "block", size = { 0.46, 0.95, 0.5 }, at = { 0.22, 1.42, 0 }, turn = { 0, 0, -28 }, color = gold },
-		{ shape = "block", size = { 1, 0.3, 0.5 }, at = { 0, 1, 0 }, turn = { 0, 0, 14 }, color = gold },
-		{ shape = "block", size = { 0.4, 0.95, 0.5 }, at = { -0.16, 0.6, 0.3 }, turn = { 0, 0, -28 }, color = gold },
+		{ shape = "block", size = { 0.42, 0.95, 0.5 }, at = { -0.13, 1.5, 0 }, turn = { 0, 0, -32 }, color = gold },
+		{ shape = "block", size = { 1.05, 0.28, 0.54 }, at = { 0, 1.1, 0 }, color = gold },
+		{ shape = "block", size = { 0.36, 0.95, 0.5 }, at = { 0.13, 0.7, 0.12 }, turn = { 0, 0, -32 }, color = gold },
 	},
 	galaxy = {
 		{ shape = "ball", size = { 1.25, 1.25, 1.25 }, at = { 0, 0.8, 0 }, color = "7A3FE0" },
@@ -82,8 +82,7 @@ local bases: { [string]: { Solid } } = {
 			size = { 0.12, 2, 2 },
 			at = { 0, 0.8, 0 },
 			turn = { 24, 0, 106 },
-			color = "FF8AD8",
-			neon = true,
+			color = "FF7AD0",
 		},
 		{ shape = "disc", size = { 0.2, 1.5, 1.5 }, at = { 0, 0.8, 0 }, turn = { 24, 0, 106 }, color = "4A1FA0" },
 		{ shape = "ball", size = { 0.4, 0.4, 0.4 }, at = { 0.72, 1.5, 0.1 }, color = cream },
@@ -96,7 +95,7 @@ local fits: { [string]: Fit } = {
 	fizzy = { cap = { 0, 1.5, 1.28, 0.5, 1.28 }, dip = { 0, 0.32, 1.45, 0.75, 1.45 } },
 	mint = { cap = { 0, 1.25, 1.15, 0.45, 1.15 }, dip = { 0, 0.4, 1.36, 0.85, 1.36 } },
 	jelly = { cap = { 0, 1.62, 0.8, 0.3, 0.9 }, dip = { 0, 0.4, 1.46, 0.85, 1.2 } },
-	thunder = { cap = { 0.4, 1.84, 0.72, 0.36, 0.72 }, dip = { 0, 0.3, 1.72, 0.62, 1.2 } },
+	thunder = { cap = { 0.1, 1.86, 0.74, 0.36, 0.72 }, dip = { 0, 0.3, 1.72, 0.62, 1.2 } },
 	galaxy = { cap = { 0, 1.34, 1.05, 0.42, 1.05 }, dip = { 0, 0.42, 1.2, 0.8, 1.2 } },
 }
 

@@ -16,15 +16,21 @@ type Unit = {
 	destroy: () -> (),
 	centre: Vector3,
 	wait: number,
+	phase: number, -- keeps neighbouring factories from being redrawn in the same frame
+	candies: () -> number,
 }
 type Bound = { rig: Rig.Rig?, gate: Belt.GateState?, machine: Line.Machine?, order: number }
 
 local FactoryFx = {}
 local settle = 1.1 -- a fresh purchase pops in for up to 0.8 s; measure it only after that
 local maxStep = 0.25
-local units: { [Unit]: boolean } = {}
+local units: { [Unit]: Model } = {}
 local connection: RBXScriptConnection? = nil
 local now = 0
+local frame = 0
+local mobile = game:GetService("UserInputService").TouchEnabled
+local pace = 1 / 60 -- smoothed frame time
+local thrifty = mobile -- machines take turns, each redrawn every other frame
 local stats = { ms = 0, worst = 0, moved = 0, candies = 0, drawn = 0 }
 
 local machineSpecs: { [string]: { spec: Line.Machine, order: number } } = {}
@@ -40,6 +46,9 @@ local function step(dt: number)
 	local began = os.clock()
 	dt = math.min(dt, maxStep)
 	now += dt
+	frame += 1
+	pace += (dt - pace) * 0.03
+	thrifty = mobile or pace > (if thrifty then 1 / 55 else 1 / 45)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -50,10 +59,11 @@ local function step(dt: number)
 		local rel = eye:PointToObjectSpace(unit.centre)
 		local interval = Pose.interval(rel.Magnitude, -rel.Z, math.abs(rel.X), 45)
 		if not interval then
-			unit.wait = 0
+			unit.wait = unit.phase
 			continue
 		end
 		stats.drawn += 1
+		stats.candies += unit.candies()
 		unit.wait += dt
 		if unit.wait >= interval then
 			local passed = math.min(unit.wait, maxStep)
@@ -69,7 +79,13 @@ local function step(dt: number)
 	stats.worst = math.max(stats.worst, ms)
 end
 
+-- A second attach to the same factory takes over from the first one.
 function FactoryFx.attach(factory: Model): Handle
+	for other, model in units do
+		if model == factory then
+			other.destroy()
+		end
+	end
 	local pivot = factory:GetPivot()
 	local start, stop = settings.beltStart, settings.beltEnd
 	local belt = Belt.new(pivot, start, stop)
@@ -176,6 +192,10 @@ function FactoryFx.attach(factory: Model): Handle
 	unit = {
 		centre = pivot * Vector3.new(0, 5, -5),
 		wait = 0,
+		phase = math.random() * 0.045,
+		candies = function()
+			return belt.count
+		end,
 		update = function(t, dt, interval)
 			for model, left in pending do
 				if left <= dt then
@@ -189,7 +209,8 @@ function FactoryFx.attach(factory: Model): Handle
 			local lite = interval > 0
 			local total = #machines
 			local period = Line.period(total, speed)
-			local view = { now = t, dt = dt, interval = interval }
+			local turns = if thrifty and interval == 0 then 2 else 1
+			local view = { now = t, dt = dt * turns, interval = interval }
 			if total > 0 then
 				distance += speed * dt
 			end
@@ -205,20 +226,19 @@ function FactoryFx.attach(factory: Model): Handle
 					end
 				end
 				last[spec.id] = spit
-				if interval < 0.1 and b.rig then
+				if interval < 0.1 and b.rig and (i + frame) % turns == 0 then
 					b.rig.update(view, since, period - since)
 				end
 			end
 			belt.update(t, dt, distance, speed, lite, gates, window)
 			for _, b in bound do
-				if b.rig and not b.machine and interval < 0.1 then
+				if b.rig and not b.machine and interval < 0.1 and frame % turns == 0 then
 					b.rig.update(view, if b.gate then t - b.gate.passed else 0, 0)
 				end
 			end
 			if ribs and interval < 0.1 and total > 0 then
 				ribs(distance)
 			end
-			stats.candies += belt.count
 		end,
 		destroy = function()
 			if not units[unit] then
@@ -264,7 +284,7 @@ function FactoryFx.attach(factory: Model): Handle
 	)
 	table.insert(signals, factory.ChildRemoved:Connect(forget))
 	table.insert(signals, factory.Destroying:Connect(unit.destroy))
-	units[unit] = true
+	units[unit] = factory
 	if not connection then
 		connection = RunService.PreRender:Connect(step)
 	end
