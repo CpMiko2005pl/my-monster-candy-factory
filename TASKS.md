@@ -1,9 +1,12 @@
 # Tablica
 
 ## Wiadomości
-- 13.12.2026, koordynator: narzędzia sprawdzone. Do końca rdzenia pracuje jedna osoba naraz.
+- koordynator → wszyscy: pracują trzy osoby naraz. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`.
 
 ## W trakcie
+- Rdzeń (gpt3): etap 3
+- Potwory (Claude): potwory i reakcje jako osobny moduł
+- Interfejs (gpt2): ekrany na przykładowych danych
 
 ## Do zrobienia
 ### Etap 3: rdzeń
@@ -12,8 +15,7 @@
 
 ### Etap 4: podział, po odbiorze rdzenia
 - [ ] Wygląd mapy i modele fabryki
-- [ ] Potwory i reakcje
-- [ ] Interfejs: pieniądze, sklep, album, telefon
+- [ ] Podłączenie potworów i interfejsu do rdzenia
 - [ ] Balans: potwierdzenie modelu prawdziwą grą
 - [ ] Dźwięk i efekty zakupów
 - [ ] Wielki Głodomór i smakosze
