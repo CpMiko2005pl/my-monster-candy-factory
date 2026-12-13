@@ -17,6 +17,14 @@ export type Step = (dt: number, now: number) -> ()
 
 local steps: { [Step]: boolean } = {}
 local connection: RBXScriptConnection? = nil
+local moved: { BasePart } = {}
+local frames: { CFrame } = {}
+
+-- Queued here, all guides together reach the engine in one call at the end of the frame.
+function Kit.move(p: BasePart, cframe: CFrame)
+	table.insert(moved, p)
+	table.insert(frames, cframe)
+end
 
 function Kit.add(step: Step)
 	steps[step] = true
@@ -25,6 +33,11 @@ function Kit.add(step: Step)
 			local now = os.clock()
 			for fn in steps do
 				fn(dt, now)
+			end
+			if #moved > 0 then
+				workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
+				table.clear(moved)
+				table.clear(frames)
 			end
 		end)
 	end

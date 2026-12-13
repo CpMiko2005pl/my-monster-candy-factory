@@ -1,6 +1,7 @@
 --!strict
 -- Candy rain from a fixed pool: nothing is created after start.
 local config = require(game:GetService("ReplicatedStorage").Shared.WorldConfig)
+local Quality = require(script.Parent.Parent.Quality)
 local V = Vector3.new
 local POOL, PUFFS = 84, 10
 local GRAVITY = 62
@@ -115,7 +116,7 @@ function Rain.step(self: any, dt: number): boolean
 		if not d.live then
 			if busy and self.wait <= 0 then
 				launch(self, d, early or i % 4 == 0)
-				self.wait = if early then 0.02 else 0.03
+				self.wait = (if early then 0.02 else 0.03) * (if Quality.level == 1 then 2 else 1)
 			end
 			continue
 		end

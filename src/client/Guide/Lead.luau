@@ -47,7 +47,12 @@ return function(getTarget: GetTarget): Handle
 	local phase = 0
 	local root: BasePart? = nil
 
+	local hidden = false
 	local function hide()
+		if hidden then
+			return
+		end
+		hidden = true
 		for _, p in all do
 			p.Transparency = 1
 		end
@@ -91,6 +96,7 @@ return function(getTarget: GetTarget): Handle
 			hide()
 			return
 		end
+		hidden = false
 		local dir = flat / distance
 		local groundFrom = from.Y - 2.4
 		phase = (phase + dt * SPEED) % SPACING
@@ -104,26 +110,37 @@ return function(getTarget: GetTarget): Handle
 			local center = V(from.X + dir.X * along, y, from.Z + dir.Z * along)
 			for side = 0, 1 do
 				local bar = bars[(i - 1) * 2 + side + 1]
-				local sign = if side == 0 then 1 else -1
-				bar.CFrame = CFrame.new(center)
-					* CFrame.Angles(0, facing + sign * 0.72, 0)
-					* CFrame.new(sign * 0.52, 0, 0.35)
-				bar.Transparency = if visible then 0 else 1
+				local clear = if visible then 0 else 1
+				if bar.Transparency ~= clear then
+					bar.Transparency = clear
+				end
+				if visible then
+					local sign = if side == 0 then 1 else -1
+					Kit.move(
+						bar,
+						CFrame.new(center)
+							* CFrame.Angles(0, facing + sign * 0.72, 0)
+							* CFrame.new(sign * 0.52, 0, 0.35)
+					)
+				end
 			end
 		end
 		local bounce = math.abs(math.sin(now * 3)) * 1.1
 		-- Tip stays about 6 studs above the pad label, clear of it out to the label's 55-stud range.
 		local top = V(goal.X, goal.Y + 14.2 + bounce, goal.Z)
 		local spin = CFrame.new(top) * CFrame.Angles(0, now * 1.6 % (math.pi * 2), 0)
-		shaft.CFrame = spin * CFrame.new(0, 1.4, 0)
+		Kit.move(shaft, spin * CFrame.new(0, 1.4, 0))
 		shaft.Transparency = 0
 		for i, arm in headArms do
 			local around = (i - 1) * math.pi / 2
 			local lean = if i % 2 == 1 then 0.72 else -0.72
-			arm.CFrame = spin
-				* CFrame.Angles(0, around, 0)
-				* CFrame.new(if i % 2 == 1 then 0.62 else -0.62, -0.4, 0)
-				* CFrame.Angles(0, 0, lean)
+			Kit.move(
+				arm,
+				spin
+					* CFrame.Angles(0, around, 0)
+					* CFrame.new(if i % 2 == 1 then 0.62 else -0.62, -0.4, 0)
+					* CFrame.Angles(0, 0, lean)
+			)
 			arm.Transparency = 0
 		end
 		local pulse = 0.5 + 0.5 * math.sin(now * 4)

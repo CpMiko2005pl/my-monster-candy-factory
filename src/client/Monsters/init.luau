@@ -10,6 +10,7 @@ local Flavors = require(script.Flavors)
 local Shapes = require(script.Shapes)
 local Fx = require(script.Fx)
 local Reactions = require(script.Reactions)
+local Quality = require(script.Parent.Quality)
 
 type Piece = Fx.Piece
 type Pose = Reactions.Pose
@@ -118,7 +119,6 @@ type Monster = {
 	alpha: number,
 	neon: boolean,
 	wait: number,
-	tick: number,
 	alive: boolean,
 }
 
@@ -132,7 +132,7 @@ local BLUSH = Color3.fromHex("FF8FC0")
 local BOLT = Color3.fromHex("FFF3A0")
 local ICE = Color3.fromHex("BFEFFF")
 local WALK_SPEED = 7.5
-local LOD_MID, LOD_NEAR, LOD_FAR = 60, 140, 400
+local AWAY = 0.5 -- seconds between updates off screen: walking goes on, nothing is drawn
 local TAU = math.pi * 2
 local V = Vector3.new
 
@@ -466,7 +466,6 @@ local function build(sp: SpeciesData): Monster
 		alpha = 0,
 		neon = false,
 		wait = 0,
-		tick = 0,
 		alive = true,
 	}
 	m.seed = m.rng:NextNumber() * 100
@@ -1062,6 +1061,7 @@ local function update(m: Monster, dt: number, camPos: Vector3)
 			ctx.r = at - Reactions.CHEW
 			Reactions.play[a.flavor](ctx, ctx.r, P)
 		end
+		P.blink = false
 		Reactions.blend(P, Q, math.max(1 - at / 0.12, smooth(a.dur - 0.3, a.dur, at)))
 		if at >= a.dur then
 			endAction(m)
@@ -1081,22 +1081,21 @@ local function advance(d: number)
 	table.clear(parts)
 	table.clear(cfs)
 	local cam = workspace.CurrentCamera
-	local camCF = if cam then cam.CFrame else CFrame.identity
-	local camPos, camLook = camCF.Position, camCF.LookVector
+	local camPos = if cam then cam.CFrame.Position else Vector3.zero
 	for _, m in monsters do
-		local rel = m.pos - camPos
-		local far = rel.Magnitude
-		local behind = far > 30 and rel:Dot(camLook) < -0.3 * far
-		local calm = not m.action and not m.walk and m.fidget == ""
-		local every = if far > LOD_FAR
-			then 6
-			elseif far > LOD_NEAR or behind then 3
-			elseif far > LOD_MID or (calm and far > 25) then 2
-			else 1
+		if not m.model:IsDescendantOf(game) then
+			continue -- resting in a pool
+		end
+		local every = 0.03 -- previews in the interface
+		if cam and m.model:IsDescendantOf(workspace) then
+			every = Quality.interval(cam, m.pos, 6) or AWAY
+			local calm = not m.action and not m.walk and m.fidget == ""
+			if calm and every < 0.03 and (m.pos - camPos).Magnitude > 25 then
+				every = 0.03
+			end
+		end
 		m.wait += d
-		m.tick += 1
-		if m.tick >= every then
-			m.tick = 0
+		if m.wait >= every then
 			update(m, m.wait, camPos)
 			m.wait = 0
 		end
@@ -1209,7 +1208,7 @@ function Monsters.create(speciesId: string, parent: Instance?, cframe: CFrame?):
 		m.model:Destroy()
 	end
 	m.handle = handle
-	m.tick = #monsters % 2
+	m.wait = #monsters % 2 * 0.015 -- half of them in odd frames
 	table.insert(monsters, m)
 	ensureLoop()
 	return handle :: Handle

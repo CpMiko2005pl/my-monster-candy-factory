@@ -3,6 +3,7 @@
 -- local handle = FactoryFx.attach(plot.Factory) ... handle.destroy()
 local RunService = game:GetService("RunService")
 local settings = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Settings"))
+local Quality = require(script.Parent.Quality)
 local Batch = require(script.Batch)
 local Belt = require(script.Belt)
 local Line = require(script.Line)
@@ -28,9 +29,7 @@ local units: { [Unit]: Model } = {}
 local connection: RBXScriptConnection? = nil
 local now = 0
 local frame = 0
-local mobile = game:GetService("UserInputService").TouchEnabled
-local pace = 1 / 60 -- smoothed frame time
-local thrifty = mobile -- machines take turns, each redrawn every other frame
+local farther = { 1.8, 1.3, 1 } -- by quality level: weaker devices treat factories as more distant
 local stats = { ms = 0, worst = 0, moved = 0, candies = 0, drawn = 0 }
 
 local machineSpecs: { [string]: { spec: Line.Machine, order: number } } = {}
@@ -47,8 +46,6 @@ local function step(dt: number)
 	dt = math.min(dt, maxStep)
 	now += dt
 	frame += 1
-	pace += (dt - pace) * 0.03
-	thrifty = mobile or pace > (if thrifty then 1 / 55 else 1 / 45)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -57,7 +54,7 @@ local function step(dt: number)
 	stats.drawn, stats.candies = 0, 0
 	for unit in units do
 		local rel = eye:PointToObjectSpace(unit.centre)
-		local interval = Pose.interval(rel.Magnitude, -rel.Z, math.abs(rel.X), 45)
+		local interval = Pose.interval(rel.Magnitude * farther[Quality.level], -rel.Z, math.abs(rel.X), 45)
 		if not interval then
 			unit.wait = unit.phase
 			continue
@@ -209,7 +206,8 @@ function FactoryFx.attach(factory: Model): Handle
 			local lite = interval > 0
 			local total = #machines
 			local period = Line.period(total, speed)
-			local turns = if thrifty and interval == 0 then 2 else 1
+			-- On a phone machines take turns, each redrawn every other frame.
+			local turns = if Quality.level < 3 and interval == 0 then 2 else 1
 			local view = { now = t, dt = dt * turns, interval = interval }
 			if total > 0 then
 				distance += speed * dt

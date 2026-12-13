@@ -170,6 +170,16 @@ function Rig.machine(model: Instance, pivot: CFrame, spec: Line.Machine, seed: n
 	local resting = false
 	local boil = seed * 0.3
 
+	-- The topper never rests. The rest of the machine stands still between two spits and needs no redrawing.
+	local function crown(lift: CFrame, now: number, s: number, kick: number, idle: boolean)
+		local turn = if style then style(if idle then now else 0, kick) else CFrame.identity
+		local head = lift * CF(0, math.max(-s, 0) * 2.4, 0) * centre * turn * centre:Inverse()
+		for _, h in top do
+			Batch.push(h.part, head * h.at)
+		end
+	end
+	local still, shutBefore = false, false
+
 	local function pose(now: number, s: number, kick: number, shut: boolean, idle: boolean)
 		local drop = -4 * s
 		if vat then
@@ -194,11 +204,7 @@ function Rig.machine(model: Instance, pivot: CFrame, spec: Line.Machine, seed: n
 		for _, h in spout do
 			Batch.push(h.part, spit * h.at)
 		end
-		local turn = if style then style(if idle then now else 0, kick) else CFrame.identity
-		local head = lift * CF(0, math.max(-s, 0) * 2.4, 0) * centre * turn * centre:Inverse()
-		for _, h in top do
-			Batch.push(h.part, head * h.at)
-		end
+		crown(lift, now, s, kick, idle)
 	end
 
 	return {
@@ -209,8 +215,14 @@ function Rig.machine(model: Instance, pivot: CFrame, spec: Line.Machine, seed: n
 			local active = math.abs(s) > 0.003
 			local shut = if near then blink(view.now) else false
 			if near then
-				pose(view.now, s, Pose.recoil(since), shut, true)
-				resting = false
+				local kick = Pose.recoil(since)
+				local quiet = not active and math.abs(kick) < 0.003 and shut == shutBefore
+				if quiet and still then
+					crown(origin, view.now, 0, 0, true)
+				else
+					pose(view.now, if quiet then 0 else s, if quiet then 0 else kick, shut, true)
+				end
+				still, shutBefore, resting = quiet, shut, false
 				move(view, 0)
 				boil -= view.dt
 				if boil <= 0 then
@@ -222,6 +234,7 @@ function Rig.machine(model: Instance, pivot: CFrame, spec: Line.Machine, seed: n
 			elseif active or not resting then
 				blink(-seed * 1.37 + 0.2) -- eyes stay open at a distance
 				pose(0, if active then s else 0, if active then Pose.recoil(since) else 0, false, false)
+				still = false
 				resting = not active
 			end
 		end,

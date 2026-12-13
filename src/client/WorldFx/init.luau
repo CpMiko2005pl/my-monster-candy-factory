@@ -4,10 +4,13 @@ local RunService = game:GetService("RunService")
 local config = require(game:GetService("ReplicatedStorage").Shared.WorldConfig)
 local Glutton = require(script.Glutton)
 local Rain = require(script.Rain)
+local Quality = require(script.Parent.Quality)
 
 local WorldFx = {}
 
 local STEP = 1 / 30
+local CALM = { 1 / 12, 1 / 20, STEP } -- seconds between two poses of the resting giant, by quality level
+local MIDDLE = Vector3.new(0, 26, 0)
 local BREATH_IN = 1
 local giant: any, rain: any
 local connection: RBXScriptConnection?
@@ -132,7 +135,9 @@ function WorldFx.start()
 	shout = bubble(folder)
 	connection = RunService.Heartbeat:Connect(function(dt)
 		pending += dt
-		if pending >= STEP then
+		local camera = workspace.CurrentCamera
+		local due = burpTime ~= nil or (camera and Quality.interval(camera, MIDDLE, 34) ~= nil)
+		if due and pending >= (if burpTime then STEP else CALM[Quality.level]) then
 			animate(math.min(pending, 0.1))
 			pending = 0
 		end

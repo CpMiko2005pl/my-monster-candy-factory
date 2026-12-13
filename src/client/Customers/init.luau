@@ -7,6 +7,7 @@ local lifetime = require(shared.FeatureConfig).orderLifetime
 local Queue = require(script.Queue)
 local Lane = require(script.Lane)
 local bubble = require(script.Bubble)
+local Quality = require(script.Parent.Quality)
 
 type ReturnTypeLane = { destroy: () -> (), step: (number, number, { Vector3 }) -> number }
 type ReturnTypeBubble = { destroy: () -> (), update: (number, boolean, boolean?) -> () }
@@ -32,7 +33,7 @@ local function tickAll()
 	end)
 	local people = players:GetPlayers()
 	for rank, site in sites do
-		local quota = if rank <= 6 then Queue.budget(rank, site.distance) else 0
+		local quota = if rank <= 6 then Quality.guests(Queue.budget(rank, site.distance)) else 0
 		if site.quota ~= quota or now >= site.nextAt then
 			site.quota = quota
 			site.nextAt = now + (if site.distance > 75 then 0.2 else 1 / 40)

@@ -1,10 +1,15 @@
 --!strict
 local config = require(game:GetService("ReplicatedStorage").Shared.HolidayConfig)
+local Quality = require(script.Parent.Quality)
 local RunService = game:GetService("RunService")
 local Holiday = {}
 local root: Folder?
 local connection: RBXScriptConnection?
-local hats: { [Model]: Model } = {}
+-- `rest`: the hat seen from the part it sits on, `offsets`: every ball of the hat seen from its brim.
+type Hat = { model: Model, seat: BasePart, rest: CFrame, parts: { BasePart }, offsets: { CFrame }, wait: number }
+local hats: { [Model]: Hat } = {}
+local moved: { BasePart } = {}
+local frames: { CFrame } = {}
 local lights: { BasePart } = {}
 local ice, red = Color3.fromHex("F4FCFF"), Color3.fromHex("EB2352")
 local V, at = Vector3.new, CFrame.new
@@ -26,9 +31,40 @@ local function ball(parent: Instance, size: Vector3, color: Color3): Part
 	return part
 end
 
-local function follow(monster: Model, hat: Model)
-	local box, size = monster:GetBoundingBox()
-	hat:PivotTo(box * at(0, size.Y / 2 - hat:GetAttribute("Inset"), 0))
+local function move(part: BasePart, cf: CFrame)
+	table.insert(moved, part)
+	table.insert(frames, cf)
+end
+
+local function flush()
+	if #moved > 0 then
+		workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		table.clear(moved)
+		table.clear(frames)
+	end
+end
+
+local function follow(hat: Hat)
+	local brim = hat.seat.CFrame * hat.rest
+	for i, part in hat.parts do
+		move(part, brim * hat.offsets[i])
+	end
+end
+
+-- Height of the top of the head above its centre. Caps and horns count, ears and wings at the side do not.
+-- The bounding box of the model is no use: hidden parts of a monster may lie anywhere.
+local function crown(monster: Model, seat: BasePart): number
+	local top = seat.Size.Y / 2
+	for _, part in monster:GetChildren() do
+		if part:IsA("BasePart") and part.Name == "Detail" then
+			local cf, size = seat.CFrame:ToObjectSpace(part.CFrame), part.Size
+			if V(cf.X, 0, cf.Z).Magnitude < seat.Size.X * 0.2 and cf.Y < seat.Size.Y * 1.5 then
+				local up = cf:VectorToObjectSpace(V(0, 1, 0))
+				top = math.max(top, cf.Y + (V(up.X * size.X, up.Y * size.Y, up.Z * size.Z) / 2).Magnitude)
+			end
+		end
+	end
+	return top
 end
 
 function Holiday.hat(monster: Model): Model?
@@ -37,7 +73,7 @@ function Holiday.hat(monster: Model): Model?
 		return nil
 	end
 	if hats[monster] then
-		return hats[monster]
+		return hats[monster].model
 	end
 	local count = 0
 	for _ in hats do
@@ -46,20 +82,35 @@ function Holiday.hat(monster: Model): Model?
 	if count >= config.maxHats then
 		return nil
 	end
-	local _, size = monster:GetBoundingBox()
-	local w = math.min(size.X, size.Z) * 0.68
-	if w <= 0 then
+	local seat = monster:FindFirstChild("Head") or monster.PrimaryPart
+	if not seat or not seat:IsA("BasePart") then
 		return nil
 	end
+	local w = seat.Size.Z * 0.75
+	local top = crown(monster, seat)
 	local hat = Instance.new("Model")
 	hat.Name = "WinterHat"
-	hat:SetAttribute("Inset", 0.08 * w)
 	hat.PrimaryPart = ball(hat, V(1, 0.28, 0.96) * w, ice)
 	ball(hat, V(0.82, 0.8, 0.8) * w, red).CFrame = at(0, 0.25 * w, 0)
 	ball(hat, V(0.8, 0.36, 0.4) * w, red).CFrame = at(0.23 * w, 0.47 * w, 0) * CFrame.Angles(0, 0, -0.36)
 	ball(hat, Vector3.one * 0.34 * w, ice).CFrame = at(0.58 * w, 0.3 * w, 0)
-	follow(monster, hat)
-	hats[monster] = hat
+	local record: Hat = {
+		model = hat,
+		seat = seat,
+		rest = at(0, top - 0.08 * w, 0),
+		parts = {},
+		offsets = {},
+		wait = 0,
+	}
+	for _, part in hat:GetChildren() do
+		if part:IsA("BasePart") then
+			table.insert(record.parts, part)
+			table.insert(record.offsets, part.CFrame)
+		end
+	end
+	follow(record)
+	flush()
+	hats[monster] = record
 	hat.Parent = folder
 	return hat
 end
@@ -94,7 +145,28 @@ function Holiday.start()
 	end
 	folder.Parent = workspace
 	local elapsed, pending, pulse, scan = 0, 0, 1, 3
+	local function wear(dt: number)
+		local camera = workspace.CurrentCamera
+		for monster, hat in hats do
+			local shown = monster:IsDescendantOf(workspace) -- a guest waiting in the pool takes the hat along
+			if not monster.Parent then
+				hats[monster] = nil
+				hat.model:Destroy()
+			elseif shown ~= (hat.model.Parent ~= nil) then
+				hat.model.Parent = if shown then folder else nil
+			elseif shown and camera then
+				hat.wait += dt
+				local every = Quality.interval(camera, hat.seat.Position, 4)
+				if every and hat.wait >= every then
+					hat.wait = 0
+					follow(hat)
+				end
+			end
+		end
+	end
 	connection = RunService.Heartbeat:Connect(function(dt)
+		wear(dt)
+		flush()
 		pending += dt
 		if pending < 1 / 30 then
 			return
@@ -125,14 +197,6 @@ function Holiday.start()
 				bulb.LocalTransparencyModifier = 0.3 + 0.3 * math.sin(elapsed * 3 + i * 2.4)
 			end
 		end
-		for monster, hat in hats do
-			if monster.Parent and hat.Parent then
-				follow(monster, hat)
-			else
-				hats[monster] = nil
-				hat:Destroy()
-			end
-		end
 		local camera = workspace.CurrentCamera
 		if camera then
 			local p = camera.CFrame.Position + camera.CFrame.LookVector * 16
@@ -140,7 +204,7 @@ function Holiday.start()
 				local x = (i * 13.7 + math.sin(elapsed + i) - p.X) % 36 - 18
 				local y = (i * 7.9 - elapsed * (3 + i % 3) - p.Y) % 26 - 13
 				local z = (i * 9.3 + elapsed * 0.6 - p.Z) % 36 - 18
-				flake.Position = p + V(x, y, z)
+				move(flake, at(p + V(x, y, z)))
 			end
 		end
 	end)

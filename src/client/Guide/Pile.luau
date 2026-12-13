@@ -78,12 +78,20 @@ return function(anchor: BasePart, amount: number, income: number?): Handle
 	local currentIncome = income
 	local stage = Logic.stage(amount, income)
 	local bounce = 0
+	local drawnStage, drawnAt = -1, anchor.Position -- nothing moves between two hops
 
 	local function step(dt: number)
 		if not anchor.Parent then
-			model.Parent = nil
+			if model.Parent then
+				model.Parent = nil
+			end
 			return
 		end
+		local spot = anchor.Position
+		if bounce <= 0 and stage == drawnStage and spot == drawnAt then
+			return
+		end
+		drawnStage, drawnAt = if bounce - dt <= 0 then stage else -1, spot
 		bounce = math.max(0, bounce - dt)
 		local hop = math.sin(math.clamp(bounce / 0.35, 0, 1) * math.pi)
 		local stretch = 1 + 0.16 * hop
