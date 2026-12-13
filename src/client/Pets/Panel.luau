@@ -123,9 +123,12 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 	shadow.BackgroundTransparency = 0.38
 	shadow.Active = true
 	local gui = screen("PetPanel", 22, Enum.ScreenInsets.CoreUISafeInsets)
-	gui.Enabled = false
+	-- Stays enabled: a disabled ScreenGui does not know the size of the screen.
 	local root = A.box(gui, "Safe", 0, 0, 0, 0, nil)
 	root.Size = UDim2.fromScale(1, 1)
+	local stage = A.box(root, "Stage", 0, 0, 0, 0, nil)
+	stage.Size = UDim2.fromScale(1, 1)
+	stage.Visible = false
 
 	local open = pressable(entry, "Pets", 10, 116, 56, 56, A.mint)
 	A.icon(open, "monster", 9, 1, 38, 2)
@@ -160,11 +163,11 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 
 	local function close()
 		opened = false
-		gui.Enabled, dim.Enabled = false, false
+		stage.Visible, dim.Enabled = false, false
 	end
 
 	local function build()
-		root:ClearAllChildren()
+		stage:ClearAllChildren()
 		table.clear(tiles)
 		built = true
 		local width, height = root.AbsoluteSize.X, root.AbsoluteSize.Y
@@ -176,7 +179,7 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 		local rows = #C.list / columns
 		local pw = math.floor(math.min(width - 24, if columns == 4 then 720 else 440))
 		local ph = math.floor(math.min(height - 12, 74 + rows * (if columns == 4 then 190 else 150)))
-		local panel = A.box(root, "Panel", width / 2, height / 2, pw, ph, A.cream, 24)
+		local panel = A.box(stage, "Panel", width / 2, height / 2, pw, ph, A.cream, 24)
 		panel.AnchorPoint = Vector2.new(0.5, 0.5)
 		panel.Active = true
 		A.stroke(panel, A.ink, 4)
@@ -240,8 +243,8 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 			build()
 		end
 		opened = true
-		gui.Enabled, dim.Enabled = true, true
-		local panel = root:FindFirstChild("Panel")
+		stage.Visible, dim.Enabled = true, true
+		local panel = stage:FindFirstChild("Panel")
 		if panel then
 			local scale = panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 			scale.Scale = 0.93
