@@ -24,10 +24,25 @@ end
 
 -- the list, texts and the daily budget
 assert(#C.quests >= 12 and C.perDay == 3 and DAY == 86400)
-for _, d in C.quests do
-	for _, lang in { "en", "pl" } do
-		assert(Text[lang][d.id] ~= nil and #Text[lang][d.id] > 5, d.id)
+local Locales = require("../src/shared/Locales")
+local titleKeys = { "collect", "gourmet", "feed", "online", "buy", "discover_s", "discover_l", "rebirth" }
+for _, code in Locales.languages do
+	local texts = Text[code]
+	assert(texts ~= nil, code)
+	for key, english in Text.en do
+		local text = texts[key]
+		assert(text ~= nil and text ~= "", code .. "." .. key)
+		assert(select(2, text:gsub("%%s", "")) == select(2, english:gsub("%%s", "")), code .. "." .. key)
+		assert(select(2, text:gsub("{[nm]}", "")) == select(2, english:gsub("{[nm]}", "")), code .. "." .. key)
 	end
+	for key in texts do
+		assert(Text.en[key] ~= nil, code .. " extra " .. key)
+	end
+	for _, key in titleKeys do
+		assert(texts[key] ~= nil)
+	end
+end
+for _, d in C.quests do
 	assert(d.minutes == (if d.tier == "short" then 0.5 else 1), d.id)
 	assert((d.goal ~= nil) ~= (d.paceMax ~= nil), d.id)
 end

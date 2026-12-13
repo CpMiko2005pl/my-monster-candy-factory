@@ -4,6 +4,7 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Text = require(shared:WaitForChild("Quests"):WaitForChild("Text"))
 local short = require(shared:WaitForChild("Format"))
 local A = require(script.Parent:WaitForChild("Ui"):WaitForChild("Art"))
+local Language = require(script.Parent:WaitForChild("Language"))
 local box = A.box
 local ink, cream, pink, mint, purple, gold, white = A.ink, A.cream, A.pink, A.mint, A.purple, A.gold, A.white
 local offset = UDim2.fromOffset
@@ -96,9 +97,9 @@ local function clock(seconds: number): string
 end
 
 function QuestUi.mount(playerGui: PlayerGui, actions: Actions)
-	local lang = if game:GetService("LocalizationService").RobloxLocaleId:sub(1, 2) == "pl" then "pl" else "en"
 	local function t(key: string): string
-		return Text[lang][key] or key
+		local texts = Text[Language.get()] or Text.en
+		return texts[key] or Text.en[key] or key
 	end
 	-- The launcher sits under the Ui layers, so its dim backdrop and panels cover it.
 	local launcherGui = Instance.new("ScreenGui")
@@ -178,7 +179,8 @@ function QuestUi.mount(playerGui: PlayerGui, actions: Actions)
 	end
 
 	local function title(row: Row): string
-		local text = t(row.id)
+		local key = if row.event == "discover" then (if row.goal > 1 then "discover_l" else "discover_s") else row.event
+		local text = t(key)
 		text = text:gsub("{n}", short(row.goal))
 		text = text:gsub("{m}", tostring(math.floor(row.goal / 60 + 0.5)))
 		return text
@@ -400,14 +402,6 @@ function QuestUi.mount(playerGui: PlayerGui, actions: Actions)
 			build()
 		end
 	end
-	function handle.setLanguage(next: string)
-		if (next == "pl" or next == "en") and next ~= lang then
-			lang = next
-			if opened then
-				build()
-			end
-		end
-	end
 	function handle.open()
 		if not opened then
 			toggle()
@@ -422,8 +416,15 @@ function QuestUi.mount(playerGui: PlayerGui, actions: Actions)
 	function handle.setLauncherVisible(visible: boolean)
 		launcherGui.Enabled = visible
 	end
+	local languageLink = Language.changed:Connect(function()
+		message = ""
+		if opened then
+			build()
+		end
+	end)
 	function handle.destroy()
 		alive = false
+		languageLink:Disconnect()
 		gui:Destroy()
 		launcherGui:Destroy()
 	end

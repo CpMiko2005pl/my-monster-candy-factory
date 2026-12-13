@@ -12,7 +12,7 @@ Pliki: `src/shared/Quests`, `src/server/Codes`, `src/client/QuestUi`, testy `tes
 3. Sieć: `Quests` (S→K, `Daily.view`), `ClaimQuest`(number) → `Daily.claim`, `RedeemCode`(string) → `Redeem.redeem(s, text, os.time(), rate)`, `CodeResult`(reason, coins). Guard: ClaimQuest 0,5 s, RedeemCode 1 s. Monety dodaj razem ze stanem.
 4. Kody w `src/server/Codes/List.luau`, trzy przykładowe z `enabled = false`. Wielkość liter bez znaczenia, ≤ 24 znaki, 5 pudeł w 10 min = blokada 5 min, raz na gracza, wyłączony wygląda jak nieistniejący.
 ## Wpięcie (Klient)
-`QuestUi.mount(playerGui, {click, claim, redeem})` daje `setQuests(view)`, `setCodeResult(reason, coins)`, `setLanguage`, `open/close/toggle`, `setLauncherVisible`, `destroy`. Przycisk leży przy prawej krawędzi pod menu, daleko od joysticka.
+`QuestUi.mount(playerGui, {click, claim, redeem})` daje `setQuests(view)`, `setCodeResult(reason, coins)`, `open/close/toggle`, `setLauncherVisible`, `destroy`. Przycisk leży przy prawej krawędzi pod menu, daleko od joysticka.
 ## Wpływ na pierwszy rebirth (`.agenci/zadania/sim.py`, kopia pętli z `tools/playtime.py`)
 Bazowo aktywny 30,8 min, zwykły 36,0 min. Najgorszy moment odbioru wszystkiego naraz:
 - dzień zadań (2 min): -3,3% / -5,3%; z kodami (2,5 min): -4,7% / -6,4%;
