@@ -117,7 +117,17 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	local shade = box(root, "Shade", 0, 0, 0, 0, ink)
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.Active = true
-	shade.BackgroundTransparency = 0.38
+	shade.BackgroundTransparency = 1
+	local veil = Instance.new("ScreenGui")
+	veil.Name = "CandyBackdrop"
+	veil.ResetOnSpawn = false
+	veil.DisplayOrder = gui.DisplayOrder - 1
+	veil.ScreenInsets = Enum.ScreenInsets.None
+	veil.Enabled = false
+	local overlay = box(veil, "Dim", 0, 0, 0, 0, ink)
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundTransparency = 0.38
+	veil.Parent = playerGui
 	local lang = if game:GetService("LocalizationService").RobloxLocaleId:sub(1, 2) == "pl" then "pl" else "en"
 	local function t(key: string): string
 		return locale[lang][key] or key
@@ -174,11 +184,13 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			local id = item.id
 			local live = item.robloxId > 0
 			local has = passes and owned[id]
-			local bh = if w < 360 then 112 else 90
+			local availableHeight = h - 51
+			local rows = math.max(1, math.floor((availableHeight + 7) / (if w < 360 then 105 else 85)))
+			local bh = math.clamp(math.floor((availableHeight + 7) / rows) - 7, 78, 112)
 			local row = box(list, id, 0, y, w - 8, bh, white, 16)
 			local x = if w >= 410 then 65 else 10
 			if x > 10 then
-				local badge = box(row, "Badge", 7, 20, 48, 48, ({ cream, A.pastel, mint })[i % 3 + 1], 16)
+				local badge = box(row, "Badge", 7, bh / 2 - 24, 48, 48, ({ cream, A.pastel, mint })[i % 3 + 1], 16)
 				icon(badge, id, 4, 4, 40, i)
 			end
 			local desc = t(id .. "Info")
@@ -188,7 +200,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			end
 			local tw = w - x - 132
 			label(row, t(id), x, 5, tw, 26, 20, ink, true)
-			label(row, desc, x, 31, tw, bh - 36, 16, A.dark, true)
+			label(row, desc, x, 31, tw, math.min(43, bh - 36), 16, A.dark, true)
 			local price = label(
 				row,
 				string.format(t("price"), prices[id] or item.price),
@@ -209,14 +221,14 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 					end
 				end
 			end
-			local caption = if has then t("owned") elseif not live then t("soon") else price.Text
+			local caption = if not live then t("soon") elseif has then t("owned") else price.Text
 			price.Visible = not live
 			button(
 				row,
 				"Buy",
 				caption,
 				w - 121,
-				if live then bh / 2 - 22 else bh / 2 - 10,
+				if live then bh / 2 - 22 else bh / 2 - 11,
 				104,
 				44,
 				if buy then mint else A.pastel,
@@ -324,6 +336,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		active = key
 		shade:ClearAllChildren()
 		shade.Visible = key ~= ""
+		veil.Enabled = shade.Visible
 		hud.Visible = not shade.Visible
 		rate.Text = string.format(t("rate"), short(income))
 		if not shade.Visible then
@@ -420,7 +433,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		end
 		menu:ClearAllChildren()
 		local wrap = width < 530
-		local step = math.min(if width > 800 then 80 else 66, math.floor((width - 12) / 5))
+		local step = math.max(52, math.min(if width > 800 then 80 else 66, math.floor((width - 12) / 5)))
 		menu.Position = offset(if wrap then (width - step * 5) / 2 else width - step * 5 - 6, if wrap then 74 else 8)
 		for i, key in { "shop", "album", "gift", "rebirth", "settings" } do
 			local b = button(
@@ -521,6 +534,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		if animation then
 			animation:Cancel()
 		end
+		veil:Destroy()
 		gui:Destroy()
 	end
 	return handle

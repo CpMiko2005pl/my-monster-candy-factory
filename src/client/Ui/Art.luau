@@ -73,6 +73,41 @@ function A.icon(p: Instance, key: string, x: number, y: number, size: number, in
 	end
 	if key == "coins" or key == "offline" or key == "small" or key == "large" or key == "double" or key == "auto" then
 		coin(20, 20)
+		if key == "double" or key == "large" then
+			shape(29, 29, 21, 21, ink)
+			shape(29, 29, 16, 16, gold)
+			shape(29, 29, 9, 3, ink)
+			shape(29, 29, 3, 9, ink)
+		elseif key == "auto" then
+			shape(29, 28, 21, 21, ink)
+			shape(26, 30, 4, 8, mint, 2, -44)
+			shape(32, 28, 4, 13, mint, 2, 36)
+		end
+	elseif key == "boots" then
+		shape(20, 16, 15, 20, purple, 3, -12)
+		shape(25, 27, 26, 12, purple, 5)
+		shape(25, 33, 27, 5, ink)
+		shape(18, 8, 19, 6, ink, 2, -12)
+		for i = 0, 2 do
+			shape(7 - i, 16 + i * 5, 10, 3, pink)
+		end
+	elseif key == "vip" then
+		shape(20, 24, 28, 12, gold, 2)
+		for i = -1, 1 do
+			shape(20 + i * 11, 18, 8, 19, gold, 3, i * 16)
+			shape(20 + i * 13, 9, 6, 6, pink)
+		end
+		shape(20, 31, 29, 5, ink)
+		shape(20, 22, 9, 9, purple, 2, 45)
+	elseif key == "ice" then
+		for i = 0, 2 do
+			shape(20, 20, 5, 36, A.blue, 3, i * 60)
+		end
+		shape(20, 20, 12, 12, white, 3, 45)
+	elseif key == "galaxy" then
+		shape(20, 20, 28, 28, purple)
+		shape(20, 20, 40, 5, pink, 6, -25)
+		shape(15, 13, 6, 6, white)
 	elseif key == "shop" then
 		shape(20, 24, 30, 25, ink, 5)
 		shape(20, 28, 21, 12, cream, 2)
@@ -93,7 +128,7 @@ function A.icon(p: Instance, key: string, x: number, y: number, size: number, in
 			local knob = shape(if i == 1 then 26 else 13, 9 + i * 11, 11, 11, white)
 			A.stroke(knob, ink, 2)
 		end
-	elseif key == "rebirth" or key == "boots" then
+	elseif key == "rebirth" then
 		for _, s in { -1, 1 } do
 			shape(20, 20 + 10 * s, 21, 5, ink, 4, 0)
 			shape(20 - 12 * s, 20 + 6 * s, 5, 11, ink)
@@ -128,6 +163,18 @@ function A.icon(p: Instance, key: string, x: number, y: number, size: number, in
 			)
 		end
 		shape(20, 23, 36, 29, tint, if n % 2 == 0 then 9 else 15)
+		local page = math.floor((n - 1) / 6)
+		if page == 1 then
+			shape(20, 9, 4, 13, tint)
+			shape(20, 5, 9, 9, if hidden then tint else gold)
+		elseif page == 2 then
+			for i = -1, 1 do
+				shape(20 + i * 8, 9, 10, 10, tint, 2, 45)
+			end
+		elseif page == 3 then
+			shape(20, 7, 24, 7, if hidden then tint else ink)
+			shape(20, 4, 14, 7, if hidden then tint else ink, 2)
+		end
 		if hidden then
 			return
 		end
