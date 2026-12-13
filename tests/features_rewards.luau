@@ -38,15 +38,17 @@ end
 local back, denied = O.enter(saved, 50, "c", 50)
 assert(denied == 0 and O.checkpoint(back, 60).lastSeen == 200)
 assert(not O.valid({ lastSeen = -1, token = "a" }) and not O.valid({ lastSeen = 1, token = false }))
+local species = require("../src/shared/MonsterSpecies").list
+assert(#species == 24)
 local album = A.new()
 assert(A.valid(album) and A.multiplier(album) == 1)
-for _, bad in { 0, 25, "unknown", false, 1.5, math.huge, 0 / 0 } do
+for _, bad in { 0, 1, 25, "unknown", false, 1.5, math.huge, 0 / 0 } do
 	assert(A.serve(album, bad) == album)
 end
 for id = 24, 1, -1 do
-	local nextAlbum = A.serve(album, id)
+	local nextAlbum = A.serve(album, species[id].id)
 	assert(nextAlbum ~= album and A.valid(nextAlbum))
-	assert(A.serve(nextAlbum, id) == nextAlbum)
+	assert(A.serve(nextAlbum, species[id].id) == nextAlbum)
 	assert(A.multiplier(nextAlbum) == 1 + math.floor((25 - id) / 6) * 0.05)
 	album = nextAlbum
 end

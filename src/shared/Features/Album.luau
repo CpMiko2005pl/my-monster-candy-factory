@@ -1,5 +1,10 @@
 --!strict
 local C = if script then require(script.Parent.Parent.FeatureConfig) else require("../FeatureConfig")
+local species = if script then require(script.Parent.Parent.MonsterSpecies) else require("../MonsterSpecies")
+local bits: { [string]: number } = {}
+for _, monster in species.list do
+	bits[monster.id] = bit32.lshift(1, (monster.page - 1) * C.pageSize + monster.slot - 1)
+end
 local Album = {}
 export type State = { mask: number }
 
@@ -16,10 +21,10 @@ function Album.valid(s: any): boolean
 end
 
 function Album.serve(s: State, id: any): State
-	if type(id) ~= "number" or id % 1 ~= 0 or id < 1 or id > C.speciesCount then
+	if type(id) ~= "string" or not bits[id] then
 		return s
 	end
-	local mask = bit32.bor(s.mask, bit32.lshift(1, id - 1))
+	local mask = bit32.bor(s.mask, bits[id])
 	return if mask == s.mask then s else { mask = mask }
 end
 
