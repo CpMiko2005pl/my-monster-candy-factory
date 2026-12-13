@@ -24,3 +24,15 @@ Wszystkie z Creator Store, konto Roblox (UserId 1), pole „IsPublicDomain: true
 | hello | 15675016548 | Roblox_UI_Piano_Hello | Roblox | Creator Store, darmowy |
 | music | 15675069601 | Roblox_UI_Loop_Calm_Music | Roblox | Creator Store, darmowy |
 | work | 16480555593 | Audio/Roblox_Pinball_Modern_Machine_Mechanics_01 | Roblox | Creator Store, darmowy |
+
+## Strona gry
+
+Obrazy wygenerowane 13.12.2026 wbudowanym generatorem OpenAI ImageGen na podstawie projektu gry, bez zewnętrznych ilustracji. Wszystkie pliki poniżej są w `assets/store/`.
+
+| Grupa | Nazwy plików bez rozszerzenia |
+| --- | --- |
+| Ikony gry | chili, mint, berry |
+| Miniatury | reactions, factory, glutton |
+| Przepustki | boots, auto, double, vip, haunted, ice, galaxy |
+| Produkty | small, large, rain |
+| Odznaki | purchase, built, rebirth1, rebirth5, rebirth10, full, page, album |
