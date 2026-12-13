@@ -12,7 +12,6 @@
 - Interfejs (gpt2): ekrany na przykładowych danych
 - Mapa (Claude Opus): wyspa, światło, Wielki Głodomór
 - Efekty (Claude Sonnet): dźwięki i efekty zakupów
-- Wydarzenia (gpt3): Głodomór, smakosze, prezent, album, dochód pod nieobecność; sama logika
 - Sklep (gpt2): paragony, przepustki, ochrona przed nadużyciami; bez Studio
 - Fabryka (gpt1): wygląd 24 zakupów i 4 wyglądy całości
 - Przewodnik (Muse): przyciski zakupu, stos monet, strzałki dla nowych graczy
@@ -34,6 +33,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Wydarzenia (gpt3) — logika Głodomora, smakoszy, prezentu, albumu i dochodu offline przeszła testy Lune oraz symulację 1 i 6 graczy, podłączenie opisano w docs/WYDARZENIA.md.
 - [x] Temat, DESIGN.md, ceny i model tempa
 - [x] Próba narzędzi: plik → Studio → gra → konsola → obraz
 - [x] Kolejka do Studio z limitem czasu i ochroną właściciela
