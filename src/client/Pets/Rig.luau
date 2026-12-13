@@ -189,7 +189,13 @@ function Rig.tag(rig: Rig): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Tag"
 	gui.Size = UDim2.fromOffset(130, 36)
-	gui.StudsOffsetWorldSpace = V(0, rig.top + 0.2, 0)
+	local center = 0
+	for _, piece in rig.pieces do
+		if piece.spec.name == "Body" then
+			center = piece.spec.cf.Y * rig.scale
+		end
+	end
+	gui.StudsOffsetWorldSpace = V(0, rig.top - center + 0.1, 0)
 	gui.SizeOffset = Vector2.new(0, 0.5)
 	gui.MaxDistance = 32
 	gui.LightInfluence = 0

@@ -34,6 +34,11 @@ end
 for key in text.pl do
 	assert(text.en[key], "English " .. key)
 end
+for _, lang in { "en", "pl" } do
+	local bonus = string.format(text[lang].bonus, 16)
+	assert(bonus:find("+2%", 1, true) and bonus:find("+16%", 1, true), "bonus " .. lang)
+	assert(string.format(text[lang].unlocked, "Nibbles"):find("Nibbles"), "unlocked " .. lang)
+end
 for _, p in C.list do
 	for _, lang in { "en", "pl" } do
 		local goal = text[lang][p.id .. "Goal"]
