@@ -12,8 +12,8 @@ export type Handle = {
 }
 
 local V = Vector3.new
-local ARROWS = 12
-local SPACING = 4.5
+local ARROWS = 14
+local SPACING = 4
 local SPEED = 9
 
 return function(getTarget: GetTarget): Handle
@@ -112,7 +112,7 @@ return function(getTarget: GetTarget): Handle
 			end
 		end
 		local bounce = math.abs(math.sin(now * 3)) * 1.1
-		local top = V(goal.X, goal.Y + 6.2 + bounce, goal.Z)
+		local top = V(goal.X, goal.Y + 9.8 + bounce, goal.Z)
 		local spin = CFrame.new(top) * CFrame.Angles(0, now * 1.6 % (math.pi * 2), 0)
 		shaft.CFrame = spin * CFrame.new(0, 1.4, 0)
 		shaft.Transparency = 0

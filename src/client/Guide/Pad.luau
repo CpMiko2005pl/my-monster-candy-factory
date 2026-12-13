@@ -215,7 +215,7 @@ return function(anchor: BasePart, info: Info): Handle
 		local pivot = base * CFrame.new(0, 3 + bob + popLift, 0) * CFrame.Angles(0, now * 0.7 % (math.pi * 2), 0)
 		for _, item in icon do
 			item.part.CFrame = pivot * item.offset
-			item.part.Transparency = if affordable then 0 else 0.45
+			item.part.Transparency = if affordable then 0 else 0.35
 		end
 		boardAnchor.CFrame = base * CFrame.new(0, 6.4 + 0.2 * math.sin(now * 2.2), 0)
 		priceLabel.TextColor3 = if affordable then Kit.mint else Kit.gold

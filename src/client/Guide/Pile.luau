@@ -23,7 +23,8 @@ return function(anchor: BasePart, amount: number, income: number?): Handle
 	local coins: { Coin } = {}
 	for s, at in STACKS do
 		for level = 1, MAX_HIGH do
-			local p = Kit.disc(model, "Coin", 2.15, COIN_H, Kit.gold, level == MAX_HIGH)
+			local shade = if level % 2 == 0 then Color3.fromHex("F0B62E") else Kit.gold
+			local p = Kit.disc(model, "Coin", 2.15, COIN_H, shade, level == MAX_HIGH)
 			table.insert(
 				coins,
 				{ part = p, stack = s, level = level, turn = (s * 7 + level * 3) % 6 * 0.3 + at.X * 0.01 }
