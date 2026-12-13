@@ -26,6 +26,7 @@ return table.freeze({
 	storeName = "CandyFactory_v1",
 	rejoinAttempts = 10,
 	rejoinDelay = 2,
+	questSendInterval = 3,
 	questInterval = 10,
 	baseSpeed = 16,
 	autoInterval = 1,

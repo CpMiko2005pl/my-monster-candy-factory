@@ -24,7 +24,13 @@ local function roll(player: Player, e: any, now: number)
 		player:SetAttribute("Coins", p.coins)
 	end
 end
-local function send(player: Player, e: any, now: number)
+local function send(player: Player, e: any, now: number, immediate: boolean?)
+	if not immediate and time() < e.questSendAt then
+		e.questPending = true
+		return
+	end
+	e.questPending = false
+	e.questSendAt = time() + settings.questSendInterval
 	Net.send(player, "Quests", Daily.view(e.session.data.quests, now))
 end
 function Goals.enter(player: Player, e: any)
@@ -33,19 +39,35 @@ function Goals.enter(player: Player, e: any)
 	e.onlineAt = time()
 	local now = os.time()
 	roll(player, e, now)
-	send(player, e, now)
+	send(player, e, now, true)
 end
 function Goals.record(player: Player, e: any, event: string, amount: number?)
 	local now = os.time()
-	roll(player, e, now)
 	local p = e.session.data
-	p.quests = Daily.record(p.quests, event, amount or 1, e.rate, now)
+	local old = p.quests
+	roll(player, e, now)
+	local nextState, finished = Daily.record(p.quests, event, amount or 1, e.rate, now)
 	if event == "collect" and amount and e.rate > 0 then
-		p.quests = Daily.record(p.quests, "feed", amount / e.rate, e.rate, now)
+		local fed, more = Daily.record(nextState, "feed", amount / e.rate, e.rate, now)
+		nextState = fed
+		finished += more
 	end
-	send(player, e, now)
+	p.quests = nextState
+	if finished > 0 or old.day ~= nextState.day then
+		send(player, e, now, true)
+	else
+		for index, q in nextState.quests do
+			if q ~= old.quests[index] then
+				send(player, e, now)
+				break
+			end
+		end
+	end
 end
 function Goals.tick(player: Player, e: any, force: boolean)
+	if e.questPending and time() >= e.questSendAt then
+		send(player, e, os.time())
+	end
 	local seconds = time() - e.onlineAt
 	if force or seconds >= settings.questInterval then
 		e.onlineAt = time()
@@ -59,7 +81,9 @@ function Goals.claim(player: Player, e: any, name: string, arg: any): boolean
 	if name == "ClaimQuest" then
 		roll(player, e, now)
 		p.quests, coins = Daily.claim(p.quests, arg, now)
-		send(player, e, now)
+		if coins > 0 then
+			send(player, e, now)
+		end
 	else
 		-- Codes are optional. Never reset a malformed or over-limit history and pay it again.
 		local Redeem = require(script.Parent.Codes.Redeem)

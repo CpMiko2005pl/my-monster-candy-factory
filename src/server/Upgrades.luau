@@ -26,7 +26,7 @@ function Upgrades.change(e: any, name: string, id: string?, now: number): boolea
 			apply(e, state)
 			return true
 		end
-	elseif name == "RefundRecipes" then
+	elseif name == "RefundRecipes" and e.session.data.count == 0 then
 		local state, points = Recipes.reset(config, old, now)
 		if points > 0 then
 			apply(e, state)

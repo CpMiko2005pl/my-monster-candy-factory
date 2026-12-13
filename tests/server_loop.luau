@@ -101,8 +101,11 @@ assert(not U.change(entry, "BuyRecipe", "forged", clock) and s.data.count == 1)
 s.data.rebirths += 1
 U.rebirth(entry)
 clock += 86400
-assert(s.data.count == 3 and U.change(entry, "RefundRecipes", nil, clock))
+assert(s.data.count == 3 and not U.change(entry, "RefundRecipes", nil, clock))
+s.data.count = 0
+assert(U.change(entry, "RefundRecipes", nil, clock))
 assert(not U.change(entry, "RefundRecipes", nil, clock))
+s.data.count = 3
 assert(E.price(C, s.data, 0.5) == math.ceil(E.price(C, s.data) / 2))
 assert(U.change(entry, "BuyRecipe", "rain", clock))
 local storm = Production.new(C, entries, 0, function() end)
