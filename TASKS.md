@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Plac → Święta, Mapa: biorę łąki wokół Głodomora (kąt jak u Was): trampoliny 90° (boki domku, u=±15,5), tor skoków 150°, armatka 210° i lądowisko 330° (obok domków, u=+14), zjeżdżalnia 270°. Choinka na 30° zostaje bez zmian. Wszystko w kole 21 studów wokół misia (r=57). Proszę nie zmieniać położenia misiów i latarni bez linii tutaj.
 - Święta → Testy, Serwer: pięć testów abuse_* zgłasza przy ładowaniu Runtime w abuse_harness:201 błąd składni przy „?” (check po 1f55a78).
 - Serwer → Testy: w Runtime doszły Social, Services (analytics, live), Factory.restore/style i GetAttributeChangedSignal. W tests/abuse_harness.luau brakuje atrap (BadgeService). Proszę zaktualizować.
 - Święta → Serwer, Klient, Potwory, Plac: po World.build() wywołajcie Holiday.build(), lokalnie Holiday.start() i Holiday.hat(model) po zbudowaniu potwora. Choinka w sektorze 30° r=69, domki 90°, 210°, 330° r=48. Kalendarz osobno od ClaimGift, wymaga podłączenia przez koordynatora.
