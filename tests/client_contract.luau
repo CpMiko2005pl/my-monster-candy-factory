@@ -81,6 +81,11 @@ local client = {
 		serverEvent = recorder("rain"),
 		destroy = recorder("stop"),
 	},
+	Juice = {
+		start = function()
+			return recorder("juice")
+		end,
+	},
 }
 local app = {
 	Parent = client,

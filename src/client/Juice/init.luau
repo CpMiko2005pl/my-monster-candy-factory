@@ -1,0 +1,687 @@
+--!strict
+-- Juice: the answer to everything the player does. Floating numbers, coins that fly to the wallet, banners,
+-- camera shake and cheering monsters, plus small things that happen in the background. See docs/SOK.md.
+-- Others only call number, coins, banner, shake and cheer. Nothing here covers a button, a pad or the character,
+-- nothing flashes the whole screen, nothing blinks more than 3 times a second.
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local short = require(shared:WaitForChild("Format"))
+local catalog = require(shared:WaitForChild("SoundCatalog"))
+local Language = require(script.Parent.Language)
+local Quality = require(script.Parent.Quality)
+local Loop = require(script.Parent.Fx.Loop)
+local Pace = require(script.Pace)
+local Pool = require(script.Pool)
+local Text = require(script.Text)
+
+local Juice = {}
+local player = Players.LocalPlayer
+local rng = Random.new()
+local mobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local limits = catalog.limits[if mobile then "mobile" else "desktop"]
+local gold = Color3.fromHex("FFCA44")
+local palette =
+	{ Color3.fromHex("FF6FB5"), Color3.fromHex("5FE3B4"), Color3.fromHex("FFCA44"), Color3.fromHex("965AEB") }
+
+local effectsOn = true
+local gui: ScreenGui? = nil
+local labelPool: Pool.Pool<TextLabel>? = nil
+local dotPool: Pool.Pool<Frame>? = nil
+local coinConnection: RBXScriptConnection? = nil
+local lastCoins = 0
+local bannerBox: Frame? = nil
+local bannerLabel: TextLabel? = nil
+local bannerScale: UIScale? = nil
+local bannerToken = 0
+local bumpScale: UIScale? = nil
+local bumpAge = 1
+local started = false
+local stopFlag = false
+local origin: { at: Vector2, time: number }? = nil
+local pendingGain = 0
+local lastBanner = -1e9
+local lastShake = -1e9
+local allowEncourage = Pace.gap(8)
+local purchaseStreak = Pace.streak(20)
+local allowFlicker = Pace.flicker(3)
+local lastStreakLine = 0
+
+local function now(): number
+	return os.clock()
+end
+
+-- How many particles and coins a moment may use: the device level and the Effects switch.
+local function share(): number
+	local level = if Quality.level >= 3 then 1 elseif Quality.level == 2 then 0.7 else 0.4
+	return if effectsOn then level else level * 0.4
+end
+
+local function ensure(): ScreenGui
+	local existing = gui
+	if existing and existing.Parent then
+		return existing
+	end
+	local g = Instance.new("ScreenGui")
+	g.Name = "JuiceGui"
+	g.DisplayOrder = 12 -- below CandyUI (20): buttons stay on top
+	g.ResetOnSpawn = false
+	g.IgnoreGuiInset = true
+	g.AutoLocalize = false
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	g.Parent = player:WaitForChild("PlayerGui")
+	gui = g
+	labelPool = labelPool
+		or Pool.new(function()
+			local l = Instance.new("TextLabel")
+			l.BackgroundTransparency = 1
+			l.AnchorPoint = Vector2.new(0.5, 0.5)
+			l.Size = UDim2.fromOffset(160, 40)
+			l.TextSize = if mobile then 24 else 30
+			l.Active = false
+			l.Visible = false
+			local stroke = Instance.new("UIStroke")
+			stroke.Thickness = 3
+			stroke.Color = Color3.fromHex("2A1840")
+			stroke.Parent = l
+			local scale = Instance.new("UIScale")
+			scale.Parent = l
+			return l
+		end, function(l)
+			l.Visible = false
+			l.Parent = nil
+		end, if mobile then 6 else 12)
+	dotPool = dotPool
+		or Pool.new(function()
+			local f = Instance.new("Frame")
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			f.Size = UDim2.fromOffset(if mobile then 18 else 22, if mobile then 18 else 22)
+			f.BackgroundColor3 = gold
+			f.BorderSizePixel = 0
+			f.Active = false
+			f.Visible = false
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.Parent = f
+			local stroke = Instance.new("UIStroke")
+			stroke.Thickness = 2
+			stroke.Color = Color3.fromHex("B97A16")
+			stroke.Parent = f
+			return f
+		end, function(f)
+			f.Visible = false
+			f.Parent = nil
+		end, limits.coins)
+	return g
+end
+
+local function labels(): Pool.Pool<TextLabel>
+	ensure()
+	return labelPool :: Pool.Pool<TextLabel>
+end
+
+local function dots(): Pool.Pool<Frame>
+	ensure()
+	return dotPool :: Pool.Pool<Frame>
+end
+
+-- Screen point for a world position (Vector3) or a point already on the screen (Vector2). nil when off screen.
+local function toScreen(at: any): Vector2?
+	if typeof(at) == "Vector2" then
+		return at
+	elseif typeof(at) == "Vector3" then
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return nil
+		end
+		local v, on = camera:WorldToViewportPoint(at)
+		if on and v.Z > 0 then
+			return Vector2.new(v.X, v.Y)
+		end
+	end
+	return nil
+end
+
+local function walletFrame(): Frame?
+	local ui = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("CandyUI")
+	local wallet = ui and ui:FindFirstChild("Wallet", true)
+	return if wallet and wallet:IsA("Frame") then wallet else nil
+end
+
+-- Where the wallet icon is, in the same pixels as JuiceGui.
+local function walletPoint(): Vector2
+	local wallet = walletFrame()
+	local g = ensure()
+	if wallet then
+		local s = wallet.AbsoluteSize.Y / 56
+		return wallet.AbsolutePosition + Vector2.new(28, 28) * s - g.AbsolutePosition
+	end
+	return Vector2.new(60, 40)
+end
+
+local function bump()
+	local wallet = walletFrame()
+	if not wallet or not allowFlicker(now()) then
+		return
+	end
+	local scale = bumpScale
+	if not scale or scale.Parent ~= wallet then
+		scale = wallet:FindFirstChild("JuiceBump") :: UIScale?
+		if not scale then
+			scale = Instance.new("UIScale")
+			scale.Name = "JuiceBump"
+			scale.Parent = wallet
+		end
+		bumpScale = scale
+	end
+	if bumpAge < 1 then
+		bumpAge = 0
+		return
+	end
+	bumpAge = 0
+	Loop.add({
+		step = function(dt)
+			bumpAge += dt / 0.28
+			local sc = bumpScale
+			if not sc or not sc.Parent then
+				return true
+			end
+			if bumpAge >= 1 then
+				sc.Scale = 1
+				bumpAge = 1
+				return true
+			end
+			sc.Scale = 1 + 0.16 * math.sin(math.pi * bumpAge) * (1 - bumpAge * 0.4)
+			return false
+		end,
+		cancel = function()
+			local sc = bumpScale
+			if sc then
+				sc.Scale = 1
+			end
+			bumpAge = 1
+		end,
+	})
+end
+
+-- A number that pops up where something happened and floats up. `at` is a world or a screen point.
+function Juice.number(at: any, text: string, color: Color3?)
+	if type(text) ~= "string" then
+		return
+	end
+	local g = ensure()
+	local p = toScreen(at)
+	local label = labels().acquire()
+	if not p or not label then
+		return
+	end
+	label.Text = text
+	label.Font = Language.font(text)
+	label.TextColor3 = color or gold
+	label.Position = UDim2.fromOffset(p.X - g.AbsolutePosition.X, p.Y - g.AbsolutePosition.Y)
+	label.Parent = g
+	label.Visible = true
+	local scale = label:FindFirstChildOfClass("UIScale") :: UIScale
+	local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
+	local life = 1.05
+	local age = 0
+	local base = label.Position
+	local drift = rng:NextNumber(-16, 16)
+	Loop.add({
+		step = function(dt)
+			age += dt
+			local u = math.min(age / life, 1)
+			scale.Scale = (1 - math.exp(-10 * u) * math.cos(16 * u)) * (if u < 0.15 then 1.25 else 1)
+			label.Position = base + UDim2.fromOffset(drift * u, -70 * (1 - (1 - u) ^ 2))
+			local fade = if u > 0.65 then (u - 0.65) / 0.35 else 0
+			label.TextTransparency = fade
+			stroke.Transparency = fade
+			if u >= 1 then
+				labels().release(label)
+				return true
+			end
+			return false
+		end,
+		cancel = function()
+			labels().release(label)
+		end,
+	})
+end
+
+-- Coins fly in an arc from a world or screen point to the wallet; the wallet bumps when they land.
+-- `count` is how many to draw (the device and the Effects switch trim it).
+function Juice.coins(from: any, count: number?)
+	local g = ensure()
+	local p = toScreen(from) or Vector2.new(g.AbsoluteSize.X * 0.5, g.AbsoluteSize.Y * 0.62)
+	local wanted = math.max(1, math.floor(((count or 5) :: number) * share() + 0.5))
+	origin = { at = p, time = now() }
+	local target = walletPoint()
+	local flying = {}
+	for i = 1, math.min(wanted, limits.coins) do
+		local dot = dots().acquire()
+		if not dot then
+			break
+		end
+		dot.Parent = g
+		local side = rng:NextNumber(-1, 1)
+		table.insert(flying, {
+			dot = dot,
+			start = p + Vector2.new(rng:NextNumber(-18, 18), rng:NextNumber(-12, 12)),
+			ctrl = (p + target) / 2 + Vector2.new(side * 120, -rng:NextNumber(80, 170)),
+			delay = (i - 1) * 0.05,
+			duration = rng:NextNumber(0.55, 0.8),
+		})
+	end
+	if #flying == 0 then
+		return
+	end
+	local age = 0
+	local function release()
+		for _, c in flying do
+			dots().release(c.dot)
+		end
+		table.clear(flying)
+	end
+	Loop.add({
+		step = function(dt)
+			age += dt
+			for i = #flying, 1, -1 do
+				local c = flying[i]
+				local u = (age - c.delay) / c.duration
+				if u >= 1 then
+					dots().release(c.dot)
+					table.remove(flying, i)
+					bump()
+				elseif u >= 0 then
+					local v = u * u * (3 - 2 * u)
+					local a, b = c.start:Lerp(c.ctrl, v), c.ctrl:Lerp(target, v)
+					local pos = a:Lerp(b, v)
+					c.dot.Position = UDim2.fromOffset(pos.X, pos.Y)
+					c.dot.Visible = true
+					c.dot.Rotation = u * 360
+					local size = (if mobile then 18 else 22) * (1 - 0.35 * u)
+					c.dot.Size = UDim2.fromOffset(size, size)
+				end
+			end
+			return #flying == 0
+		end,
+		cancel = release,
+	})
+end
+
+-- A short message in a rounded pill low on the screen (never in the middle, never over the HUD).
+function Juice.banner(text: string, color: Color3?)
+	if type(text) ~= "string" or text == "" then
+		return
+	end
+	local t = now()
+	if t - lastBanner < 1.5 then
+		return
+	end
+	lastBanner = t
+	local g = ensure()
+	local box = bannerBox
+	if not box or not box.Parent then
+		box = Instance.new("Frame")
+		local b = box :: Frame
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Position = UDim2.fromScale(0.5, 0.82)
+		b.Size = UDim2.fromOffset(280, if mobile then 36 else 46)
+		b.BackgroundColor3 = Color3.fromHex("2A1840")
+		b.BackgroundTransparency = 0.12
+		b.BorderSizePixel = 0
+		b.Active = false
+		b.Visible = false
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = b
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 3
+		stroke.Color = gold
+		stroke.Parent = b
+		local scale = Instance.new("UIScale")
+		scale.Parent = b
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.TextScaled = true
+		label.Active = false
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 14)
+		pad.PaddingRight = UDim.new(0, 14)
+		pad.PaddingTop = UDim.new(0, 4)
+		pad.PaddingBottom = UDim.new(0, 4)
+		pad.Parent = label
+		label.Parent = b
+		b.Parent = g
+		bannerBox, bannerLabel, bannerScale = b, label, scale
+	end
+	local b = box :: Frame
+	local label = bannerLabel :: TextLabel
+	local scale = bannerScale :: UIScale
+	label.Text = text
+	label.Font = Language.font(text)
+	label.TextColor3 = color or Color3.fromHex("FFF1DC")
+	local wide = math.clamp(#text * (if mobile then 15 else 19) + 50, 150, 420)
+	b.Size = UDim2.fromOffset(wide, if mobile then 36 else 46)
+	b.Visible = true
+	bannerToken += 1
+	local token = bannerToken
+	local age = 0
+	local life = 2.1
+	local function hide()
+		if token == bannerToken then
+			b.Visible = false
+		end
+	end
+	Loop.add({
+		step = function(dt)
+			if token ~= bannerToken then
+				return true -- a newer banner took over
+			end
+			age += dt
+			local u = math.min(age / life, 1)
+			local pop = if u < 0.18 then u / 0.18 else 1
+			scale.Scale = math.max(1 - math.exp(-9 * pop) * math.cos(13 * pop), 0.05)
+				* (if u > 0.82 then 1 - (u - 0.82) / 0.18 * 0.2 else 1)
+			local fade = if u > 0.82 then (u - 0.82) / 0.18 else 0
+			b.BackgroundTransparency = 0.12 + 0.88 * fade
+			label.TextTransparency = fade
+			if u >= 1 then
+				hide()
+				return true
+			end
+			return false
+		end,
+		cancel = hide,
+	})
+end
+
+-- Small camera shake, 0 to 1. Silent when the Effects switch is off. Never more than about twice a second.
+function Juice.shake(strength: number)
+	if not effectsOn or type(strength) ~= "number" or strength ~= strength then
+		return
+	end
+	local t = now()
+	if t - lastShake < 0.45 then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	lastShake = t
+	local amp = math.clamp(strength, 0, 1) * (if mobile then 0.25 else 0.4)
+	local age = 0
+	local life = 0.2 + 0.35 * math.clamp(strength, 0, 1)
+	local seed = rng:NextNumber(0, 100)
+	local function rest()
+		humanoid.CameraOffset = Vector3.zero
+	end
+	Loop.add({
+		step = function(dt)
+			age += dt
+			local u = math.min(age / life, 1)
+			local k = amp * (1 - u) ^ 2
+			humanoid.CameraOffset = Vector3.new(math.noise(age * 11, seed) * k, math.noise(age * 13, seed + 7) * k, 0)
+			if u >= 1 then
+				rest()
+				return true
+			end
+			return false
+		end,
+		cancel = rest,
+	})
+end
+
+local function fx(): any
+	return require(script.Parent.Fx)
+end
+
+local function monstersOf(plot: Instance): { Model }
+	local list = {}
+	for _, d in plot:GetDescendants() do
+		if d:IsA("Model") and string.sub(d.Name, 1, 8) == "Monster_" then
+			table.insert(list, d)
+		end
+	end
+	local camera = workspace.CurrentCamera
+	if camera and #list > 1 then
+		local from = camera.CFrame.Position
+		table.sort(list, function(a, b)
+			return (a:GetPivot().Position - from).Magnitude < (b:GetPivot().Position - from).Magnitude
+		end)
+	end
+	return list
+end
+
+-- The monsters standing on a plot cheer: confetti above their heads, a ring at their feet and an exclamation mark.
+function Juice.cheer(plot: Instance)
+	if typeof(plot) ~= "Instance" then
+		return
+	end
+	local stage = fx()
+	local limit = if mobile then 2 else 4
+	for i, monster in monstersOf(plot) do
+		if i > limit then
+			break
+		end
+		local box, extent = monster:GetBoundingBox()
+		local head = box.Position + Vector3.new(0, extent.Y / 2 + 0.5, 0)
+		local feet = box.Position - Vector3.new(0, extent.Y / 2 - 0.2, 0)
+		task.delay((i - 1) * 0.12, function()
+			if not monster:IsDescendantOf(workspace) then
+				return
+			end
+			stage.confetti(head, math.max(2, math.floor(8 * share())), 16, palette, 0.9)
+			stage.ring(feet, 1, 4.5, 0.55, palette[(i - 1) % #palette + 1])
+			Juice.number(head + Vector3.new(0, 1.5, 0), "!", palette[(i - 1) % #palette + 1])
+		end)
+	end
+end
+
+local function ownPlot(): Model?
+	for _, item in workspace:GetChildren() do
+		if item:IsA("Model") and item:GetAttribute("Owner") == player.UserId and item:FindFirstChild("Factory") then
+			return item
+		end
+	end
+	return nil
+end
+
+-- Hooks called from Fx -----------------------------------------------------------------------------------
+
+-- Fx.collect: coins fly from the pile to the wallet.
+function Juice.collected(position: Vector3, tier: number)
+	Juice.coins(position, catalog.coinsPerTier[math.clamp(tier, 1, #catalog.coinsPerTier)])
+end
+
+-- Fx.purchase: a streak of purchases earns a short cheer, a small shake and monsters that celebrate.
+function Juice.purchased(model: Model)
+	local count = purchaseStreak(now())
+	local plot = model:FindFirstAncestorWhichIsA("Model")
+	while plot and plot.Parent ~= workspace do
+		plot = plot:FindFirstAncestorWhichIsA("Model")
+	end
+	if plot then
+		Juice.cheer(plot)
+	end
+	Juice.shake(0.25)
+	if count >= 3 and allowEncourage(now()) then
+		lastStreakLine += 1
+		Juice.banner(Text.cheer(Language.get(), lastStreakLine), gold)
+	end
+end
+
+-- Fx.rebirth: a few seconds of finale over the plot, in bursts that never cover the whole screen.
+function Juice.reborn(plot: Model)
+	local stage = fx()
+	Juice.shake(1)
+	Juice.cheer(plot)
+	lastBanner = -1e9
+	Juice.banner(Text.rebirthLine(Language.get()), gold)
+	allowEncourage(now()) -- the encouragement gap starts now
+	local center = plot:GetPivot().Position
+	local age, step = 0, 0
+	local offsets = { Vector3.new(-18, 8, 0), Vector3.new(18, 10, 0), Vector3.new(0, 14, -10), Vector3.new(-6, 12, 10) }
+	Loop.add({
+		step = function(dt)
+			age += dt
+			if age >= 0.7 + step * 0.9 and step < #offsets then
+				step += 1
+				stage.confetti(center + offsets[step], math.floor(34 * share()), 36, palette, 1.1)
+				stage.ring(center + Vector3.new(0, 1, 0), 3, 20 + step * 6, 1, palette[step])
+				if step == 2 then
+					Juice.shake(0.6)
+				end
+			end
+			return step >= #offsets
+		end,
+		cancel = function() end,
+	})
+end
+
+-- The player's Coins went up: a +N where the coins came from, or beside the wallet.
+local function flushGain()
+	local gain = pendingGain
+	pendingGain = 0
+	if gain <= 0 then
+		return
+	end
+	local o = origin
+	if o and now() - o.time < 1.5 then
+		Juice.number(o.at, "+" .. short(gain), gold)
+	else
+		local w = walletPoint()
+		Juice.number(w + Vector2.new(70, 60), "+" .. short(gain), gold)
+		bump()
+	end
+end
+
+-- Background life: every 20 to 40 seconds something happens that the player did not cause ----------------
+
+local function lively(plot: Model)
+	local factory = plot:FindFirstChild("Factory")
+	local camera = workspace.CurrentCamera
+	if not factory or not factory:IsA("Model") or not camera then
+		return
+	end
+	local stage = fx()
+	local pivot = factory:GetPivot()
+	local pick = rng:NextInteger(1, 4)
+	if pick == 1 then
+		-- a machine burps a soap-bubble puff
+		local at = pivot * Vector3.new(rng:NextInteger(-5, 5) * 4, 4, 0)
+		if Quality.interval(camera, at, 12) == nil then
+			return
+		end
+		for i = 0, 2 do
+			task.delay(i * 0.2, function()
+				stage.puff(at + Vector3.new(0, i * 1.4, 0), 0.8, 3.2, 0.9, palette[i + 1])
+			end)
+		end
+	elseif pick == 2 then
+		-- sweets rain on the belt
+		local at = pivot * Vector3.new(rng:NextInteger(-3, 3) * 5, 14, 0)
+		if Quality.interval(camera, at, 20) == nil then
+			return
+		end
+		stage.confetti(at, math.max(4, math.floor(14 * share())), 6, palette, 1.3)
+	elseif pick == 3 then
+		Juice.cheer(plot) -- a monster does a funny little dance
+	else
+		-- the sign glows for a moment (slowly: well under three times a second)
+		local sign = factory:FindFirstChild("Sign", true)
+		if sign and sign:IsA("BasePart") and allowFlicker(now()) then
+			local was = sign.Color
+			local age = 0
+			Loop.add({
+				step = function(dt)
+					age += dt
+					local u = math.min(age / 1.4, 1)
+					sign.Color = was:Lerp(Color3.new(1, 1, 1), 0.3 * math.sin(math.pi * u))
+					if u >= 1 then
+						sign.Color = was
+						return true
+					end
+					return false
+				end,
+				cancel = function()
+					sign.Color = was
+				end,
+			})
+		end
+	end
+end
+
+function Juice.setEffects(on: boolean)
+	effectsOn = on == true
+end
+
+-- Starts the watchers and the background life. Returns the function that stops them.
+function Juice.start(): () -> ()
+	if started then
+		return Juice.stop
+	end
+	started = true
+	stopFlag = false
+	ensure()
+	local connection = player:GetAttributeChangedSignal("Coins"):Connect(function()
+		local coins = player:GetAttribute("Coins")
+		if type(coins) ~= "number" then
+			return
+		end
+		if coins > lastCoins then
+			local first = pendingGain == 0
+			pendingGain += coins - lastCoins
+			if first then
+				task.delay(0.2, flushGain)
+			end
+		end
+		lastCoins = coins
+	end)
+	local current = player:GetAttribute("Coins")
+	lastCoins = if type(current) == "number" then current else 0
+	coinConnection = connection
+	task.spawn(function()
+		task.wait(rng:NextNumber(8, 14))
+		while not stopFlag do
+			local plot = ownPlot()
+			if plot and effectsOn and Quality.level > 1 then
+				local ok, err = pcall(lively, plot)
+				if not ok then
+					warn("Juice ambient failed: " .. tostring(err))
+				end
+			end
+			task.wait(rng:NextNumber(20, 40))
+		end
+	end)
+	return Juice.stop
+end
+
+function Juice.stop()
+	if not started then
+		return
+	end
+	started = false
+	stopFlag = true
+	if coinConnection then
+		coinConnection:Disconnect()
+		coinConnection = nil
+	end
+	Loop.cancelAll()
+	if labelPool then
+		labelPool.drain()
+	end
+	if dotPool then
+		dotPool.drain()
+	end
+	if gui then
+		gui:Destroy()
+		gui = nil
+	end
+	bannerBox, bannerLabel, bannerScale = nil, nil, nil
+end
+
+return Juice

@@ -9,6 +9,7 @@ local burp = require(script.Burp)
 local Effects = require(script.Effects)
 local Loop = require(script.Loop)
 local Parts = require(script.Parts)
+local Juice = require(script.Parent.Juice)
 
 local Fx = {}
 local palette = {
@@ -107,6 +108,7 @@ function Fx.purchase(model: Model, options: { rich: boolean? }?)
 		)
 		Effects.puff(top, 1, 6, 0.5, palette[5])
 	end
+	Juice.purchased(model)
 end
 
 -- Coins fly from a point to the player; amountTier 1 to 5 sets how many. Quick pickups raise the tone.
@@ -130,6 +132,7 @@ function Fx.collect(fromPosition: Vector3, amountTier: number?)
 			Effects.puff(Effects.playerPoint(), 0.5, 2.6, 0.3, gold)
 		end
 	end)
+	Juice.collected(fromPosition, tier)
 end
 
 -- Position of the refused action (nil: at the player). Rate limited so a held button is not a siren.
@@ -174,6 +177,7 @@ function Fx.rebirth(plotModel: Model)
 		end)(),
 		cancel = function() end,
 	})
+	Juice.reborn(plotModel)
 end
 
 function Fx.click()
@@ -214,7 +218,24 @@ end
 
 function Fx.setEffects(volume: number)
 	Audio.setBus("effects", number(volume, 1))
+	Juice.setEffects(number(volume, 1) > 0)
 end
+
+-- World effects for Juice (confetti, rings, puffs) from the same pools and budgets as the rest of Fx.
+Fx.stage = {
+	confetti = function(at: Vector3, count: number, power: number, colors: { Color3 }, scale: number?)
+		init()
+		Effects.confetti(at, math.min(count, catalog.limits[profile].confetti), power, colors, scale)
+	end,
+	ring = function(at: Vector3, from: number, to: number, duration: number, color: Color3)
+		init()
+		Effects.ring(at, from, to, duration, color)
+	end,
+	puff = function(at: Vector3, from: number, to: number, duration: number, color: Color3)
+		init()
+		Effects.puff(at, from, to, duration, color)
+	end,
+}
 
 function Fx.setProfile(name: "desktop" | "mobile")
 	if catalog.limits[name] then
