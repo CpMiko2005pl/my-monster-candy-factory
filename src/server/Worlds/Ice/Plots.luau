@@ -53,7 +53,7 @@ local function yard(pen: Kit.Pen)
 	local at = pen.at(CF(y.x, 0, y.z))
 	at.block("Yard", V(0, 0.15, 0), V(2 * y.halfX, 0.3, 2 * y.halfZ), c.snow)
 	for i = -2, 2 do
-		at.blob("Heap", V(i * 7, 0.2, (i % 3 - 1) * 8), V(6, 1.5, 4.6), c.snow)
+		at.blob("Heap", V(i * 7, 0.2, (i % 3 - 1) * 8), V(6, 0.8, 4.6), c.snow)
 	end
 	for _, side in { -1, 1 } do
 		at.blob("Bank", V(side * y.halfX, 0.2, 0), V(3, 1.5, 2 * y.halfZ + 2), c.snow)
@@ -112,7 +112,7 @@ function Plots.style(plot: Model, rebirths: number, theme: string?)
 	local pen = Kit.pen(look, plot.WorldPivot)
 	for _, side in { -1, 1 } do
 		local from, to = V(side * 2 - 26, 27, -24), V(side * 2 + 26, 27, -24)
-		Kit.aurora(pen, from, to, 11, side * 0.3, if side < 0 then c.mint else c.lilac, c.ice)
+		Kit.aurora(pen, from, to, 11, side * 0.3, if side < 0 then c.mint else c.lilac, c.deep, 0.14)
 	end
 	if tier >= 3 then
 		for _, side in { -1, 1 } do

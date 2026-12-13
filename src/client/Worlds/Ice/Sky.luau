@@ -7,26 +7,26 @@ local hex = Color3.fromHex
 local wanted: { { class: string?, values: { [string]: any } } } = {
 	{
 		values = {
-			ClockTime = 17.75,
-			Brightness = 1.7,
-			Ambient = hex("7585C9"),
-			OutdoorAmbient = hex("8FA3E6"),
-			ColorShift_Top = hex("6FA8FF"),
+			ClockTime = 16.9,
+			Brightness = 2.2,
+			Ambient = hex("707AA8"),
+			OutdoorAmbient = hex("97A0C4"),
+			ColorShift_Top = hex("FFC9A0"),
 			ExposureCompensation = 0.05,
 		},
 	},
 	{
 		class = "Atmosphere",
 		values = {
-			Density = 0.27,
+			Density = 0.33,
 			Offset = 0.1,
-			Haze = 1.4,
+			Haze = 2.2,
 			Glare = 0,
-			Color = hex("A9C4FF"),
-			Decay = hex("4E5FC4"),
+			Color = hex("E3C6E8"),
+			Decay = hex("6C6FD6"),
 		},
 	},
-	{ class = "ColorCorrectionEffect", values = { Saturation = 0.1, Contrast = 0.06, TintColor = hex("F3F8FF") } },
+	{ class = "ColorCorrectionEffect", values = { Saturation = 0.1, Contrast = 0.06, TintColor = hex("FBFCFF") } },
 }
 local Sky = {}
 

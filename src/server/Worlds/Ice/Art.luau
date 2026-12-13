@@ -150,7 +150,7 @@ local gates: { [string]: { x: number, draw: (Kit.Pen, Colors) -> () } } = {
 			for ring, hue in { c.mint, c.ice, c.lilac } do
 				for i = -2, 2 do
 					local a = i * 0.62
-					glow(
+					shadow(
 						pen.block(
 							"Aurora",
 							V(ring * 0.75 - 1.5, 3.9 + 3 * math.cos(a), 3 * math.sin(a) * 0.95),
@@ -320,7 +320,7 @@ end
 
 function builders.turbo_skates(pen, colors)
 	for _, z in { -2.05, 2.05 } do
-		glow(pen.block("Rail", V(-1, 1.75, z), V(44, 0.3, 0.22), colors.trim))
+		glow(pen.block("Rail", V(-1, 1.75, z), V(44, 0.3, 0.22), colors.trim:Lerp(colors.shell, 0.5)))
 	end
 	for _, x in { -18.5, -10, -2.5, 5, 13 } do
 		pen.block("Boot", V(x, 1.2, 2.2), V(1.5, 0.62, 0.3), colors.stripe)

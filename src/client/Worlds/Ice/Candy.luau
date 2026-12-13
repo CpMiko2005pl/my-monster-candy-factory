@@ -21,7 +21,7 @@ Candy.aliases = {
 	aurora_arch = "rainbow",
 }
 local front, upright = { 0, 90, 0 }, { 0, 0, 90 }
-local snow, night = "F4FBFF", "22306B"
+local snow = "F4FBFF"
 
 Candy.bases = {
 	snowcone = {
@@ -36,10 +36,10 @@ Candy.bases = {
 		{ shape = "block", size = { 0.5, 0.42, 0.5 }, at = { -0.2, 1.32, 0.1 }, turn = { 15, 30, 10 }, color = snow },
 	},
 	pepper = {
-		{ shape = "block", size = { 0.36, 1.75, 0.5 }, at = { 0, 0.92, 0 }, color = "F2B632" },
-		{ shape = "block", size = { 0.36, 1.75, 0.5 }, at = { 0, 0.92, 0 }, turn = { 0, 0, 60 }, color = "F2B632" },
-		{ shape = "block", size = { 0.36, 1.75, 0.5 }, at = { 0, 0.92, 0 }, turn = { 0, 0, 120 }, color = "F2B632" },
-		{ shape = "disc", size = { 0.62, 0.8, 0.8 }, at = { 0, 0.92, 0 }, turn = front, color = night },
+		{ shape = "block", size = { 0.3, 1.85, 0.46 }, at = { 0, 0.92, 0 }, color = "F2B632" },
+		{ shape = "block", size = { 0.3, 1.85, 0.46 }, at = { 0, 0.92, 0 }, turn = { 0, 0, 60 }, color = "F2B632" },
+		{ shape = "block", size = { 0.3, 1.85, 0.46 }, at = { 0, 0.92, 0 }, turn = { 0, 0, 120 }, color = "F2B632" },
+		{ shape = "disc", size = { 0.6, 0.62, 0.62 }, at = { 0, 0.92, 0 }, turn = front, color = snow },
 	},
 	icicle = {
 		{ shape = "egg", size = { 1.7, 0.62, 1.1 }, at = { 0, 0.3, 0 }, color = snow },

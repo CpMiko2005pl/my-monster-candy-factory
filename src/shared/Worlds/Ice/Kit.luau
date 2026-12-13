@@ -189,7 +189,16 @@ function Kit.penguin(pen: Pen, height: number, coat: Color3)
 end
 
 -- Northern lights: a soft ribbon between two points, always turned to the camera. 2 tiny parts and 2 beams.
-function Kit.aurora(pen: Pen, from: Vector3, to: Vector3, height: number, bend: number, first: Color3, last: Color3)
+function Kit.aurora(
+	pen: Pen,
+	from: Vector3,
+	to: Vector3,
+	height: number,
+	bend: number,
+	first: Color3,
+	last: Color3,
+	faint: number?
+)
 	local ends = {}
 	for i, pos in { from, to } do
 		local knot = Kit.clear(pen.block("Knot", pos, V(0.2, 0.2, 0.2), first), 1)
@@ -217,7 +226,7 @@ function Kit.aurora(pen: Pen, from: Vector3, to: Vector3, height: number, bend: 
 		beam.Width0 = height * (if layer == 1 then 0.5 else 0.8)
 		beam.Width1 = beam.Width0 * 0.8
 		beam.Color = ColorSequence.new(first, last)
-		local low = if layer == 1 then 0.35 else 0.72
+		local low = (if layer == 1 then 0.35 else 0.72) + (faint or 0)
 		beam.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
 			NumberSequenceKeypoint.new(0.2, low),

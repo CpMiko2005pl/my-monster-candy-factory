@@ -17,7 +17,7 @@ local function polar(degrees: number, r: number, spin: number?): CFrame
 end
 
 local function pond(pen: Kit.Pen)
-	pen.disc("Sea", V(0, -6, 0), 2, 1900, c.deep:Lerp(c.ice, 0.35))
+	pen.disc("Sea", V(0, -6, 0), 2, 1900, c.ice:Lerp(c.deep, 0.25):Lerp(c.snow, 0.25))
 	pen.disc("Shore", V(0, -3.4, 0), 3, 284, c.snow)
 	pen.disc("Meadow", V(0, 0.02, 0), 0.1, 256, c.shade:Lerp(c.ice, 0.18))
 	pen.disc("Rim", V(0, 0.1, 0), 0.2, 80, c.snow)
