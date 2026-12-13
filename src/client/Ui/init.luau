@@ -11,6 +11,8 @@ local ink, cream, pink, mint, purple, gold, white = A.ink, A.cream, A.pink, A.mi
 local offset = UDim2.fromOffset
 local Ui = {}
 export type Actions = {
+	shopOpened: () -> (),
+	quote: () -> (),
 	buyPass: (string) -> (),
 	buyProduct: (string) -> (),
 	claimGift: () -> (),
@@ -135,6 +137,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	local income, recipe, day, reward, away = 0, 0, 1, 0, 0
 	local ready, available = false, false
 	local owned: { [string]: boolean } = {}
+	local quotes: { [string]: number } = {}
 	local album: { [number]: Entry } = {}
 	local settings: { [string]: boolean } = { music = true, effects = true }
 	local prices: { [string]: number } = {}
@@ -162,6 +165,9 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 						oldList.CanvasPosition = Vector2.zero
 					end
 					passes = selectPass
+					if not passes then
+						actions.quote()
+					end
 					refresh()
 				end
 			)
@@ -194,9 +200,11 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 				icon(badge, id, 4, 4, 40, i)
 			end
 			local desc = t(id .. "Info")
-			local amount = math.floor(income * (item.minutes or 0) * 60)
-			if item.minutes then
+			local amount = quotes[id] or 0
+			if item.minutes and amount > 0 then
 				desc = string.format(desc, string.format("%.0f", amount), item.minutes)
+			elseif item.minutes then
+				desc = t("noQuote")
 			end
 			local tw = w - x - 132
 			label(row, t(id), x, 5, tw, 26, 20, ink, true)
@@ -331,6 +339,12 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			end
 		end
 		local changed = active ~= key
+		if changed and key == "shop" then
+			actions.shopOpened()
+			if not passes then
+				actions.quote()
+			end
+		end
 		local scroll = shade:FindFirstChildWhichIsA("ScrollingFrame", true)
 		local position = if scroll then scroll.CanvasPosition else Vector2.zero
 		active = key
@@ -486,7 +500,28 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			show(active)
 		end
 	end
-	function handle.setOwned(ids: { [string]: boolean })
+	function handle.openRecipe()
+		show("rebirth")
+	end
+	function handle.setSettings(values: any)
+		local language = values.language
+		local changed = false
+		if (language == "pl" or language == "en") and lang ~= language then
+			lang = language
+			changed = true
+		end
+		for key in settings do
+			if type(values[key]) == "boolean" and settings[key] ~= values[key] then
+				settings[key] = values[key]
+				changed = true
+			end
+		end
+		if changed then
+			show(active)
+		end
+	end
+	function handle.setShop(ids: { [string]: boolean }, amounts: { [string]: number })
+		quotes = amounts
 		owned = ids
 		if active == "shop" then
 			show(active)
@@ -515,7 +550,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		show("offline")
 	end
 	local toast: Frame? = nil
-	function handle.notify(key: string)
+	function handle.notify(key: string, value: string?)
 		if toast then
 			toast:Destroy()
 		end
@@ -523,7 +558,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		local f = box(root, "Toast", width / 2, if width < 530 then 142 else 80, w, 44, ink, 19)
 		f.AnchorPoint = Vector2.new(0.5, 0)
 		A.stroke(f, mint, 2)
-		label(f, t(key), 8, 3, w - 16, 38, 19, white)
+		label(f, if value then string.format(t(key), value) else t(key), 8, 3, w - 16, 38, 19, white)
 		pop(f)
 		toast = f
 		task.delay(2.4, function()

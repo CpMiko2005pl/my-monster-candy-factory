@@ -1,0 +1,61 @@
+--!strict
+local player = game:GetService("Players").LocalPlayer
+local shared = game:GetService("ReplicatedStorage").Shared
+local S = require(shared.Settings)
+local C = require(shared.Purchases)
+local Scope = require(script.Parent.Scope)
+local candies = require(script.Parent.Parent.Candies)
+local run = game:GetService("RunService")
+
+local function attach(plot: Instance, m: Model, hud: any)
+	local scope = Scope.new()
+	local move = candies(m)
+	local machines = 0
+	local function update()
+		machines = 0
+		for i = 1, m:GetAttribute("Count") or 0 do
+			if C.purchases[i].kind == "machine" then
+				machines += 1
+			end
+		end
+	end
+	scope.listen(m:GetAttributeChangedSignal("Count"), update)
+	update()
+	local inside = false
+	scope.listen(run.PreRender, function(dt)
+		if machines > 0 then
+			move(dt, machines)
+		end
+		if plot:GetAttribute("Owner") ~= player.UserId or not player:GetAttribute("CanRebirth") then
+			inside = false
+			return
+		end
+		local pad = m:FindFirstChild("Pad")
+		local root = player.Character and player.Character.PrimaryPart
+		if not root or not pad or not pad:IsA("BasePart") then
+			inside = false
+			return
+		end
+		local d = root.Position - pad.Position
+		local touching = d.Y >= 0 and d.Y <= S.maxHeight and d.X * d.X + d.Z * d.Z <= S.padRadius ^ 2
+		if touching and not inside then
+			hud.openRecipe()
+		end
+		inside = touching
+	end)
+	return scope.destroy
+end
+
+return function(hud: any)
+	local scope = Scope.new()
+	for i = 1, S.plots do
+		scope.observe(workspace, "Plot" .. i, function(plot)
+			local group = Scope.new()
+			group.observe(plot, "Factory", function(m)
+				return attach(plot, m :: Model, hud)
+			end)
+			return group.destroy
+		end)
+	end
+	return scope
+end
