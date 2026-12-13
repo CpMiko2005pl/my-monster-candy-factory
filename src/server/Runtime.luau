@@ -288,7 +288,7 @@ local function join(player: Player)
 		RunService.Heartbeat:Wait()
 		if root and not e.leaving and player.Character == char then
 			Commerce.character(char, e)
-			char:PivotTo(e.plot:GetPivot() * CFrame.new(4, 6, 26))
+			char:PivotTo(e.plot:GetPivot() * CFrame.new(-2, 6, 31))
 		end
 	end
 	e.spawnConnection = player.CharacterAdded:Connect(spawnAtPlot)

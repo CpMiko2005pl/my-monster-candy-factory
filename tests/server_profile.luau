@@ -1,6 +1,9 @@
 --!strict
 local world = require("./abuse_harness").new()
 local player = world.join(7)
+local spawn = player.plot:GetPivot():PointToObjectSpace(player.root.Position)
+local pad = world.padOf(player)
+assert(spawn.Z > pad.Z and math.abs(spawn.X - pad.X) >= 5, "avatar hides the first guide arrows")
 local p = world.progress(player)
 world.stand(player, world.away())
 world.fire(player, "SetSetting", "language", "de")
