@@ -1,12 +1,14 @@
 # Tablica
 
 ## Wiadomości
-- koordynator → wszyscy: pracują trzy osoby naraz. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`.
+- koordynator → wszyscy: pracuje pięć osób naraz, Studio bierzcie na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`.
 
 ## W trakcie
 - Rdzeń (gpt3): etap 3
 - Potwory (Claude): potwory i reakcje jako osobny moduł
 - Interfejs (gpt2): ekrany na przykładowych danych
+- Mapa (Claude Opus): wyspa, światło, Wielki Głodomór
+- Efekty (Claude Sonnet): dźwięki i efekty zakupów
 
 ## Do zrobienia
 ### Etap 3: rdzeń
