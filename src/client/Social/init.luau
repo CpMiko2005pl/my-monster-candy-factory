@@ -26,7 +26,7 @@ local function attach(part: Instance, event: RemoteEvent)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FactoryHearts"
 	gui.Adornee = part
-	gui.Size = UDim2.fromOffset(184, 62)
+	gui.Size = UDim2.fromOffset(if mine then 232 else 160, 62)
 	gui.Enabled = false
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.8, 0)
 	gui.AlwaysOnTop = true
@@ -36,7 +36,7 @@ local function attach(part: Instance, event: RemoteEvent)
 	button.Name = "Action"
 	button.Size = UDim2.fromScale(1, 1)
 	button.BackgroundColor3 = Color3.fromHex("2A2350")
-	button.Font = Enum.Font.FredokaOne
+	button.Font = if pl then Enum.Font.BuilderSansBold else Enum.Font.FredokaOne
 	button.TextSize = if mine then 16 else 19
 	button.TextColor3 = Color3.fromHex(if mine then "5FE3B4" else "FF6FB5")
 	button.AutoLocalize = false
@@ -58,7 +58,7 @@ local function attach(part: Instance, event: RemoteEvent)
 			local percent = math.round(C.friendBonus * 100)
 			local cap = percent * C.friendCap
 			button.Text ..= string.format(
-				if pl then "\n+%d%% za gracza (do %d%%)" else "\n+%d%% each (up to %d%%)",
+				if pl then "\n+%d%% za znajomego (do %d%%)" else "\n+%d%% each (up to %d%%)",
 				percent,
 				cap
 			)

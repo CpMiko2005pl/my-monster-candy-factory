@@ -99,6 +99,9 @@ function Boards.create(stat: string, pl: boolean)
 		rows[i] = { name = name, value = value }
 	end
 	local source = label(gui, 40, 536, 640, 38, cream, "")
+	if pl then
+		source.Font = Enum.Font.BuilderSansBold
+	end
 	model.Parent = workspace
 	return function(data: { Row }, global: boolean)
 		source.Text = if global
