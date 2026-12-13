@@ -106,6 +106,7 @@ local function makeButton(
 end
 function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	local languageChanged = Instance.new("BindableEvent")
+	local windowOpened = Instance.new("BindableEvent")
 	local function button(
 		p: Instance,
 		name: string,
@@ -390,6 +391,9 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		local scroll = shade:FindFirstChildWhichIsA("ScrollingFrame", true)
 		local position = if scroll then scroll.CanvasPosition else Vector2.zero
 		active = key
+		if changed and key ~= "" then
+			windowOpened:Fire(key)
+		end
 		shade:ClearAllChildren()
 		shade.Visible = key ~= ""
 		veil.Enabled = shade.Visible
@@ -578,6 +582,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			return lang
 		end,
 		languageChanged = languageChanged.Event,
+		windowOpened = windowOpened.Event,
 	}
 	function handle.setGoal(info: { name: string, price: number, caption: string }?, coins: number)
 		goal.Visible = info ~= nil
@@ -621,6 +626,11 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		upgrades = open
 		if active == "rebirth" then
 			show(active)
+		end
+	end
+	function handle.close()
+		if active ~= "" then
+			show("")
 		end
 	end
 	function handle.setOnPad(touching: boolean)
@@ -715,6 +725,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			animation:Cancel()
 		end
 		languageChanged:Destroy()
+		windowOpened:Destroy()
 		veil:Destroy()
 		gui:Destroy()
 	end

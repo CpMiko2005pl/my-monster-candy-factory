@@ -303,7 +303,7 @@ function Pets.start(options: Options)
 		end
 	end)
 
-	local handle = { stats = stats, open = panel.open }
+	local handle = { stats = stats, open = panel.open, close = panel.close }
 	-- Snapshot.album: the set of discovered species numbers.
 	function handle.setAlbum(album: { [any]: any })
 		local found: { [number]: number } = {}

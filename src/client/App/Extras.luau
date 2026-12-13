@@ -61,8 +61,9 @@ return function(net: typeof(Network()), hud: any)
 	end
 
 	local questModule = client:FindFirstChild("QuestUi")
+	local quests: any = nil
 	if questModule and questModule:IsA("ModuleScript") then
-		local quests = require(questModule).mount(gui, {
+		quests = require(questModule).mount(gui, {
 			click = Fx.click,
 			claim = function(index: number)
 				net.send("ClaimQuest", index)
@@ -80,6 +81,38 @@ return function(net: typeof(Network()), hud: any)
 		end)
 		net.on("CodeResult", quests.setCodeResult)
 	end
+	-- One window at a time: whichever opens last closes the others.
+	local closers: { [string]: () -> () } = {
+		pets = pets.close,
+		recipes = recipes.close,
+		hud = hud.close,
+	}
+	if quests then
+		closers.quests = quests.close
+	end
+	local function exclusive(owner: string)
+		for name, close in closers do
+			if name ~= owner then
+				close()
+			end
+		end
+	end
+	local function watchGui(owner: string, name: string)
+		local panel = gui:FindFirstChild(name)
+		if panel and panel:IsA("ScreenGui") then
+			scope.listen(panel:GetPropertyChangedSignal("Enabled"), function()
+				if (panel :: ScreenGui).Enabled then
+					exclusive(owner)
+				end
+			end)
+		end
+	end
+	watchGui("pets", "PetBackdrop")
+	watchGui("recipes", "RecipeUI")
+	watchGui("quests", "QuestUI")
+	scope.listen(hud.windowOpened, function()
+		exclusive("hud")
+	end)
 	local playground = require(client.Playground)
 	translate(playground)
 	scope.observe(workspace, "Playground", function()
