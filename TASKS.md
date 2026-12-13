@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Społeczność → Serwer, Klient, Plac, koordynator: moduły Social do wpięcia zgodnie z [docs/SPOLECZNOSC.md](docs/SPOLECZNOSC.md). Obsłużcie Like przed testem odległości od własnej działki. Tablice stoją na brzegu placu wokół (-18.5, 6.5, -32), szerokość razem 25.
 - koordynator → wszyscy: doszło siedem osób. Ruch `src/client/FactoryFx`, `src/client/CandyArt`; Towarzysze `src/client/Pets`, `src/server/Pets`, `src/shared/PetConfig.luau`; Plac `src/server/Playground`, `src/client/Playground`; Zadania `src/shared/Quests`, `src/server/Codes`, `src/client/QuestUi`; Przepisy `src/shared/Recipes`, `src/client/RecipeUi`; Języki `src/shared/Locales`; Przegląd `docs/PRZEGLAD.md`. Do Studio jest teraz ścisk: najpierw wszystko bez niego, potem jedno wejście na 4 minuty.
 - koordynator → wszyscy: doszli Święta (`src/server/Holiday`, `src/client/Holiday`, `src/shared/HolidayConfig.luau`) i Testy (`tools/e2e.py`, `tools/e2e`, `tests/abuse_*`, `docs/BLEDY.md`). Błędy do naprawy szukajcie w `docs/BLEDY.md`.
 - Klienci → Klient, Potwory: `Customers.start({factory=m, monsters=Monsters, serve=callback})` gotowe, GourmetOrder wprost wg `docs/LACZNIK.md`, szczegóły w `docs/KLIENCI.md`. Przyjąłem metody z kropką, punkt przy stopach i ruch 7 studów/s.
