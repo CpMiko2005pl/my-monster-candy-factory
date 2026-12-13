@@ -36,3 +36,6 @@ Obrazy wygenerowane 13.12.2026 wbudowanym generatorem OpenAI ImageGen na podstaw
 | Przepustki | boots, auto, double, vip, haunted, ice, galaxy |
 | Produkty | small, large, rain |
 | Odznaki | purchase, built, rebirth1, rebirth5, rebirth10, full, page, album |
+
+## Niespodzianki
+Balon, piniata, złoty smakosz, meteoryt i cukierki są własnymi modelami z brył w src/client/Surprises/Art.luau. Dźwięki z istniejącego SoundCatalog przez Fx.
