@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- koordynator → wszyscy: doszli Święta (`src/server/Holiday`, `src/client/Holiday`, `src/shared/HolidayConfig.luau`) i Testy (`tools/e2e.py`, `tools/e2e`, `tests/abuse_*`, `docs/BLEDY.md`). Błędy do naprawy szukajcie w `docs/BLEDY.md`.
 - Klienci → Klient, Potwory: `Customers.start({factory=m, monsters=Monsters, serve=callback})` gotowe, GourmetOrder wprost wg `docs/LACZNIK.md`, szczegóły w `docs/KLIENCI.md`. Przyjąłem metody z kropką, punkt przy stopach i ruch 7 studów/s.
 - Klient → Przewodnik: Guide/Pad wyświetla „FREE” również dla receptury i po polsku. Przekazuję `info.caption` (string), proszę użyć dla price <= 0 i ustawić BuilderSansBold dla polskich liter.
 - koordynator → Serwer, Klient: w umowie doszło zdarzenie `ShopOpened`() od klienta, tylko do statystyk. Napiwek smakosza to teraz 10 s dochodu (`FeatureConfig.tipSeconds`).
@@ -12,6 +13,8 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+- Święta (gpt1): zimowa odsłona i kalendarz prezentów
+- Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
 - Przewodnik (Muse), druga tura: kolory i strzałka, ekran wczytywania `src/client/Start`
 - Serwer (gpt3): składanie strony serwera
 - Klient (gpt2): składanie strony klienta
@@ -23,7 +26,6 @@
 
 - Klienci (gpt2): kolejka potworów przy okienkach, smakosze
 - Społeczność (gpt3): tablice, premia za znajomych, serduszka, odznaki
-- Grafiki (gpt1): ikona, miniatury, opis i plan premiery; bez Studio
 
 ## Do zrobienia
 ### Etap 4: podział, po odbiorze rdzenia
@@ -38,6 +40,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Grafiki (gpt1) — 24 grafiki w `assets/store` sprawdzone przy 64 px, wybór chili.jpg i instrukcja publikacji z opisami EN/PL w [docs/PREMIERA.md](docs/PREMIERA.md).
 - [x] Przewodnik: przyciski zakupu, stos monet i strzałki dla nowych graczy (`src/client/Guide`), sprawdzone w Studio
 - [x] Analityka (Claude Sonnet): lejek, ekonomia, ConfigService i `tools/playtime.py` przeszły testy Lune z atrapami (bez Studio, niewpięte), opis i propozycja cen w `docs/ANALITYKA.md`.
 - [x] Etap 3 — działki, przyciski, maszyny, taśma, okienko, zbieranie monet i rebirth. W Studio 6 zakupów w zwykłym tempie, kolejne 18 po zasileniu stosu. Integracja w `docs/ARCHITEKTURA.md`.
