@@ -5,33 +5,7 @@ local Fx = require(script.Parent.Parent.Fx)
 local player = game:GetService("Players").LocalPlayer
 local shared = game:GetService("ReplicatedStorage").Shared
 local purchases = require(shared.Purchases).purchases
-local locale = require(shared.Locale)
-local polish = {
-	"Maszyna truskawkowa",
-	"Okienko",
-	"Lukrownica",
-	"Kwaśna limonka",
-	"Ściany w paski",
-	"Posypka",
-	"Maszyna chili",
-	"Drugie okienko",
-	"Dach i neon",
-	"Napój gazowany",
-	"Czekoladowy wodospad",
-	"Lodowa mięta",
-	"Piętro",
-	"Galaretka",
-	"Pomocnicy",
-	"Pakowarka",
-	"Grom",
-	"Słodki ogród",
-	"Turbo taśmy",
-	"Galaktyka",
-	"Tęczowy lukier",
-	"Zamkowa wieża",
-	"Królewskie okienko",
-	"Złoty komin",
-}
+local locale = require(shared.Locales)
 local function bind(m: Model, pad: BasePart, pile: BasePart, hud: any)
 	local scope = Scope.new()
 	local count = m:GetAttribute("Count") or 0
@@ -46,7 +20,7 @@ local function bind(m: Model, pad: BasePart, pile: BasePart, hud: any)
 		local item = purchases[count + 1]
 		local pl = hud.language() == "pl"
 		return {
-			name = if not item then locale[hud.language()].rebirth elseif pl then polish[count + 1] else item.name,
+			name = locale.get(hud.language(), if item then "p_" .. item.id else "rebirth"),
 			price = m:GetAttribute("Price") or 0,
 			caption = if not item then (if pl then "Od początku" else "Start over") elseif pl then "GRATIS" else "FREE",
 			id = item and item.id,

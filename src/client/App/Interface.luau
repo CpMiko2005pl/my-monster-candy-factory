@@ -3,6 +3,7 @@ local player = game:GetService("Players").LocalPlayer
 local market = game:GetService("MarketplaceService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local catalog = require(shared:WaitForChild("ShopCatalog"))
+local locale = require(shared:WaitForChild("Locales"))
 local species = require(shared:WaitForChild("MonsterSpecies")).list
 local short = require(shared:WaitForChild("Format"))
 local Fx = require(script.Parent.Parent.Fx)
@@ -111,7 +112,7 @@ return function(net: typeof(Network()))
 			local index = tonumber(key)
 			local entry = index and species[index]
 			if found and entry and index then
-				entries[index] = { en = entry.name, pl = entry.name }
+				entries[index] = { en = entry.name, pl = entry.name, id = entry.id }
 			end
 		end
 		hud.setAlbum(entries)
@@ -127,7 +128,10 @@ return function(net: typeof(Network()))
 		elseif kind == "gift" then
 			hud.notify("coins", "+" .. short(value))
 		elseif kind == "monster" then
-			hud.notify("discovered", if species[value] then species[value].name else "")
+			hud.notify(
+				"discovered",
+				if species[value] then locale.get(hud.language(), "m_" .. species[value].id) else ""
+			)
 		elseif kind == "rain" then
 			hud.notify("rainStart", value or "")
 		elseif kind == "save_error" then

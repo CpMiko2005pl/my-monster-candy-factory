@@ -3,7 +3,8 @@ local Tween = game:GetService("TweenService")
 local Market = game:GetService("MarketplaceService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local catalog = require(shared:WaitForChild("ShopCatalog"))
-local locale = require(shared:WaitForChild("Locale"))
+local locale = require(shared:WaitForChild("Locales"))
+local portrait = require(script.Portrait)
 local short = require(shared:WaitForChild("Format"))
 local A = require(script.Art)
 local box, icon = A.box, A.icon
@@ -20,7 +21,7 @@ export type Actions = {
 	rebirth: () -> (),
 	setSetting: (string, boolean | string) -> (),
 }
-export type Entry = { en: string, pl: string }
+export type Entry = { en: string, pl: string, id: string? }
 local function pop(g: GuiObject)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.93
@@ -151,9 +152,9 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	overlay.Size = UDim2.fromScale(1, 1)
 	overlay.BackgroundTransparency = 0.38
 	veil.Parent = playerGui
-	local lang = if game:GetService("LocalizationService").RobloxLocaleId:sub(1, 2) == "pl" then "pl" else "en"
+	local lang = locale.resolve(game:GetService("LocalizationService").RobloxLocaleId, nil)
 	local function t(key: string): string
-		return locale[lang][key] or key
+		return locale.get(lang, key)
 	end
 	local income, recipe, day, reward, away = 0, 0, 1, 0, 0
 	local ready, available = false, false
@@ -307,11 +308,17 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 				if entry then white else A.pastel,
 				15
 			)
-			local side = math.min(ch - 18, cw - 6, 80)
-			icon(tile, "monster", (cw - side) / 2, (ch - 18 - side) / 2, side, n, not entry)
+			local side = math.max(1, math.min(ch - 18, cw - 6, 110))
+			if not entry or not entry.id or not portrait(tile, entry.id, side) then
+				side = math.min(side, 80)
+				icon(tile, "monster", (cw - side) / 2, (ch - 18 - side) / 2, side, n, not entry)
+			end
 			label(
 				tile,
-				if entry then (if lang == "pl" then entry.pl else entry.en) else t("unknown"),
+				if entry and entry.id
+					then t("m_" .. entry.id)
+					elseif entry then (if lang == "pl" then entry.pl else entry.en)
+					else t("unknown"),
 				3,
 				ch - 20,
 				cw - 6,
@@ -326,7 +333,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			end)
 			icon(b, key, 6, 4, 36)
 		end
-		label(p, string.format(t("page"), page), 54, h - 46, w - 108, 24, 21)
+		label(p, t("pg" .. page) .. "  •  " .. string.format(t("page"), page), 54, h - 46, w - 108, 24, 21)
 		label(p, t("bonus"), 54, h - 22, w - 108, 21, 15, A.dark)
 	end
 	local function drawSettings(p: Frame, w: number, h: number, refresh: () -> ())
@@ -561,7 +568,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	function handle.setSettings(values: any)
 		local language = values.language
 		local changed = false
-		if (language == "pl" or language == "en") and lang ~= language then
+		if locale.isSupported(language) and lang ~= language then
 			lang = language
 			languageChanged:Fire()
 			changed = true
