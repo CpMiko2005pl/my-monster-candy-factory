@@ -1,8 +1,5 @@
 --!strict
 -- Server side of clicking. No Roblox types are needed, so Lune tests run the real rules with a fake environment.
-local Config = if script
-	then require(game:GetService("ReplicatedStorage").Shared.Clicks.Config)
-	else require("../../shared/Clicks/Config")
 local Logic = if script
 	then require(game:GetService("ReplicatedStorage").Shared.Clicks.Logic)
 	else require("../../shared/Clicks/Logic")
