@@ -1,7 +1,16 @@
 --!strict
 return table.freeze({
+	serveRadius = 48,
 	requestRadius = 240,
-	cooldowns = { ServeGourmet = 0.2, ClaimGift = 1, Rebirth = 1, SetSetting = 0.15, Quote = 2, Like = 0.5 },
+	cooldowns = {
+		ShopOpened = 1,
+		ServeGourmet = 0.2,
+		ClaimGift = 1,
+		Rebirth = 1,
+		SetSetting = 0.15,
+		Quote = 2,
+		Like = 0.5,
+	},
 	storeName = "CandyFactory_v1",
 	lease = 180,
 	autosave = 55,

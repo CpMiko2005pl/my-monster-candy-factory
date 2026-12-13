@@ -11,13 +11,12 @@ function Requests.valid(name: string, ...: any): boolean
 		return count == 2
 			and Guard.text(a, 8)
 			and (
-				((a == "music" or a == "effects") and type(b) == "boolean") or (
-					a == "language" and (b == "pl" or b == "en")
-				)
+				((a == "music" or a == "effects") and type(b) == "boolean")
+				or (a == "language" and (b == "pl" or b == "en"))
 			)
 	elseif name == "Like" or name == "ServeGourmet" then
 		return count == 1 and Guard.id(a) and (name ~= "Like" or a <= S.plots)
 	end
-	return count == 0 and (name == "Quote" or name == "ClaimGift" or name == "Rebirth")
+	return count == 0 and (name == "ShopOpened" or name == "Quote" or name == "ClaimGift" or name == "Rebirth")
 end
 return Requests

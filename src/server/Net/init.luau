@@ -31,17 +31,8 @@ end
 function Net.send(player: Player, name: string, ...: any)
 	events[name]:FireClient(player, ...)
 end
+local Profile = require(script.Parent.Profile)
 function Net.snapshot(player: Player, e: any)
-	Net.send(
-		player,
-		"Snapshot",
-		{
-			album = {},
-			gift = { day = 1, coins = require(storage.Shared.FeatureConfig).gifts[1], available = true },
-			owned = {},
-			quotes = {},
-			settings = e.session.data.settings,
-		}
-	)
+	Net.send(player, "Snapshot", Profile.snapshot(e, os.time()))
 end
 return Net

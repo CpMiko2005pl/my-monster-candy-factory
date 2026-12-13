@@ -7,6 +7,10 @@ local E = require(shared.Economy)
 local C = require(shared.Purchases)
 local S = require(shared.Settings)
 local Session = require(script.Parent.Session)
+local Profile = require(script.Parent.Profile)
+local Orders = require(script.Parent.Orders)
+local Production = require(script.Parent.Production)
+local F = require(shared.FeatureConfig)
 local Net = require(script.Parent.Net)
 local Factory = require(script.Parent.Factory)
 
@@ -30,7 +34,8 @@ type Entry = {
 	model: Model?,
 	leaving: boolean,
 	rate: number,
-	last: number,
+	order: any,
+	day: number,
 	nextSave: number,
 	nextBuy: number,
 	nextCollect: number,
@@ -43,9 +48,17 @@ local plots: { Model } = {}
 local closing = false
 local Runtime = {}
 
+local production = Production.new(C, entries, time(), function(by)
+	workspace:SetAttribute("RainBy", by)
+	for player, e in entries do
+		if e.model and not e.leaving then
+			Net.send(player, "Notice", "rain", by)
+		end
+	end
+end)
 local function refresh(player: Player, e: Entry)
 	local p = e.session.data
-	e.rate = E.rate(C, p)
+	e.rate = production.rate(e, time())
 	player:SetAttribute("CanRebirth", p.count == #C.purchases)
 	player:SetAttribute("Coins", p.coins)
 	player:SetAttribute("Income", e.rate)
@@ -56,10 +69,28 @@ local function refresh(player: Player, e: Entry)
 	Net.snapshot(player, e)
 end
 
-local function accrue(e: Entry)
+local rainEnd = 0
+local function step()
 	local now = time()
-	E.accrue(e.session.data, e.rate, now - e.last)
-	e.last = now
+	production.step(now)
+	local hunger, untilTime = production.state()
+	workspace:SetAttribute("Hunger", hunger)
+	if untilTime ~= rainEnd then
+		rainEnd = untilTime
+		workspace:SetAttribute("RainUntil", workspace:GetServerTimeNow() + rainEnd - now)
+	end
+	if now >= rainEnd and rainEnd > 0 then
+		workspace:SetAttribute("RainBy", "")
+	end
+	for player, e in entries do
+		if e.model and not e.leaving then
+			local rate = production.rate(e, now)
+			if rate ~= e.rate then
+				e.rate = rate
+				player:SetAttribute("Income", rate)
+			end
+		end
+	end
 end
 
 local function inside(pos: Vector3, target: BasePart): boolean
@@ -77,7 +108,10 @@ local function tickFactory(player: Player, e: Entry)
 		return
 	end
 	local p = e.session.data
-	accrue(e)
+	Orders.tick(player, e, time())
+	if e.day ~= math.floor(os.time() / F.daySeconds) then
+		Net.snapshot(player, e)
+	end
 	local amount = math.floor(p.pile)
 	if amount ~= m:GetAttribute("Amount") then
 		Factory.pile(m, amount)
@@ -128,6 +162,7 @@ local function leave(player: Player)
 	if not e or e.leaving then
 		return
 	end
+	step()
 	e.leaving = true
 	Net.remove(player.UserId)
 	player:SetAttribute("Ready", false)
@@ -135,7 +170,6 @@ local function leave(player: Player)
 		e.spawnConnection:Disconnect()
 	end
 	if e.model then
-		accrue(e)
 		e.model:Destroy()
 	end
 	e.plot:SetAttribute("Owner", nil)
@@ -174,7 +208,8 @@ local function join(player: Player)
 		model = nil,
 		leaving = false,
 		rate = 0,
-		last = time(),
+		order = Orders.new(),
+		day = -1,
 		nextSave = time() + S.autosave,
 		nextBuy = 0,
 		nextCollect = 0,
@@ -199,7 +234,7 @@ local function join(player: Player)
 	end
 	if
 		not Session.load(session, E.new, function(p)
-			return E.valid(C, p)
+			return Profile.valid(C, p)
 		end, function()
 			return not e.leaving and player.Parent == Players
 		end)
@@ -210,14 +245,18 @@ local function join(player: Player)
 		end
 		return
 	end
-	session.data.settings = session.data.settings
-		or { music = true, effects = true, language = if player.LocaleId:sub(1, 2) == "pl" then "pl" else "en" }
+	Profile.prepare(session.data, if player.LocaleId:sub(1, 2) == "pl" then "pl" else "en")
+	step()
+	local offline = Profile.enter(session, production.rate(e, time(), true))
+	if offline > 0 then
+		Net.send(player, "Notice", "offline", offline)
+	end
 	local m = Factory.open(e.plot)
 	for i = 1, session.data.count do
 		Factory.build(m, i)
 	end
 	e.model = m
-	e.last = time()
+
 	refresh(player, e)
 	player:SetAttribute("Ready", true)
 end
@@ -242,10 +281,25 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 		return
 	end
 	if name == "Rebirth" and inside(root.Position, m.Pad) then
-		accrue(e)
+		step()
 		if E.rebirth(C, p) then
+			if e.order.flavor ~= "" then
+				Net.send(player, "GourmetResult", e.order.id, false, 0)
+			end
+			e.order = Orders.new()
 			m:Destroy()
 			e.model = Factory.open(e.plot)
+			refresh(player, e)
+		end
+	elseif name == "ClaimGift" then
+		local coins = Profile.claim(p, os.time())
+		if coins > 0 then
+			Net.send(player, "Notice", "gift", coins)
+			refresh(player, e)
+		end
+	elseif name == "ServeGourmet" and (root.Position - e.plot:GetPivot().Position).Magnitude <= S.serveRadius then
+		step()
+		if Orders.serve(player, e, a) then
 			refresh(player, e)
 		end
 	elseif name == "SetSetting" then
@@ -289,6 +343,7 @@ function Runtime.start()
 			return
 		end
 		elapsed = 0
+		step()
 		for player, e in entries do
 			tickFactory(player, e)
 			if e.model and not e.leaving and time() >= e.nextSave and e.session.state == "active" then

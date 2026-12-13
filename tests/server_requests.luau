@@ -1,6 +1,6 @@
 --!strict
 local valid = require("../src/server/Net/Requests").valid
-for _, name in { "Rebirth", "Quote", "ClaimGift" } do
+for _, name in { "ShopOpened", "Rebirth", "Quote", "ClaimGift" } do
 	assert(valid(name) and not valid(name, nil) and not valid(name, 100000))
 end
 for _, v in { 0, -1, 0 / 0, math.huge, 1.1, "1", {}, false } do

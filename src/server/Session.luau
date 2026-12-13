@@ -1,4 +1,7 @@
 --!strict
+local Offline = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Features.Offline)
+	else require("../shared/Features/Offline")
 local Session = {}
 export type Store = (string, (any) -> any) -> any
 export type Session = {
@@ -65,6 +68,9 @@ function Session.save(s: Session, release: boolean): boolean
 		return false
 	end
 	s.state = "saving"
+	if s.data.offline then
+		s.data.offline = Offline.checkpoint(s.data.offline, s.now())
+	end
 	local snapshot = table.clone(s.data)
 	local result, status = transact(s, function(old)
 		if not old or old.owner ~= s.token or old.expires <= s.now() then
