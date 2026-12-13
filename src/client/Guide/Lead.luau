@@ -21,15 +21,15 @@ return function(getTarget: GetTarget): Handle
 	-- One chevron is two angled bars; both bars of every arrow are built once and reused.
 	local bars: { Part } = {}
 	for _ = 1, ARROWS * 2 do
-		table.insert(bars, Kit.part(model, "Arrow", V(0.38, 0.38, 1.7), Kit.mint, nil, true))
+		table.insert(bars, Kit.part(model, "Arrow", V(0.45, 0.45, 1.9), Kit.mint))
 	end
-	local shaft = Kit.part(model, "Shaft", V(0.75, 1.7, 0.75), Kit.gold, nil, true)
+	local shaft = Kit.part(model, "Shaft", V(0.85, 1.9, 0.85), Kit.gold)
 	local headArms: { Part } = {}
 	for _ = 1, 4 do
-		table.insert(headArms, Kit.part(model, "Head", V(0.55, 1.9, 0.55), Kit.gold, nil, true))
+		table.insert(headArms, Kit.part(model, "Head", V(0.6, 2.1, 0.6), Kit.gold))
 	end
-	local ringA = Kit.disc(model, "Ring", 5, 0.18, Kit.gold, true)
-	local ringB = Kit.disc(model, "Ring", 7.5, 0.14, Kit.pink, true)
+	local ringA = Kit.disc(model, "Ring", 5, 0.18, Kit.gold)
+	local ringB = Kit.disc(model, "Ring", 7.5, 0.14, Kit.pink)
 	local all: { Part } = { shaft, ringA, ringB }
 	for _, p in bars do
 		table.insert(all, p)
@@ -112,7 +112,8 @@ return function(getTarget: GetTarget): Handle
 			end
 		end
 		local bounce = math.abs(math.sin(now * 3)) * 1.1
-		local top = V(goal.X, goal.Y + 9.8 + bounce, goal.Z)
+		-- Clear of the pad label (top edge about 8.4 studs up) at every distance and bounce phase.
+		local top = V(goal.X, goal.Y + 12.8 + bounce, goal.Z)
 		local spin = CFrame.new(top) * CFrame.Angles(0, now * 1.6 % (math.pi * 2), 0)
 		shaft.CFrame = spin * CFrame.new(0, 1.4, 0)
 		shaft.Transparency = 0
@@ -127,9 +128,9 @@ return function(getTarget: GetTarget): Handle
 		end
 		local pulse = 0.5 + 0.5 * math.sin(now * 4)
 		ringA.CFrame = Kit.flat(CFrame.new(goal.X, goal.Y + 0.35, goal.Z))
-		ringA.Transparency = 0.2 + 0.3 * pulse
+		ringA.Transparency = 0.45 + 0.25 * pulse
 		ringB.CFrame = Kit.flat(CFrame.new(goal.X, goal.Y + 0.3, goal.Z))
-		ringB.Transparency = 0.5 + 0.3 * (1 - pulse)
+		ringB.Transparency = 0.65 + 0.25 * (1 - pulse)
 	end
 	Kit.add(step)
 	hide()

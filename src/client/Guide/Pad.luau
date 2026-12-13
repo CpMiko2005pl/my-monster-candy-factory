@@ -29,7 +29,8 @@ local FLAVORS: { [string]: string } = {
 	galaxy = "965AEB",
 }
 
-type IconPart = { part: Part, offset: CFrame }
+type IconPart = { part: Part, offset: CFrame, color: Color3, material: Enum.Material }
+local SILHOUETTE = Color3.fromHex("171233")
 
 local function flavor(info: Info): Color3
 	if info.color then
@@ -55,7 +56,7 @@ local function add(
 	glow: boolean?
 )
 	local p = Kit.part(parent, name, size, color, shape, glow)
-	table.insert(list, { part = p, offset = offset })
+	table.insert(list, { part = p, offset = offset, color = color, material = p.Material })
 end
 
 -- Mini picture of the purchase, from plain shapes, about 3 studs wide.
@@ -123,19 +124,19 @@ end
 
 return function(anchor: BasePart, info: Info): Handle
 	local model = Kit.model(workspace, "GuidePad")
-	local rim = Kit.disc(model, "Rim", 8.6, 0.35, Kit.cream)
-	local plate = Kit.disc(model, "Plate", 7.6, 0.45, Kit.navy)
-	local fillPart = Kit.disc(model, "Fill", 0.2, 0.55, Kit.purple)
-	local ring = Kit.disc(model, "Ring", 9.4, 0.18, Kit.mint, true)
+	local rim = Kit.plate(model, "Rim", 8.8, 0.55, Kit.cream)
+	local plate = Kit.plate(model, "Plate", 7.8, 0.6, Kit.navy)
+	local fillPart = Kit.plate(model, "Fill", 0.2, 0.5, Kit.purple)
+	local ring = Kit.disc(model, "Ring", 9.05, 0.14, Kit.mint, true)
 	local dots: { Part } = {}
 	for i = 1, 8 do
-		dots[i] = Kit.part(model, "Dot", V(0.7, 0.7, 0.7), Kit.navy, ball)
+		dots[i] = Kit.part(model, "Dot", V(0.85, 0.85, 0.85), Kit.cream, ball)
 	end
 	local boardAnchor = Kit.part(model, "Board", V(0.2, 0.2, 0.2), Kit.cream)
 	boardAnchor.Transparency = 1
 	local board = Instance.new("BillboardGui")
 	board.Name = "Label"
-	board.Size = UDim2.fromOffset(300, 104)
+	board.Size = UDim2.fromScale(10, 3.2) -- studs, so the arrow gap above it holds at every distance
 	board.MaxDistance = 95
 	board.AlwaysOnTop = true -- the price must never hide behind the icon
 	board.Adornee = boardAnchor
@@ -192,32 +193,40 @@ return function(anchor: BasePart, info: Info): Handle
 		shownFill = Kit.damp(shownFill, fill, 8, dt)
 
 		local base = CFrame.new(anchor.Position)
-		rim.CFrame = Kit.flat(base * CFrame.new(0, 0.02, 0))
-		plate.CFrame = Kit.flat(base * CFrame.new(0, 0.1, 0))
-		local diameter = math.max(0.2, 7.2 * math.sqrt(shownFill))
-		fillPart.Size = V(0.55, diameter, diameter)
-		fillPart.CFrame = Kit.flat(base * CFrame.new(0, 0.16, 0))
+		rim.CFrame = base * CFrame.new(0, 0.12, 0)
+		plate.CFrame = base * CFrame.new(0, 0.28, 0)
+		local diameter = math.max(0.2, 7.0 * math.sqrt(shownFill))
+		fillPart.Size = V(diameter, 0.5, diameter)
+		fillPart.CFrame = base * CFrame.new(0, 0.38, 0)
+		-- Smooth plastic only: when affordable, just the thin outline glows, never the whole plate.
 		fillPart.Color = if affordable then Kit.mint else Kit.purple
-		fillPart.Material = if affordable then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		fillPart.Material = Enum.Material.SmoothPlastic
 		local pulse = 0.5 + 0.5 * math.sin(now * 5)
-		ring.CFrame = Kit.flat(base * CFrame.new(0, 0.04, 0))
-		ring.Transparency = if affordable then 0.25 + 0.35 * pulse else 1
-		plate.Color = if affordable then Kit.purple else Kit.navy
+		ring.CFrame = Kit.flat(base * CFrame.new(0, 0.05, 0))
+		ring.Transparency = if affordable then 0.3 + 0.3 * pulse else 1
+		plate.Color = Kit.navy
 		for i, dot in dots do
 			local angle = (i - 1) / #dots * math.pi * 2
-			dot.CFrame = base * CFrame.new(math.cos(angle) * 4.1, 0.45, math.sin(angle) * 4.1)
+			dot.CFrame = base * CFrame.new(math.cos(angle) * 4.05, 0.38, math.sin(angle) * 4.05)
 			local lit = shownFill >= i / #dots - 0.001
-			dot.Color = if lit then (if affordable then Kit.mint else Kit.gold) else Kit.navy
-			dot.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			dot.Color = if lit then (if affordable then Kit.mint else Kit.gold) else Kit.cream
+			dot.Material = Enum.Material.SmoothPlastic
 		end
 		local popLift = 0.7 * math.sin(math.clamp(pop / 0.4, 0, 1) * math.pi)
 		local bob = 0.25 * math.sin(now * 2.2) + (if affordable then 0.15 * math.sin(now * 6) else 0)
 		local pivot = base * CFrame.new(0, 3 + bob + popLift, 0) * CFrame.Angles(0, now * 0.7 % (math.pi * 2), 0)
 		for _, item in icon do
 			item.part.CFrame = pivot * item.offset
-			item.part.Transparency = if affordable then 0 else 0.35
+			item.part.Transparency = 0
+			if affordable then
+				item.part.Color = item.color
+				item.part.Material = item.material
+			else
+				item.part.Color = SILHOUETTE
+				item.part.Material = Enum.Material.SmoothPlastic
+			end
 		end
-		boardAnchor.CFrame = base * CFrame.new(0, 6.4 + 0.2 * math.sin(now * 2.2), 0)
+		boardAnchor.CFrame = base * CFrame.new(0, 6.6 + 0.2 * math.sin(now * 2.2), 0)
 		priceLabel.TextColor3 = if affordable then Kit.mint else Kit.gold
 		stroke.Color = if affordable then Kit.mint else Kit.cream
 	end

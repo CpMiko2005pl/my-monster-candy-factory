@@ -9,6 +9,9 @@ Kit.mint = Color3.fromHex("5FE3B4")
 Kit.cream = Color3.fromHex("FFF1DC")
 Kit.purple = Color3.fromHex("965AEB")
 Kit.gold = Color3.fromHex("FFCA44")
+Kit.goldWarm = Color3.fromHex("F2A93B")
+Kit.goldDeep = Color3.fromHex("E08E2B")
+Kit.goldFace = Color3.fromHex("FFDF9E")
 
 export type Step = (dt: number, now: number) -> ()
 
@@ -64,6 +67,18 @@ end
 
 function Kit.flat(cframe: CFrame): CFrame
 	return cframe * CFrame.Angles(0, 0, math.pi / 2)
+end
+
+-- Squashed ball: a disc with soft, rounded candy edges instead of a sharp cylinder rim.
+function Kit.plate(
+	parent: Instance,
+	name: string,
+	diameter: number,
+	height: number,
+	color: Color3,
+	glow: boolean?
+): Part
+	return Kit.part(parent, name, Vector3.new(diameter, height, diameter), color, Enum.PartType.Ball, glow)
 end
 
 function Kit.model(parent: Instance, name: string): Model
