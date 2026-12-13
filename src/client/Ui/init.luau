@@ -4,6 +4,8 @@ local Market = game:GetService("MarketplaceService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local catalog = require(shared:WaitForChild("ShopCatalog"))
 local locale = require(shared:WaitForChild("Locales"))
+local Calendar = require(script.Calendar)
+local winter = require(shared.HolidayConfig)
 local portrait = require(script.Portrait)
 local short = require(shared:WaitForChild("Format"))
 local A = require(script.Art)
@@ -18,6 +20,7 @@ export type Actions = {
 	buyPass: (string) -> (),
 	buyProduct: (string) -> (),
 	claimGift: () -> (),
+	claimHoliday: () -> (),
 	rebirth: () -> (),
 	setSetting: (string, boolean | string) -> (),
 }
@@ -158,6 +161,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	end
 	local income, recipe, day, reward, away = 0, 0, 1, 0, 0
 	local ready, available = false, false
+	local holiday: { claimed: number, available: number }? = nil
 	local onPad = false
 	local upgrades: (() -> ())? = nil
 	local upgradeTitle = ""
@@ -408,8 +412,8 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		A.stroke(panel, ink, 4)
 		local head = box(panel, "Header", 0, 0, pw, 58, purple, 22)
 		A.paint(head)
-		icon(head, key, 10, 7, 44)
-		label(head, t(key), 62, 5, pw - 126, 46, 29, white, true)
+		icon(head, if key == "winter" then "gift" else key, 10, 7, 44)
+		label(head, if key == "winter" then Calendar.title(lang) else t(key), 62, 5, pw - 126, 46, 29, white, true)
 		local close = button(head, "Close", "", pw - 52, 7, 44, 44, pink, function()
 			show("")
 		end)
@@ -419,7 +423,30 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		local function refresh()
 			show(key)
 		end
-		if key == "shop" then
+		if key == "winter" and holiday then
+			Calendar.draw(body, w, h, holiday, label)
+			local half = math.floor((w - 8) / 2)
+			button(body, "Daily", t("gift"), 0, h - 44, half, 44, purple, function()
+				show("gift")
+			end)
+			local nextGift = winter.gifts[holiday.claimed + 1]
+			local canClaim = nextGift and holiday.available > 0
+			local caption = if canClaim
+				then t("claim") .. " +" .. short(nextGift)
+				elseif not nextGift then t("claimed")
+				else os.date("!%d.%m", winter.firstGift + holiday.claimed * winter.daySeconds) .. " UTC"
+			button(
+				body,
+				"ClaimWinter",
+				caption,
+				w - half,
+				h - 44,
+				half,
+				44,
+				if canClaim then mint else A.pastel,
+				if canClaim then actions.claimHoliday else nil
+			)
+		elseif key == "shop" then
 			drawShop(body, w, h, refresh)
 		elseif key == "album" then
 			drawAlbum(body, w, h, refresh)
@@ -473,7 +500,12 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			end
 			local actionWidth = w
 			local open = upgrades
-			if reset and open then
+			if gift and holiday and winter.active(workspace:GetServerTimeNow()) then
+				actionWidth = math.floor((w - 10) / 2)
+				button(body, "Winter", Calendar.title(lang), actionWidth + 10, h - 44, actionWidth, 44, gold, function()
+					show("winter")
+				end)
+			elseif reset and open then
 				actionWidth = math.floor((w - 10) / 2)
 				button(body, "Upgrades", upgradeTitle, actionWidth + 10, h - 44, actionWidth, 44, gold, function()
 					show("")
@@ -621,6 +653,12 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	function handle.setAlbum(entries: { [number]: Entry })
 		album = entries
 		if active == "album" then
+			show(active)
+		end
+	end
+	function handle.setHoliday(state: { claimed: number, available: number })
+		holiday = state
+		if active == "winter" or active == "gift" then
 			show(active)
 		end
 	end

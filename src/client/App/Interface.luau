@@ -54,6 +54,9 @@ return function(net: typeof(Network()))
 		quote = function()
 			net.send("Quote")
 		end,
+		claimHoliday = function()
+			net.send("ClaimHoliday")
+		end,
 		claimGift = function()
 			net.send("ClaimGift")
 		end,
@@ -97,6 +100,9 @@ return function(net: typeof(Network()))
 	net.on("Snapshot", function(data)
 		if type(data) ~= "table" then
 			return
+		end
+		if data.holiday then
+			hud.setHoliday(data.holiday)
 		end
 		local gift = data.gift
 		if gift then
