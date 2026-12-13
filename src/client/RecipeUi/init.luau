@@ -273,16 +273,23 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 		label(head, t("title"), 62, 5, math.max(titleWidth, 80), 46, 29, white, true)
 		local top = 66
 		if not compact then
-			refundButton(frame, 14, 66, 190)
+			local narrow = pw < 500
+			refundButton(frame, 14, 66, if narrow then pw - 28 else 190)
 			local g = state.granted
 			local m = config.mastery
 			local pct = math.floor(math.min(m.cap, m.perRebirth * math.max(0, g - m.after)) * 100 + 0.5)
 			local masteryText = if pct > 0
 				then string.format(t("mastery"), pct)
 				else string.format(t("masteryLocked"), m.after + 1)
-			label(frame, t("refundHint"), 214, 64, pw - 228, 24, 16, A.dark, true)
-			label(frame, masteryText, 214, 88, pw - 228, 22, 15, A.dark, true)
-			top = 116
+			if narrow then
+				label(frame, t("refundHint"), 14, 114, pw - 28, 20, 14, A.dark, true)
+				label(frame, masteryText, 14, 136, pw - 28, 20, 14, A.dark, true)
+				top = 162
+			else
+				label(frame, t("refundHint"), 214, 64, pw - 228, 24, 16, A.dark, true)
+				label(frame, masteryText, 214, 88, pw - 228, 22, 15, A.dark, true)
+				top = 116
+			end
 		end
 		local hintHeight = if state.granted == 0 then 34 else 0
 		local bw, bh = pw - 28, ph - top - 12 - hintHeight

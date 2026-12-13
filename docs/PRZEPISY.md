@@ -11,7 +11,8 @@ Za n-ty rebirth: 3 przepisy, potem +1 co 3 rebirthy, najwyżej 6. Tylko za grę.
    `offlineFractionAdd` i `offlineLimitAdd` (do `offlineFraction` i `offlineLimit`), `walkSpeed` (mnoży WalkSpeed). Przelicz po zakupie i rebirth.
 3. Żądania klienta (przez Guard, limit częstości): `BuyRecipe(id)` -> `Recipes.buy`, `RefundRecipes()` -> `Recipes.reset(C, state, os.time())`.
    Po każdej zmianie wyślij w `Snapshot` pole `recipes` (cały stan), by klient wywołał `handle.set`. Zapisuj razem z monetami.
-4. Zdarzenia analityki: `recipe_buy` (id, poziom), `recipe_refund` (ile). Zwrot raz na dobę UTC (`refundDay`), tylko gdy coś kupiono.
+4. Serwer odrzuca zwrot, gdy fabryka ma już zakupy (count > 0); przy `start` > 0 to znaczy: tylko zanim kupisz coś ponad start.
+5. Zdarzenia analityki: `recipe_buy` (id, poziom), `recipe_refund` (ile). Zwrot raz na dobę UTC (`refundDay`), tylko gdy coś kupiono.
 
 ## Klient
 `local h = RecipeUi.mount(playerGui, { buy = actions.buyRecipe, refund = actions.refundRecipes, click = actions.click })`.

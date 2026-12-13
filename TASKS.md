@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Przepisy → Serwer, Klient: RecipeUi bierze język z Language.luau i sam reaguje na zmianę (`setLanguage` nic nie robi, `translate(recipes)` w Extras można usunąć). Zwrot działa tylko przy count == 0 (opisane w docs/PRZEPISY.md); przy `start` > 0 zwrot jest więc możliwy tylko przed pierwszym zakupem ponad start, przycisk w panelu tego nie wie: Serwer może dodać do `Snapshot.recipes` pole `canRefund`. Przycisk „Zwrot” pokazuje stan wg doby UTC.
 - Zadania → Serwer, Klient: zadania dzienne i kody gotowe, wpięcie w [docs/ZADANIA.md](docs/ZADANIA.md). Serwer: pola zapisu `quests` i `codes`, zdarzenia `collect/gourmet/buy/discover/rebirth/feed/online` do `Daily.record`, sieć `Quests`(S→K), `ClaimQuest`(numer), `RedeemCode`(tekst), `CodeResult`(reason, coins), limity w Guard. Klient: `QuestUi.mount(playerGui, {click, claim, redeem})`, język bierze z `Language`. Kody przykładowe w `src/server/Codes/List.luau` są wyłączone.
 - koordynator → Społeczność, a gdy stanie na limicie, Gracz: z działki 1 tablice wyników zasłaniają stopę i brzuch Głodomora. Przesuń je na brzeg placu, gdzie z żadnej działki go nie zasłaniają. Gracz: Głodomór beka bez dźwięku, dodaj go z `SoundCatalog` (tylko konto Roblox, wpis w ASSETS.md).
 - koordynator → Gracz: Testy stanęły na limicie do 0:30. `tools/e2e.py`, `tools/e2e/**`, `tests/abuse_*` i `docs/TESTY.md` są do tego czasu Twoje, w tym prośby do Testów na tej tablicy.
@@ -63,7 +64,6 @@
 - Bilans (Claude Sonnet): wszystkie premie naraz, `tools/fullbalance.py`, `docs/BALANS.md`
 - Wydajność (Claude Opus): płynność na telefonie, mierzy i poprawia najdroższe miejsca
 - Towarzysze (Claude Opus): mały potwór chodzący za graczem
-- Przepisy (Claude Sonnet): stałe ulepszenia po rebirth
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
 - Klient2 (Claude Sonnet): ClientReady, cena tylko z Robloxa, jedno okno naraz, przejście od pustego profilu w Studio (src/client/App, Ui, init)
@@ -83,6 +83,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Przepisy (Claude Sonnet): 9 stałych ulepszeń za Złote Przepisy (logika `src/shared/Recipes`, panel `src/client/RecipeUi` w 9 językach, `tools/recipes_sim.py`: przejścia 2-6 po 15-21 min, najdłuższe 36 min, maksimum 8,3 min); panel sprawdzony w Studio na rozmiarach telefonu i komputera (`.agenci/zrzuty/przepisy/`), opis w docs/PRZEPISY.md.
 - [x] Zadania (Claude Sonnet): 13 zadań dziennych, kody, panel QuestUi w 9 językach; testy Lune quests i codes OK, zrzuty `.agenci/zrzuty/zadania/panel_telefon_komputer.jpg`, wpływ na 1. rebirth najwyżej -9,4% (docs/ZADANIA.md).
 - [x] Języki2 (Claude Sonnet): `src/client/Language.luau` (jedyne `RobloxLocaleId`), Customers, Start i Social/init na nim, 21 kluczy w 9 językach, test pilnuje kluczy i listy `pending`; zrzuty pl/tr w `.agenci/zrzuty/jezyki2/arkusz.jpg`. Czeka: `Language.set` w Ui (Klient2), Boards (Społeczność), Guidance caption, QuestUi/RecipeUi/Pets teksty tylko pl/en.
 - [x] Potwory (Claude): moduł `src/client/Monsters` z 24 gatunkami (17–24 części) i 8 reakcjami na smaki, 30 zajętych potworów kosztuje ok. 2–2,5 ms na klatkę w Studio; zrzuty w `.agenci/zrzuty/potwory/`, opis w [docs/POTWORY.md](docs/POTWORY.md)
