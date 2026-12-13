@@ -1,0 +1,21 @@
+--!strict
+return table.freeze({
+	first = 60,
+	period = 180,
+	minGap = 20,
+	maxGap = 40,
+	duration = 17,
+	partyDuration = 19,
+	fall = 1.4,
+	radius = 5,
+	partyRadius = 9,
+	reach = 0.9,
+	repeatHit = 0.46,
+	meteorHits = 4,
+	partyHits = 7,
+	extraHits = 2,
+	share = 0.2,
+	seconds = { Balloon = 4, Gourmet = 5, Meteor = 6, Pinata = 8 },
+	maxCoins = 2 ^ 53 - 1,
+	kinds = { "Balloon", "Gourmet", "Meteor" },
+})
