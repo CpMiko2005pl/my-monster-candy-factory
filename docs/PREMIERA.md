@@ -1,6 +1,6 @@
 # My Monster Candy Factory
 
-Gatunek [Simulation → Tycoon](https://create.roblox.com/docs/production/publishing/experience-genres). Jeden serwer mieści sześć fabryk. Teksty poniżej opisują docelową wersję z DESIGN.md. Przed premierą sprawdź każdy efekt w wersji po integracji. Usuń z opisu i galerii zapowiedzi funkcji, które nie weszły do wydania.
+Gatunek [Simulation → Tycoon](https://create.roblox.com/docs/production/publishing/experience-genres). Jeden serwer mieści sześć fabryk: **przed publikacją ustaw Max Players (Server Size) na 6**, bo siódmy gracz jest wyrzucany. Teksty poniżej opisują docelową wersję z DESIGN.md. Przed premierą sprawdź każdy efekt w wersji po integracji. Usuń z opisu i galerii zapowiedzi funkcji, które nie weszły do wydania.
 
 ## English
 
