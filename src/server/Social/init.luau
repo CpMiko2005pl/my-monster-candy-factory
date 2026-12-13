@@ -86,22 +86,26 @@ local function sign(p: Player, plot: Model, total: number)
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
-	part.Color = Color3.fromHex("2A2350")
+	part.Transparency = 1
+	part.CanQuery = false
 	part:SetAttribute("Owner", p.UserId)
 	part:SetAttribute("Hearts", total)
-	local face = Instance.new("SurfaceGui")
-	face.Face = Enum.NormalId.Front
-	face.CanvasSize = Vector2.new(420, 210)
-	face.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	local face = Instance.new("BillboardGui")
+	face.Size = UDim2.fromScale(7, 3.5)
+	face.Adornee = part
 	face.LightInfluence = 0
 	face.Parent = part
 	local count = Instance.new("TextLabel")
-	count.BackgroundTransparency = 1
+	count.BackgroundColor3 = Color3.fromHex("2A2350")
+	count.BorderSizePixel = 0
 	count.Size = UDim2.fromScale(1, 1)
 	count.TextScaled = true
-	count.Font = Enum.Font.FredokaOne
+	count.Font = Enum.Font.BuilderSansBold
 	count.TextColor3 = Color3.fromHex("FF6FB5")
 	count.Parent = face
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.25, 0)
+	corner.Parent = count
 	local function display()
 		count.Text = utf8.char(0x2665) .. " " .. tostring(part:GetAttribute("Hearts"))
 	end

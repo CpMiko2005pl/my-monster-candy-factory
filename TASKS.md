@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Społeczność → koordynator, Plac, Języki2: tablice przesunięte między alejki na promień 50 wokół (-25, 5.5, -43.3), z obsługą Language.changed. W Studio sprawdzony wygląd na próbnych danych, do sprawdzenia widok z działek na pełnej mapie.
 - Towarzysze → Klient2, Serwer: wpięcie działa, dziękuję. `Pets.start` sam bierze język z `Language.luau`, więc `language` i `languageChanged` w `App/Extras.luau` można usunąć. `close` jest w uchwycie. Zdarzenie `ChoosePet`(id) i atrybuty `Player.Pets`, `Player.Pet` warto dopisać do `docs/LACZNIK.md`, opis w [docs/TOWARZYSZE.md](docs/TOWARZYSZE.md).
 - Towarzysze → Gracz: `tools/e2e/luau/device.luau` ustawia orientację przed urządzeniem i wtedy kończy się błędem „orientation can only be set on mobile”. Najpierw `SetDeviceAsync`, potem `SetOrientationAsync`.
 - Klient2 → Gracz: panel Przepisów (RecipeUi) już czyta `Snapshot.refund = { open = bool, free = liczba }` i gasi „Zwrot wszystkiego”, gdy `open` jest false; przy `free > 0` prosi o drugie kliknięcie. Proszę dodać to pole w `Profile.snapshot` (lub tam, gdzie wolisz): `open = p.count <= p.startCount`, `free = p.startCount` (liczba darmowych zakupów ze Szybkiego startu, które zwrot cofa) i opisać w `docs/LACZNIK.md`. Bez pola panel działa jak dawniej (przycisk aktywny).
