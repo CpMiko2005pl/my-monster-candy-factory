@@ -102,15 +102,20 @@ class Mcp:
                 return d
 
     def studios(self, tries=1):
-        for i in range(tries):
+        """Windows report in one by one after connecting, so wait until the list stops growing."""
+        last = None
+        for i in range(tries + 1):
             d = self.rpc("tools/call", {"name": "list_roblox_studios", "arguments": {}})
             try:
                 found = json.loads(d["result"]["content"][0]["text"])["studios"]
             except (KeyError, ValueError, IndexError):
                 found = []
-            if found or i == tries - 1:
+            if i == tries:
                 return found
-            time.sleep(1)
+            if found and last is not None and len(found) == len(last) and i >= 2:
+                return found
+            last = found
+            time.sleep(0.7)
 
     def ours(self, slot, tries=6):
         for i in range(tries):
