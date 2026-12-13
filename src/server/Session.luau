@@ -11,6 +11,8 @@ export type Session = {
 	now: () -> number,
 	pause: (number) -> (),
 	attempts: number,
+	rejoinAttempts: number,
+	rejoinDelay: number,
 	lease: number,
 	data: any,
 	state: string,
@@ -32,7 +34,7 @@ function Session.new(
 	update: Store,
 	id: number,
 	token: string,
-	settings: { lease: number, attempts: number },
+	settings: { lease: number, attempts: number, rejoinAttempts: number?, rejoinDelay: number? },
 	now: () -> number,
 	pause: (number) -> ()
 ): Session
@@ -44,6 +46,8 @@ function Session.new(
 		pause = pause,
 		lease = settings.lease,
 		attempts = settings.attempts,
+		rejoinAttempts = settings.rejoinAttempts or 0,
+		rejoinDelay = settings.rejoinDelay or 0,
 		state = "new",
 		data = nil,
 		expires = 0,
@@ -93,17 +97,31 @@ function Session.load(s: Session, create: () -> any, valid: (any) -> boolean, pr
 		return false
 	end
 	s.state = "loading"
-	local result = transact(s, function(old)
+	local locked = false
+	local function acquire(old: any)
+		locked = false
 		if old ~= nil then
 			if type(old) ~= "table" or not valid(old.data) then
 				return nil
 			end
 			if old.owner and old.owner ~= s.token and old.expires > s.now() then
+				locked = true
 				return nil
 			end
 		end
 		return { data = if old then old.data else create(), owner = s.token, expires = s.now() + s.lease }
-	end)
+	end
+	local result, status = transact(s, acquire)
+	for _ = 1, s.rejoinAttempts do
+		if status ~= "rejected" or not locked or not present() then
+			break
+		end
+		s.pause(s.rejoinDelay)
+		if not present() then
+			break
+		end
+		result, status = transact(s, acquire)
+	end
 	if not result or result.expires <= s.now() then
 		s.state = "closed"
 		return false

@@ -47,6 +47,7 @@ type Entry = {
 	nextSave: number,
 	nextBuy: number,
 	nextCollect: number,
+	nextAuto: number,
 	onPad: boolean,
 	onPile: boolean,
 	friends: number?,
@@ -140,7 +141,8 @@ local function tickFactory(player: Player, e: Entry)
 	if e.day ~= math.floor(os.time() / F.daySeconds) then
 		Net.snapshot(player, e)
 	end
-	if e.auto and e.session.state == "active" and collect(player, p) then
+	if e.auto and time() >= e.nextAuto and e.session.state == "active" and collect(player, p) then
+		e.nextAuto = time() + S.autoInterval
 		player:SetAttribute("Coins", p.coins)
 	end
 	Commerce.redeem(player, e, production, step)
@@ -257,6 +259,7 @@ local function join(player: Player)
 		nextSave = time() + S.autosave,
 		nextBuy = 0,
 		nextCollect = 0,
+		nextAuto = 0,
 		onPad = false,
 		onPile = false,
 		spawnConnection = nil,
@@ -319,6 +322,10 @@ end
 
 local function dispatch(player: Player, name: string, a: any, b: any)
 	local e = entries[player]
+	if e and e.model and not e.leaving and e.session.state == "saving" and name == "SetSetting" then
+		Net.snapshot(player, e)
+		return
+	end
 	local p: any = Runtime.progress(player)
 	if not e or not p or e.plot:GetAttribute("Owner") ~= player.UserId then
 		return

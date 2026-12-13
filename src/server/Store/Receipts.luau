@@ -51,7 +51,14 @@ function Receipts.new(
 		s.state = "saving"
 		local ok, saved = pcall(save, draft, false)
 		if not ok or not saved then
-			s.state = "closed"
+			-- A failed quote was never displayed and grants nothing. Keep the live
+			-- session only when the store still considers our lease valid.
+			s.state = if changes.quotes
+					and ok
+					and draft.state == "active"
+					and s.now() < s.expires
+				then "active"
+				else "closed"
 			return false
 		end
 		for key, value in changes do
