@@ -4,19 +4,22 @@ local E = if shared then require(shared.Economy) else require("../shared/Economy
 local F = if shared then require(shared.FeatureConfig) else require("../shared/FeatureConfig")
 local Album = if shared then require(shared.Features.Album) else require("../shared/Features/Album")
 local Gobbler = if shared then require(shared.Features.Gobbler) else require("../shared/Features/Gobbler")
+local LiveConfig = if script then require(script.Parent.LiveConfig) else require("./LiveConfig")
 local Production = {}
-function Production.new(c: any, entries: any, start: number, announce: (string) -> ())
+function Production.new(c: any, entries: any, start: number, announce: (string) -> (), config: any?)
+	local live = config or LiveConfig.new(F, c)
 	local g = Gobbler.new()
 	local last = start
 	local function rate(e: any, t: number, offline: boolean?): number
 		local p = e.session.data
-		return Gobbler.income(
+		local amount = Gobbler.income(
 			if offline then Gobbler.new() else g,
 			t,
-			E.rate(c, p),
+			E.rate(live.economy(), p),
 			Album.multiplier(p.album),
-			e.income or 1
+			(e.income or 1) * (if offline then 1 else e.friends or 1)
 		)
+		return if offline then amount else live.income(amount, g, t)
 	end
 	local function step(now: number)
 		while now > last do
@@ -33,7 +36,7 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 				end
 			end
 			local nextState, full = Gobbler.feed(g, stop, sales, total)
-			g = nextState
+			g = live.rain(g, nextState, stop)
 			last = stop
 			if full then
 				announce("")
@@ -48,7 +51,7 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 		end,
 		rain = function(now: number, by: string)
 			step(now)
-			g = Gobbler.rain(g, now)
+			g = live.rain(g, Gobbler.rain(g, now), now)
 			announce(by)
 		end,
 	}

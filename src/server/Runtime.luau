@@ -7,6 +7,9 @@ local E = require(shared.Economy)
 local C = require(shared.Purchases)
 local S = require(shared.Settings)
 local Session = require(script.Parent.Session)
+local Social = require(script.Parent.Social)
+local services = require(script.Parent.Services)
+local analytics = services.analytics
 local Commerce = require(script.Parent.Commerce)
 local Profile = require(script.Parent.Profile)
 local Orders = require(script.Parent.Orders)
@@ -46,6 +49,8 @@ type Entry = {
 	nextCollect: number,
 	onPad: boolean,
 	onPile: boolean,
+	friends: number?,
+	friendConnection: RBXScriptConnection?,
 	spawnConnection: RBXScriptConnection?,
 }
 local entries: { [Player]: Entry } = {}
@@ -57,13 +62,17 @@ local production = Production.new(C, entries, time(), function(by)
 	workspace:SetAttribute("RainBy", by)
 	for player, e in entries do
 		if e.model and not e.leaving then
+			if by == "" then
+				Social.sync(player, e.plot, e.session.data, e.rate, true)
+			end
 			Net.send(player, "Notice", "rain", by)
 		end
 	end
-end)
+end, services.live)
 local function refresh(player: Player, e: Entry)
 	local p = e.session.data
 	e.rate = production.rate(e, time())
+	Social.sync(player, e.plot, p, e.rate)
 	player:SetAttribute("CanRebirth", p.count == #C.purchases)
 	player:SetAttribute("Coins", p.coins)
 	player:SetAttribute("Income", e.rate)
@@ -97,6 +106,7 @@ local function step()
 			local rate = production.rate(e, now)
 			if rate ~= e.rate then
 				e.rate = rate
+				Social.sync(player, e.plot, e.session.data, rate)
 				player:SetAttribute("Income", rate)
 			end
 		end
@@ -108,12 +118,20 @@ local function inside(pos: Vector3, target: BasePart): boolean
 	return d.Y >= 0 and d.Y <= S.maxHeight and d.X * d.X + d.Z * d.Z <= S.padRadius ^ 2
 end
 
+local function collect(player: Player, p: any): boolean
+	local amount = E.collect(p)
+	if amount > 0 then
+		analytics.earn(player, "collect", amount, p.coins)
+	end
+	return amount > 0
+end
 local function tickFactory(player: Player, e: Entry)
 	local m = e.model
 	if not m or e.leaving then
 		return
 	end
 	if e.session.state == "closed" or os.time() >= e.session.expires then
+		analytics.leave(player)
 		player:Kick("Session expired. Please reconnect.")
 		return
 	end
@@ -122,7 +140,7 @@ local function tickFactory(player: Player, e: Entry)
 	if e.day ~= math.floor(os.time() / F.daySeconds) then
 		Net.snapshot(player, e)
 	end
-	if e.auto and e.session.state == "active" and E.collect(p) > 0 then
+	if e.auto and e.session.state == "active" and collect(player, p) then
 		player:SetAttribute("Coins", p.coins)
 	end
 	Commerce.redeem(player, e, production, step)
@@ -150,7 +168,7 @@ local function tickFactory(player: Player, e: Entry)
 	e.onPad, e.onPile = pad, pile
 	if collecting and time() >= e.nextCollect then
 		e.nextCollect = time() + S.cooldown
-		if E.collect(p) > 0 then
+		if collect(player, p) then
 			refresh(player, e)
 		end
 		return
@@ -161,9 +179,11 @@ local function tickFactory(player: Player, e: Entry)
 	e.nextBuy = time() + S.cooldown
 	local item = C.purchases[p.count + 1]
 	if item then
+		local cost = E.price(C, p)
 		if not E.buy(C, p, item.id) then
 			return
 		end
+		analytics.purchase(player, p.count, item.id, cost, p.coins)
 		Factory.build(m, p.count)
 	else
 		return
@@ -178,6 +198,9 @@ local function leave(player: Player)
 	end
 	step()
 	e.leaving = true
+	if e.friendConnection then
+		e.friendConnection:Disconnect()
+	end
 	Commerce.leave(player)
 	Net.remove(player.UserId)
 	player:SetAttribute("Ready", false)
@@ -196,8 +219,10 @@ local function leave(player: Player)
 		task.wait()
 	end
 	if e.session.state == "active" and not Session.save(e.session, true) then
+		analytics.saveError(player, "final")
 		warn("Final save failed")
 	end
+	analytics.leave(player)
 	entries[player] = nil
 end
 
@@ -254,12 +279,13 @@ local function join(player: Player)
 	end
 	if
 		not Session.load(session, E.new, function(p)
-			return Profile.valid(C, p)
+			return Profile.valid(C, p) and Social.valid(p.social)
 		end, function()
 			return not e.leaving and player.Parent == Players
 		end)
 	then
 		if not e.leaving then
+			analytics.saveError(player, "load")
 			leave(player)
 			player:Kick("Could not load your factory. Please reconnect.")
 		end
@@ -271,8 +297,19 @@ local function join(player: Player)
 	end
 	Profile.prepare(session.data, if player.LocaleId:sub(1, 2) == "pl" then "pl" else "en")
 	step()
+	analytics.join(player, session.data)
+	e.friends = Social.multiplier(player)
+	e.friendConnection = player:GetAttributeChangedSignal("FriendMultiplier"):Connect(function()
+		if e.leaving or not e.model then
+			return
+		end
+		step()
+		e.friends = Social.multiplier(player)
+		refresh(player, e)
+	end)
 	local offline = Profile.enter(session, production.rate(e, time(), true))
 	if offline > 0 then
+		analytics.earn(player, "offline", offline, session.data.coins)
 		Net.send(player, "Notice", "offline", offline)
 	end
 	e.model = Factory.restore(e.plot, session.data)
@@ -284,6 +321,12 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 	local e = entries[player]
 	local p: any = Runtime.progress(player)
 	if not e or not p or e.plot:GetAttribute("Owner") ~= player.UserId then
+		return
+	end
+	if name == "Like" then
+		if Social.like(player, a) then
+			Net.send(player, "Notice", "like")
+		end
 		return
 	end
 	local m = e.model :: Model
@@ -301,7 +344,9 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 	end
 	if name == "Rebirth" and inside(root.Position, m.Pad) then
 		step()
+		local before = p.coins
 		if E.rebirth(C, p) then
+			analytics.rebirth(player, p.rebirths, before)
 			if e.order.flavor ~= "" then
 				Net.send(player, "GourmetResult", e.order.id, false, 0)
 			end
@@ -313,6 +358,7 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 	elseif name == "ClaimGift" then
 		local coins = Profile.claim(p, os.time())
 		if coins > 0 then
+			analytics.earn(player, "gift", coins, p.coins)
 			Net.send(player, "Notice", "gift", coins)
 			refresh(player, e)
 		end
@@ -325,6 +371,8 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 		p.settings = table.clone(p.settings)
 		p.settings[a] = b
 		Net.snapshot(player, e)
+	elseif name == "ShopOpened" then
+		analytics.shopOpen(player)
 	elseif name == "Quote" then
 		Commerce.quote(player, e)
 	end
@@ -342,6 +390,8 @@ function Runtime.start()
 	workspace:SetAttribute("Hunger", 0)
 	workspace:SetAttribute("RainUntil", 0)
 	workspace:SetAttribute("RainBy", "")
+	services.start()
+	Social.start(Runtime.progress)
 	Commerce.start(entries, production, step, refresh, function()
 		return closing
 	end)
@@ -366,6 +416,7 @@ function Runtime.start()
 			task.wait()
 		end
 	end)
+	local nextFlush = 0
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)
 		elapsed += dt
@@ -373,6 +424,10 @@ function Runtime.start()
 			return
 		end
 		elapsed = 0
+		if time() >= nextFlush then
+			nextFlush = time() + 1
+			analytics.flush()
+		end
 		step()
 		for player, e in entries do
 			tickFactory(player, e)
@@ -380,6 +435,7 @@ function Runtime.start()
 				e.nextSave = time() + S.autosave
 				task.spawn(function()
 					if not Session.save(e.session, false) then
+						analytics.saveError(player, "autosave")
 						Net.send(player, "Notice", "save_error")
 						warn("Autosave failed")
 					end

@@ -2,7 +2,7 @@
 
 ## Wiadomości
 - Święta → Testy, Serwer: pięć testów abuse_* zgłasza przy ładowaniu Runtime w abuse_harness:201 błąd składni przy „?” (check po 1f55a78).
-- Serwer → Testy: w Runtime doszly Social, Services (analytics, live), Factory.restore/style i GetAttributeChangedSignal. W tests/abuse_harness.luau brakuje atrap (BadgeService). Prosze zaktualizowac.
+- Serwer → Testy: w Runtime doszły Social, Services (analytics, live), Factory.restore/style i GetAttributeChangedSignal. W tests/abuse_harness.luau brakuje atrap (BadgeService). Proszę zaktualizować.
 - Święta → Serwer, Klient, Potwory, Plac: po World.build() wywołajcie Holiday.build(), lokalnie Holiday.start() i Holiday.hat(model) po zbudowaniu potwora. Choinka w sektorze 30° r=69, domki 90°, 210°, 330° r=48. Kalendarz osobno od ClaimGift, wymaga podłączenia przez koordynatora.
 - Święta → Przewodnik: check zgłasza format Guide/Kit i Pile oraz selene w Guide/Pad:139 (UDim2.fromScale).
 - Społeczność → Serwer, Klient, Plac, koordynator: moduły Social do wpięcia zgodnie z [docs/SPOLECZNOSC.md](docs/SPOLECZNOSC.md). Obsłużcie Like przed testem odległości od własnej działki. Tablice stoją na brzegu placu wokół (-18.5, 6.5, -32), szerokość razem 25.

@@ -7,6 +7,7 @@ local Session = require(script.Parent.Session)
 local Profile = require(script.Parent.Profile)
 local Marketplace = require(script.Parent.Store.Marketplace)
 local Net = require(script.Parent.Net)
+local analytics = require(script.Parent.Services).analytics
 local Commerce = {}
 local shop: any
 local function player(uid: number)
@@ -98,7 +99,21 @@ function Commerce.start(entries: any, production: any, step: () -> (), refresh: 
 		catalog = catalog,
 		player = player,
 		find = find,
-		save = Session.save,
+		save = function(draft, release)
+			local uid = tonumber(draft.key)
+			local s = uid and find(uid)
+			local p = uid and player(uid)
+			local amount = if s then draft.data.coins - s.data.coins else 0
+			local ok = Session.save(draft, release)
+			if p and s then
+				if not ok then
+					analytics.saveError(p, "purchase")
+				elseif amount > 0 then
+					analytics.earn(p, "pack", amount, draft.data.coins)
+				end
+			end
+			return ok
+		end,
 		archive = archive,
 		limit = S.receiptLimit,
 		benefits = S.benefits,

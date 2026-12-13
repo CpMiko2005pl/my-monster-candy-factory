@@ -4,6 +4,8 @@ local Gourmet = require(shared.Features.Gourmet)
 local Album = require(shared.Features.Album)
 local species = require(shared.MonsterSpecies).list
 local config = require(shared.Purchases)
+local services = require(script.Parent.Services)
+local live, analytics = services.live, services.analytics
 local Net = require(script.Parent.Net)
 local Orders = { new = Gourmet.new }
 function Orders.tick(player: Player, e: any, now: number)
@@ -20,12 +22,15 @@ function Orders.tick(player: Player, e: any, now: number)
 	if machines == 0 then
 		return
 	end
-	local order = Gourmet.tick(old, now, math.random(), math.random(), machines)
+	local roll = math.random()
+	local order = live.schedule(old, Gourmet.tick(old, now, roll, math.random(), machines), now, roll)
 	e.order = order
 	if old.flavor ~= "" then
+		analytics.order(player, "missed")
 		Net.send(player, "GourmetResult", old.id, false, 0)
 	end
 	if order.flavor ~= "" then
+		analytics.order(player, "offered")
 		e.species = math.random(#species)
 		Net.send(player, "GourmetOrder", {
 			id = order.id,
@@ -37,12 +42,14 @@ function Orders.tick(player: Player, e: any, now: number)
 end
 function Orders.serve(player: Player, e: any, id: number): boolean
 	local p = e.session.data
-	local nextOrder, coins = Gourmet.serve(e.order, time(), id, e.rate)
+	local nextOrder, coins = Gourmet.serve(e.order, time(), id, live.tipRate(e.rate))
 	if coins == 0 then
 		return false
 	end
 	e.order = nextOrder
 	p.coins += coins
+	analytics.order(player, "served")
+	analytics.earn(player, "tip", coins, p.coins)
 	local album = Album.serve(p.album, species[e.species].id)
 	if album ~= p.album then
 		p.album = album
