@@ -16,12 +16,11 @@
 
 Exit codes: 0 ok, 1 error, 3 the owner is using Studio, 4 you do not hold the lock, 5 queue timeout.
 """
-import base64, ctypes, glob, json, os, queue, re, subprocess, sys, threading, time
+import base64, ctypes, glob, json, os, queue, re, shutil, subprocess, sys, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.join(ROOT, ".studio")
 USER, QUEUE = os.path.join(STATE, "USER"), os.path.join(STATE, "queue")
-SWITCH = os.path.join(STATE, "switch")  # held while a window closes one place and opens another
 SLOTS = 6
 MIN_FREE_GB = 4.0  # the owner accepts running this tight
 FIRST = ("klient", "serwer", "wydajnosc", "koordynator")  # whoever assembles the game skips the queue
@@ -48,6 +47,7 @@ class Slot:
         self.n, self.file = n, "game%s.rbxl" % tail
         self.lock = os.path.join(STATE, "lock%s.json" % tail)
         self.play = os.path.join(STATE, "play%s.json" % tail)
+        self.pid = os.path.join(STATE, "pid%s.json" % tail)  # the Studio process started for this window
         self.place = os.path.join(ROOT, "build", self.file)
 
 
@@ -118,22 +118,32 @@ class Mcp:
             if d.get("id") == self.n and ("result" in d or "error" in d):
                 return d
 
-    def studios(self, tries=1):
-        """Windows report in one by one, some after 10 s, so wait for every window Windows says is open."""
-        end = time.time() + max(20, tries)
+    def studios(self, tries=1, only=None, limit=20):
+        """Windows report in one by one, some after 10 s, so wait for every open window, or just for your own (only)."""
+        end = time.time() + max(limit, tries)
         while True:
             d = self.rpc("tools/call", {"name": "list_roblox_studios", "arguments": {}})
             try:
                 found = json.loads(d["result"]["content"][0]["text"])["studios"]
             except (KeyError, ValueError, IndexError):
                 found = []
-            if open_windows() <= {s.get("file") for s in found} or time.time() > end:
+            wanted = open_windows() & ({only.file} if only else {s.file for s in ALL})
+            if wanted <= {s.get("file") for s in found} or time.time() > end:
                 return found
             time.sleep(0.7)
 
+    def sees(self, slot):
+        """This window as Studio reports it right now, without waiting for the other windows."""
+        d = self.rpc("tools/call", {"name": "list_roblox_studios", "arguments": {}})
+        try:
+            found = json.loads(d["result"]["content"][0]["text"])["studios"]
+        except (KeyError, ValueError, IndexError):
+            return None
+        return next((s for s in found if s.get("file") == slot.file), None)
+
     def ours(self, slot, tries=6):
         for i in range(tries):
-            for s in self.studios():
+            for s in self.studios(only=slot):
                 if s.get("file") == slot.file:
                     return s
             if i < tries - 1:
@@ -225,7 +235,7 @@ def take(agent, minutes):
             if alive and alive[0] != os.path.basename(ticket):
                 why = "queue: %d before you" % alive.index(os.path.basename(ticket))
             else:
-                studios = mcp.studios(5)
+                studios = mcp.studios(3, limit=3)
                 if user_busy(studios):
                     why = "the owner is using Studio"
                 else:
@@ -263,60 +273,68 @@ def guard(agent):
     fail("You do not hold Studio. Run: python tools/studio.py take %s" % agent, 4)
 
 
+def window_pids():
+    """{title: pid} of every visible Studio main window."""
+    found = {}
+    proto = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def each(handle, _):
+        handle = ctypes.c_void_p(handle)
+        text = ctypes.create_unicode_buffer(400)
+        ctypes.windll.user32.GetWindowTextW(handle, text, 400)
+        if text.value.endswith("Roblox Studio") and ctypes.windll.user32.IsWindowVisible(handle):
+            pid = ctypes.c_ulong()
+            ctypes.windll.user32.GetWindowThreadProcessId(handle, ctypes.byref(pid))
+            found[pid.value] = (text.value, handle.value)
+        return True
+    ctypes.windll.user32.EnumWindows(proto(each), None)
+    return found
+
+
+def close_window(slot):
+    """Ends only the Studio process that shows this slot's place, or the one we started for it that lost its place."""
+    known = read(slot.pid) or {}
+    for pid, (title, handle) in window_pids().items():
+        mine = title.lower().startswith(slot.place.lower() + " ")  # full path: never another project's game.rbxl
+        orphan = title == "Roblox Studio" and known.get("pid") == pid
+        if not (mine or orphan):
+            continue
+        ctypes.windll.user32.PostMessageW(ctypes.c_void_p(handle), 0x10, 0, 0)
+        process = ctypes.windll.kernel32.OpenProcess(0x100001, False, pid)  # SYNCHRONIZE | TERMINATE
+        if process:
+            if ctypes.windll.kernel32.WaitForSingleObject(process, 8000) != 0:
+                ctypes.windll.kernel32.TerminateProcess(process, 0)
+                ctypes.windll.kernel32.WaitForSingleObject(process, 5000)
+            ctypes.windll.kernel32.CloseHandle(process)
+
+
 def reload_place(mcp, slot):
-    r = subprocess.run([ROJO, "build", ROOT, "-o", slot.place + ".new.rbxl"], capture_output=True, text=True)
+    """Restarts only this window, so a slow Studio never holds up the others."""
+    fresh = slot.place + ".new.rbxl"
+    r = subprocess.run([ROJO, "build", ROOT, "-o", fresh], capture_output=True, text=True)
     if r.returncode:
         fail("rojo build failed:\n" + r.stdout + r.stderr)
-    end = time.time() + 180
-    while True:
+    for attempt in range(2):
         try:
-            os.close(os.open(SWITCH, os.O_CREAT | os.O_EXCL))
-            break
-        except FileExistsError:
-            try:
-                if time.time() - os.path.getmtime(SWITCH) > 150:
-                    os.remove(SWITCH)
-                    continue
-            except OSError:
-                continue
-            if time.time() > end:
-                fail("another window is still switching places")
+            studio = mcp.sees(slot)
+            if studio:
+                if studio.get("mode") != "Edit":
+                    set_play(mcp, studio, slot, False)
+                mcp.tool("save_place", {}, studio, 15)  # avoids the save prompt; the file is replaced right after
+        except SystemExit:
+            print("the old window did not answer, restarting it")
+        close_window(slot)
+        shutil.copyfile(fresh, slot.place)
+        started = subprocess.Popen([newest("RobloxStudioBeta.exe"), slot.place], creationflags=subprocess.DETACHED_PROCESS)
+        with open(slot.pid, "w") as f:
+            json.dump({"pid": started.pid}, f)
+        end = time.time() + 60
+        while time.time() < end:
+            if mcp.sees(slot):
+                print("reloaded")
+                return
             time.sleep(1)
-    try:
-        switch_place(mcp, slot)
-    finally:
-        if os.path.exists(SWITCH):
-            os.remove(SWITCH)
-    print("reloaded")
-
-
-def switch_place(mcp, slot):
-    studio = mcp.ours(slot, 3)
-    if studio and studio.get("mode") != "Edit":
-        set_play(mcp, studio, slot, False)
-        time.sleep(2)
-    before = {s["id"] for s in mcp.studios(3)}
-    if studio:
-        mcp.tool("save_place", {}, studio)  # avoids the save prompt; the file is replaced right after
-        ok, out = mcp.tool("close_place", {}, studio, 100)
-        if not ok:
-            fail("close_place: " + text_of(out))
-        before.discard(studio["id"])
-    os.replace(slot.place + ".new.rbxl", slot.place)
-    empty = None
-    for _ in range(10 if studio else 0):
-        empty = next((s for s in mcp.studios(2) if not s.get("file") and s["id"] not in before), None)
-        if empty:
-            break
-        time.sleep(1)
-    if empty:
-        ok, out = mcp.tool("open_place", {"file_path": slot.place}, empty, 120)
-        if not ok:
-            fail("open_place: " + text_of(out))
-    else:
-        subprocess.Popen([newest("RobloxStudioBeta.exe"), slot.place], creationflags=subprocess.DETACHED_PROCESS)
-    if not mcp.ours(slot, 90):
-        fail("Studio did not come back with " + slot.file)
+    fail("Studio did not come back with " + slot.file)
 
 
 def main(a):
@@ -347,11 +365,11 @@ def main(a):
     slot = guard(agent)
     mcp = Mcp()
     if cmd == "reload":
-        if user_busy(mcp.studios(5)):
+        if user_busy(mcp.studios(only=slot)):
             fail("The owner is using Studio. Stop and wait with: take", 3)
         return reload_place(mcp, slot)
     studio = mcp.ours(slot)
-    if user_busy(mcp.studios()):
+    if user_busy(mcp.studios(only=slot)):
         fail("The owner is using Studio. Stop and wait with: take", 3)
     if cmd == "release":
         if studio and studio.get("mode") != "Edit":
