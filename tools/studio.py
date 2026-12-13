@@ -1,8 +1,10 @@
-"""The only way agents may touch Roblox Studio. One Studio, one agent at a time.
+"""The only way agents may touch Roblox Studio. Three windows, one agent per window.
 
-  python tools/studio.py take <agent> [minutes]   wait in the queue, then own Studio (default 8, max 15 min)
+`take` gives you a free window and every later command finds it by your name.
+
+  python tools/studio.py take <agent> [minutes]   wait in the queue, then own one window (default 8, max 15 min)
   python tools/studio.py release <agent>          stop play mode and hand Studio over
-  python tools/studio.py reload <agent>           rojo build + reopen build/game.rbxl in Studio
+  python tools/studio.py reload <agent>           rojo build + reopen the place in your window (opens it if missing)
   python tools/studio.py play|stop <agent>        start / stop a playtest
   python tools/studio.py log <agent> [regex]      Studio output, optionally only matching lines
   python tools/studio.py shot <agent> <out.png> [x y z  lookx looky lookz]
@@ -14,13 +16,14 @@
 
 Exit codes: 0 ok, 1 error, 3 the owner is using Studio, 4 you do not hold the lock, 5 queue timeout.
 """
-import base64, glob, json, os, queue, re, subprocess, sys, threading, time
+import base64, ctypes, glob, json, os, queue, re, subprocess, sys, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.join(ROOT, ".studio")
-LOCK, PLAY = os.path.join(STATE, "lock.json"), os.path.join(STATE, "play.json")
 USER, QUEUE = os.path.join(STATE, "USER"), os.path.join(STATE, "queue")
-PLACE = os.path.join(ROOT, "build", "game.rbxl")
+SWITCH = os.path.join(STATE, "switch")  # held while a window closes one place and opens another
+SLOTS = 3
+MIN_FREE_GB = 4.0  # a new window needs about 3 GB
 ROJO = os.environ.get("ROJO") or os.path.join(os.path.dirname(ROOT), "narzedzia", "bin", "rojo.exe")
 WAIT_LIMIT = 40 * 60
 # Nothing here can publish, spend Robux, upload or talk to Open Cloud.
@@ -35,6 +38,28 @@ ALLOWED = {
 def fail(text, code=1):
     print(text)
     sys.exit(code)
+
+
+class Slot:
+    def __init__(self, n):
+        tail = "" if n == 1 else str(n)
+        self.n, self.file = n, "game%s.rbxl" % tail
+        self.lock = os.path.join(STATE, "lock%s.json" % tail)
+        self.play = os.path.join(STATE, "play%s.json" % tail)
+        self.place = os.path.join(ROOT, "build", self.file)
+
+
+ALL = [Slot(n + 1) for n in range(SLOTS)]
+
+
+def free_gb():
+    class Status(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+            (n, ctypes.c_ulonglong) for n in ("total", "free", "tp", "fp", "tv", "fv", "fe")]
+    s = Status()
+    s.size = ctypes.sizeof(s)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s))
+    return s.free / 2 ** 30
 
 
 def versions():
@@ -87,10 +112,13 @@ class Mcp:
                 return found
             time.sleep(1)
 
-    def ours(self, tries=6):
-        for s in self.studios(tries):
-            if s.get("file") == "game.rbxl" or s.get("name") == "game.rbxl":
-                return s
+    def ours(self, slot, tries=6):
+        for i in range(tries):
+            for s in self.studios():
+                if s.get("file") == slot.file:
+                    return s
+            if i < tries - 1:
+                time.sleep(1)
         return None
 
     def tool(self, name, args, studio=None, timeout=90):
@@ -114,23 +142,45 @@ def read(path):
         return None
 
 
-def user_busy(studio):
+def user_busy(studios):
     """The owner plays when they reserved Studio, or when play mode runs and none of us started it."""
     if os.path.exists(USER):
         return True
-    return bool(studio) and studio.get("mode") not in (None, "Edit") and not os.path.exists(PLAY)
+    ours = {s.file: s for s in ALL}
+    for s in studios:
+        if s.get("file") and s.get("mode") not in (None, "Edit"):
+            if s["file"] not in ours or not os.path.exists(ours[s["file"]].play):
+                return True
+    return False
 
 
-def set_play(mcp, studio, on):
+def set_play(mcp, studio, slot, on):
     if on:
-        with open(PLAY, "w") as f:
+        with open(slot.play, "w") as f:
             f.write("{}")
     ok, out = mcp.tool("start_stop_play", {"is_start": on}, studio, 120)
-    if not on and ok and os.path.exists(PLAY):
-        os.remove(PLAY)
-    if on and not ok:
-        os.remove(PLAY)
+    if on != ok and os.path.exists(slot.play):  # failed start or successful stop
+        os.remove(slot.play)
     return ok, text_of(out)
+
+
+def pick(studios, agent):
+    """A free window for the agent, or the reason why there is none."""
+    open_files = {s.get("file") for s in studios}
+    soonest, usable = None, []
+    for slot in ALL:
+        lock = read(slot.lock)
+        if lock and lock["agent"] == agent:
+            return slot, ""
+        if lock and lock["until"] > time.time():
+            soonest = min(soonest or lock["until"], lock["until"])
+        elif slot.file in open_files:
+            usable.insert(0, slot)
+        elif free_gb() >= MIN_FREE_GB:
+            usable.append(slot)
+    if usable:
+        return usable[0], ""
+    return None, "all windows busy for %d s more" % ((soonest or time.time()) - time.time())
 
 
 def take(agent, minutes):
@@ -152,32 +202,30 @@ def take(agent, minutes):
                         os.remove(os.path.join(QUEUE, t))
                 except OSError:
                     pass
-            lock = read(LOCK)
-            expired = lock and lock["until"] < time.time()
-            if lock and lock["agent"] == agent:
-                expired = True
             why = ""
             if alive and alive[0] != os.path.basename(ticket):
                 why = "queue: %d before you" % alive.index(os.path.basename(ticket))
-            elif lock and not expired:
-                why = "held by %s for %d s more" % (lock["agent"], lock["until"] - time.time())
             else:
-                studio = mcp.ours(1)
-                if user_busy(studio):
+                studios = mcp.studios(5)
+                if user_busy(studios):
                     why = "the owner is using Studio"
                 else:
-                    if studio and studio.get("mode") != "Edit":
-                        set_play(mcp, studio, False)
-                    if lock:
-                        os.remove(LOCK)
-                    try:
-                        fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-                    except FileExistsError:
-                        continue
-                    with os.fdopen(fd, "w") as f:
-                        json.dump({"agent": agent, "until": time.time() + minutes * 60}, f)
-                    print("Studio is yours, %s, for %g min" % (agent, minutes))
-                    return
+                    slot, why = pick(studios, agent)
+                    if slot:
+                        studio = next((s for s in studios if s.get("file") == slot.file), None)
+                        if studio and studio.get("mode") != "Edit":
+                            set_play(mcp, studio, slot, False)
+                        if os.path.exists(slot.lock):
+                            os.remove(slot.lock)
+                        try:
+                            fd = os.open(slot.lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                        except FileExistsError:
+                            continue
+                        with os.fdopen(fd, "w") as f:
+                            json.dump({"agent": agent, "until": time.time() + minutes * 60}, f)
+                        print("Studio window %d is yours, %s, for %g min%s" % (
+                            slot.n, agent, minutes, "" if studio else ". It is closed: start with reload"))
+                        return
             if why.split(" for ")[0] != told:
                 told = why.split(" for ")[0]
                 print("waiting: " + why, flush=True)
@@ -189,39 +237,67 @@ def take(agent, minutes):
 
 
 def guard(agent):
-    lock = read(LOCK)
-    if not lock or lock["agent"] != agent or lock["until"] < time.time():
-        fail("You do not hold Studio. Run: python tools/studio.py take %s" % agent, 4)
+    for slot in ALL:
+        lock = read(slot.lock)
+        if lock and lock["agent"] == agent and lock["until"] > time.time():
+            return slot
+    fail("You do not hold Studio. Run: python tools/studio.py take %s" % agent, 4)
 
 
-def reload_place(mcp):
-    studio = mcp.ours(3)
+def reload_place(mcp, slot):
+    r = subprocess.run([ROJO, "build", ROOT, "-o", slot.place + ".new.rbxl"], capture_output=True, text=True)
+    if r.returncode:
+        fail("rojo build failed:\n" + r.stdout + r.stderr)
+    end = time.time() + 180
+    while True:
+        try:
+            os.close(os.open(SWITCH, os.O_CREAT | os.O_EXCL))
+            break
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(SWITCH) > 150:
+                    os.remove(SWITCH)
+                    continue
+            except OSError:
+                continue
+            if time.time() > end:
+                fail("another window is still switching places")
+            time.sleep(1)
+    try:
+        switch_place(mcp, slot)
+    finally:
+        if os.path.exists(SWITCH):
+            os.remove(SWITCH)
+    print("reloaded")
+
+
+def switch_place(mcp, slot):
+    studio = mcp.ours(slot, 3)
+    if studio and studio.get("mode") != "Edit":
+        set_play(mcp, studio, slot, False)
+        time.sleep(2)
+    before = {s["id"] for s in mcp.studios(3)}
     if studio:
-        if studio.get("mode") != "Edit":
-            set_play(mcp, studio, False)
-            time.sleep(2)
-        mcp.tool("save_place", {}, studio)  # avoids the save prompt; the file is rebuilt right after
+        mcp.tool("save_place", {}, studio)  # avoids the save prompt; the file is replaced right after
         ok, out = mcp.tool("close_place", {}, studio, 100)
         if not ok:
             fail("close_place: " + text_of(out))
-    r = subprocess.run([ROJO, "build", ROOT, "-o", PLACE], capture_output=True, text=True)
-    if r.returncode:
-        fail("rojo build failed:\n" + r.stdout + r.stderr)
+        before.discard(studio["id"])
+    os.replace(slot.place + ".new.rbxl", slot.place)
     empty = None
-    for _ in range(10 if studio else 1):
-        empty = next((s for s in mcp.studios(2) if not s.get("file") and not s.get("placeId")), None)
+    for _ in range(10 if studio else 0):
+        empty = next((s for s in mcp.studios(2) if not s.get("file") and s["id"] not in before), None)
         if empty:
             break
         time.sleep(1)
-    if empty and studio:
-        ok, out = mcp.tool("open_place", {"file_path": PLACE}, empty, 120)
+    if empty:
+        ok, out = mcp.tool("open_place", {"file_path": slot.place}, empty, 120)
         if not ok:
             fail("open_place: " + text_of(out))
     else:
-        subprocess.Popen([newest("RobloxStudioBeta.exe"), PLACE], creationflags=subprocess.DETACHED_PROCESS)
-    if not mcp.ours(60):
-        fail("Studio did not come back with game.rbxl")
-    print("reloaded")
+        subprocess.Popen([newest("RobloxStudioBeta.exe"), slot.place], creationflags=subprocess.DETACHED_PROCESS)
+    if not mcp.ours(slot, 90):
+        fail("Studio did not come back with " + slot.file)
 
 
 def main(a):
@@ -236,7 +312,9 @@ def main(a):
             os.remove(USER)
         return print("Studio reserved for the owner" if os.path.exists(USER) else "Studio open for agents")
     if cmd == "status":
-        return print(json.dumps({"lock": read(LOCK), "user": os.path.exists(USER), "studios": Mcp().studios(5)}, indent=1))
+        return print(json.dumps({"windows": {s.n: read(s.lock) for s in ALL}, "user": os.path.exists(USER),
+                                 "waiting": sorted(os.listdir(QUEUE)) if os.path.isdir(QUEUE) else [],
+                                 "studios": [(s.get("file"), s.get("mode")) for s in Mcp().studios(5)]}, indent=1))
     if cmd == "tools":
         for t in Mcp().rpc("tools/list", {})["result"]["tools"]:
             if t["name"] in ALLOWED and (len(a) < 2 or a[1] == t["name"]):
@@ -247,22 +325,24 @@ def main(a):
     agent, rest = a[1], a[2:]
     if cmd == "take":
         return take(agent, float(rest[0]) if rest else 8)
-    guard(agent)
+    slot = guard(agent)
     mcp = Mcp()
-    studio = mcp.ours()
-    if user_busy(studio):
+    if cmd == "reload":
+        if user_busy(mcp.studios(5)):
+            fail("The owner is using Studio. Stop and wait with: take", 3)
+        return reload_place(mcp, slot)
+    studio = mcp.ours(slot)
+    if user_busy(mcp.studios()):
         fail("The owner is using Studio. Stop and wait with: take", 3)
     if cmd == "release":
         if studio and studio.get("mode") != "Edit":
-            set_play(mcp, studio, False)
-        os.remove(LOCK)
+            set_play(mcp, studio, slot, False)
+        os.remove(slot.lock)
         return print("released")
-    if cmd == "reload":
-        return reload_place(mcp)
     if not studio:
-        fail("game.rbxl is not open in Studio. Run: reload")
+        fail(slot.file + " is not open in Studio. Run: reload")
     if cmd in ("play", "stop"):
-        ok, out = set_play(mcp, studio, cmd == "play")
+        ok, out = set_play(mcp, studio, slot, cmd == "play")
     elif cmd == "log":
         ok, content = mcp.tool("get_console_output", {}, studio)
         out = text_of(content)
@@ -280,7 +360,7 @@ def main(a):
                 args.update(camera_position=v[:3], look_at_position=v[3:])
             name, target = "screen_capture", os.path.abspath(rest[0])
         else:
-            name, target = rest[0], os.path.join(STATE, "call")
+            name, target = rest[0], os.path.join(STATE, "call%d" % slot.n)
             if name not in ALLOWED:
                 fail(name + " is not allowed in this project")
             with open(rest[1], encoding="utf-8") as f:
