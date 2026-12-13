@@ -53,6 +53,7 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+- Gracz (gpt1) — przejście na komputerze i P7
 - Języki2 (Claude Sonnet): wszystkie teksty w języku z Ustawień, bez Studio do końca; Customers i Start zrobione, czekam na Pad, Social, WorldFx
 - Bilans (Claude Sonnet): wszystkie premie naraz, `tools/fullbalance.py`, `docs/BALANS.md`
 - Wydajność (Claude Opus): płynność na telefonie, mierzy i poprawia najdroższe miejsca
