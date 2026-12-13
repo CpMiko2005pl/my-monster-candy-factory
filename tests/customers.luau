@@ -79,3 +79,14 @@ for n = 1, 6 do
 end
 assert(Q.budget(1, 150) < Q.budget(1, 25))
 print("Customers OK", slow, fast, peak)
+local layout = require("../src/client/Customers/Layout")
+for _, size in { { 320, 480 }, { 568, 260 }, { 844, 390 }, { 1450, 764 } } do
+	local w, h = size[1], size[2]
+	for x = 0, w, 10 do
+		for y = 0, h, 10 do
+			local bx, by, body = layout(w, h, x, y, y + 24)
+			assert(bx >= 77 and bx <= w - 77 and by >= 64 and by <= h - 110)
+			assert(not body or y + 24 + 34 <= h - 110 or math.abs(x - w / 2) < w * 0.25)
+		end
+	end
+end

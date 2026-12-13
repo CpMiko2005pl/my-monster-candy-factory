@@ -146,10 +146,20 @@ function Lane.new(
 		step = function(t: number, limit: number, players: { Vector3 }): number
 			now = t
 			obstacles = players
-			if #q.line + #q.exits > limit then
-				clear()
+			while #q.line + #q.exits > limit do
+				local g = table.remove(q.exits) or table.remove(q.line)
+				if g then
+					discard(active[g.id])
+					active[g.id] = nil
+				end
 			end
-			Queue.step(q, now, #menu, limit, event)
+			local open = true
+			for _, p in obstacles do
+				if (entry - p).Magnitude < 3 then
+					open = false
+				end
+			end
+			Queue.step(q, now, if open then #menu else 0, limit, event)
 			local part = effect
 			if part then
 				local giving = part == candy

@@ -69,6 +69,9 @@ function Queue.step(q: Lane, now: number, machines: number, cap: number, event: 
 			table.insert(q.exits, g)
 			break
 		elseif g.phase == "paid" then
+			if #q.exits > 0 then
+				continue
+			end
 			local duration = event(g.id, "aside", slot)
 			if duration then
 				g.phase = "aside"
@@ -78,10 +81,12 @@ function Queue.step(q: Lane, now: number, machines: number, cap: number, event: 
 			if slot > 1 and line[slot - 1].slot >= slot then
 				continue
 			end
-			local duration = event(g.id, "walk", slot)
+			-- Recheck the path at every position, even on an empty lane.
+			local target = g.slot - 1
+			local duration = event(g.id, "walk", target)
 			if duration then
 				g.phase = "walk"
-				g.slot = slot
+				g.slot = target
 				g.due = now + duration
 			end
 		elseif slot == 1 then

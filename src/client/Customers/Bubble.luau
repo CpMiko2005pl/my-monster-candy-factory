@@ -1,5 +1,6 @@
 --!strict
 local player = game:GetService("Players").LocalPlayer
+local layout = require(script.Parent.Layout)
 local polish = game:GetService("LocalizationService").RobloxLocaleId:sub(1, 2) == "pl"
 local hex = Color3.fromHex
 local navy, cream, gold, mint, pink = hex("2A2350"), hex("FFF1DC"), hex("FFCA44"), hex("5FE3B4"), hex("FF6FB5")
@@ -80,10 +81,10 @@ return function(pos: Vector3, flavor: string, color: Color3, click: () -> ())
 				return
 			end
 			local top = camera:WorldToScreenPoint(pos + Vector3.yAxis * 5)
-			local y = math.clamp(top.Y, 70, math.max(70, size.Y - 115))
-			b.Position = UDim2.fromOffset(math.clamp(point.X, 82, math.max(82, size.X - 82)), y)
+			local x, y, showBody = layout(size.X, size.Y, point.X, top.Y, point.Y)
+			b.Position = UDim2.fromOffset(x, y)
 			body.Position = UDim2.fromOffset(point.X, point.Y)
-			body.Visible = point.Y < size.Y - 110 or math.abs(point.X - size.X / 2) < size.X * 0.25
+			body.Visible = showBody
 			bar.Size = UDim2.fromScale(math.clamp(left, 0, 1), 1)
 			if result ~= nil then
 				b.Text = if result

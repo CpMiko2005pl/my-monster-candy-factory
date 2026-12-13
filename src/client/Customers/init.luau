@@ -11,7 +11,7 @@ local bubble = require(script.Bubble)
 type ReturnTypeLane = { destroy: () -> (), step: (number, number, { Vector3 }) -> number }
 type ReturnTypeBubble = { destroy: () -> (), update: (number, boolean, boolean?) -> () }
 type Options = { factory: Model, monsters: Lane.Provider, serve: ((number) -> ())? }
-type Order = { id: number, flavor: string, remaining: number, speciesId: string? }
+type Order = { id: number, flavor: string, expiresAt: number, species: number | string }
 type Site = { distance: number, at: Vector3, nextAt: number, quota: number, update: (number, number, { Player }) -> () }
 local sites: { Site } = {}
 local connection: RBXScriptConnection? = nil
@@ -64,9 +64,25 @@ function Customers.start(options: Options)
 	local deadline, finish, lastId = 0, 0, 0
 	local pending, leaving = false, false
 	local result: boolean? = nil
-	local spot = origin * CFrame.new(29, 0.4, 10) * CFrame.Angles(0, math.rad(55), 0)
+	local spot = origin * CFrame.new(28.5, 0.61, 10) * CFrame.Angles(0, math.rad(125), 0)
+	local podium = Instance.new("Part")
+	podium.Name = "GourmetSpot"
+	podium.Anchored = true
+	podium.CanCollide = false
+	podium.CanTouch = false
+	podium.CanQuery = false
+	podium.Shape = Enum.PartType.Cylinder
+	podium.Size = Vector3.new(0.21, 4.7, 4.7)
+	podium.CFrame = origin * CFrame.new(28.5, 0.505, 10) * CFrame.Angles(0, 0, math.pi / 2)
+	podium.Color = Color3.fromHex("FFCA44")
+	podium.Material = Enum.Material.Neon
+	podium.Transparency = 1
+	podium.Parent = root
 	local exit = origin * CFrame.new(39, 0, 14) * CFrame.Angles(0, -math.pi / 2, 0)
 	local function removeGuest()
+		if podium.Parent then
+			podium.Transparency = 1
+		end
 		if ui then
 			ui.destroy()
 			ui = nil
@@ -88,7 +104,8 @@ function Customers.start(options: Options)
 		finish = time() + (if ok then guest.eat(current.flavor) else 1.4)
 	end
 	local function gourmet(order: Order)
-		if stopped or not serve or order.id <= lastId or order.remaining <= 0 then
+		local remaining = order.expiresAt - workspace:GetServerTimeNow()
+		if stopped or not serve or order.id <= lastId or remaining <= 0 then
 			return
 		end
 		local _, available = Queue.offer(purchases, factory:GetAttribute("Count") or 0)
@@ -102,9 +119,13 @@ function Customers.start(options: Options)
 		activeOrder = removeGuest
 		current = order
 		lastId = order.id
-		deadline = time() + order.remaining
+		deadline = time() + remaining
 		pending, leaving, result = false, false, nil
-		guest = provider.create(order.speciesId or species[#species].id, root, spot)
+		local id = order.species
+		local entry = if type(id) == "number" then species[id] else nil
+		local speciesId = if type(id) == "string" then id elseif entry then entry.id else species[#species].id
+		podium.Transparency = 0.12
+		guest = provider.create(speciesId, root, spot)
 		guest.idle()
 		local submit = serve
 		ui = bubble(spot.Position, order.flavor, Lane.color(order.flavor), function()
@@ -166,7 +187,7 @@ function Customers.start(options: Options)
 				end
 			end
 			if current and guest then
-				if result == nil and now >= deadline then
+				if result == nil and now >= deadline + (if pending then 2 else 0) then
 					gourmetResult(current.id, false)
 				end
 				if result ~= nil and now >= finish then
@@ -177,6 +198,7 @@ function Customers.start(options: Options)
 							ui.destroy()
 							ui = nil
 						end
+						podium.Transparency = 1
 						guest.walkTo(exit)
 						leaving = true
 						finish = now + 1.65
