@@ -1,19 +1,9 @@
 --!strict
 local player = game:GetService("Players").LocalPlayer
 local layout = require(script.Parent.Layout)
-local polish = game:GetService("LocalizationService").RobloxLocaleId:sub(1, 2) == "pl"
+local Language = require(script.Parent.Parent.Language)
 local hex = Color3.fromHex
 local navy, cream, gold, mint, pink = hex("2A2350"), hex("FFF1DC"), hex("FFCA44"), hex("5FE3B4"), hex("FF6FB5")
-local names = {
-	strawberry = { "Strawberry", "Truskawka" },
-	lime = { "Sour lime", "Limonka" },
-	chili = { "Chili", "Chili" },
-	fizzy = { "Soda", "Napój" },
-	mint = { "Ice mint", "Mięta" },
-	jelly = { "Jelly", "Galaretka" },
-	thunder = { "Thunder", "Grom" },
-	galaxy = { "Galaxy", "Galaktyka" },
-}
 local function round(parent: Instance, r: number)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, r)
@@ -39,10 +29,20 @@ return function(pos: Vector3, flavor: string, color: Color3, click: () -> ())
 	b.BackgroundColor3 = navy
 	b.TextColor3 = cream
 	b.TextSize = 17
-	b.Font = Enum.Font.FredokaOne
-	local label = names[flavor][if polish then 2 else 1]
-	b.Text = (if polish then "★  PODAJ  ★" else "★  SERVE  ★") .. "\n" .. label .. "\n"
 	b.Parent = gui
+	-- 0 = ready to serve, 1 = waiting for the server, 2 = served, 3 = missed
+	local state = 0
+	local function render()
+		local text = if state == 1
+			then "…\n" .. Language.t("f_" .. flavor) .. "\n"
+			elseif state == 2 then "✓  " .. Language.t("delicious")
+			elseif state == 3 then "×  " .. Language.t("missed")
+			else "★  " .. Language.t("serve") .. "  ★\n" .. Language.t("f_" .. flavor) .. "\n"
+		b.Text = text
+		b.Font = Language.font(text)
+	end
+	render()
+	local languageChanged = Language.changed:Connect(render)
 	round(b, 16)
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -66,6 +66,7 @@ return function(pos: Vector3, flavor: string, color: Color3, click: () -> ())
 	gui.Parent = player:WaitForChild("PlayerGui")
 	return {
 		destroy = function()
+			languageChanged:Disconnect()
 			gui:Destroy()
 		end,
 		update = function(left: number, pending: boolean, result: boolean?)
@@ -86,15 +87,15 @@ return function(pos: Vector3, flavor: string, color: Color3, click: () -> ())
 			body.Position = UDim2.fromOffset(point.X, point.Y)
 			body.Visible = showBody
 			bar.Size = UDim2.fromScale(math.clamp(left, 0, 1), 1)
+			local wanted = if result == nil then (if pending then 1 else 0) elseif result then 2 else 3
+			if wanted ~= state then
+				state = wanted
+				render()
+			end
 			if result ~= nil then
-				b.Text = if result
-					then (if polish then "✓  Pyszne!" else "✓  Delicious!")
-					else (if polish then "×  Nie podano" else "×  Missed")
 				stroke.Color = if result then mint else pink
 				track.Visible = false
 				body.Visible = false
-			elseif pending then
-				b.Text = "…\n" .. label .. "\n"
 			end
 		end,
 	}

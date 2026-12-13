@@ -10,6 +10,9 @@ local reference: { [string]: string } = {}
 for key, text in locale.en do
 	reference[key] = text
 end
+for key, text in require("../src/shared/Locales/en") do
+	reference[key] = text
+end
 local purchases = serde.decode("json", fs.readFile("src/shared/Purchases.json")).purchases
 for _, purchase in purchases do
 	reference["p_" .. purchase.id] = purchase.name
@@ -94,3 +97,30 @@ print(`locales: {#Locales.languages} languages x {(function()
 	end
 	return n
 end)()} keys ok`)
+
+-- Client files read the language from one shared place (src/client/Language.luau), never from RobloxLocaleId.
+-- Files that still read it, waiting for their owners (see TASKS.md). Remove a path from this list when fixed.
+local pending: { [string]: boolean } = {
+	["src/client/Ui/init.luau"] = true,
+	["src/client/QuestUi/init.luau"] = true,
+	["src/client/RecipeUi/init.luau"] = true,
+	["src/client/Social/init.luau"] = true,
+}
+local offenders: { string } = {}
+local function scan(dir: string)
+	for _, name in fs.readDir(dir) do
+		local path = dir .. "/" .. name
+		if fs.isDir(path) then
+			scan(path)
+		elseif path:match("%.luau$") and path ~= "src/client/Language.luau" and not pending[path] then
+			local source = fs.readFile(path)
+			if source:find("RobloxLocaleId", 1, true) or source:find(".LocaleId", 1, true) then
+				table.insert(offenders, path)
+			end
+		end
+	end
+end
+scan("src/client")
+if #offenders > 0 then
+	error("RobloxLocaleId outside Language.luau:\n" .. table.concat(offenders, "\n"))
+end

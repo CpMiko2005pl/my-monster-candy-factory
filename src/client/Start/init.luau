@@ -2,6 +2,7 @@
 -- Loading screen: full-screen title, a monster chewing a candy, one bar. See docs/START.md.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Language = require(script.Parent:WaitForChild("Language"))
 
 export type Handle = {
 	ready: () -> (),
@@ -73,7 +74,7 @@ local function label(
 	t.BackgroundTransparency = 1
 	t.Text = text
 	t.TextColor3 = color
-	t.Font = Enum.Font.FredokaOne
+	t.Font = Language.font(text)
 	t.TextScaled = true
 	t.TextWrapped = true
 	t.Parent = parent
@@ -193,8 +194,13 @@ local function show(playerGui: PlayerGui): Handle
 	local fill = frame(bar, "Fill", UDim2.fromScale(0, 1), UDim2.new(), MINT, 3)
 	corner(fill, 0.5)
 
-	local hint = label(column, "Hint", UDim2.new(1, 0, 0, 26), "Loading...", MINT, 20)
+	local hint = label(column, "Hint", UDim2.new(1, 0, 0, 26), Language.t("loading"), MINT, 20)
 	hint.LayoutOrder = 4
+	local languageChanged = Language.changed:Connect(function()
+		local text = Language.t("loading")
+		hint.Text = text
+		hint.Font = Language.font(text)
+	end)
 	hint.TextTransparency = 0.15
 
 	local shownAt = os.clock()
@@ -210,6 +216,7 @@ local function show(playerGui: PlayerGui): Handle
 			return
 		end
 		dead = true
+		languageChanged:Disconnect()
 		if connection then
 			connection:Disconnect()
 			connection = nil
