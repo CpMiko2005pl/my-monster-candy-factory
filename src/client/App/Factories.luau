@@ -48,13 +48,16 @@ local function attach(plot: Instance, m: Model, hud: any)
 	return scope.destroy
 end
 
-return function(hud: any)
+return function(hud: any, guests: any)
 	local scope = Scope.new()
 	for i = 1, S.plots do
 		scope.observe(workspace, "Plot" .. i, function(plot)
 			local group = Scope.new()
 			group.observe(plot, "Factory", function(m)
-				return attach(plot, m :: Model, hud)
+				local factory = Scope.new()
+				factory.add(attach(plot, m :: Model, hud))
+				factory.add(guests.attach(plot, m :: Model))
+				return factory.destroy
 			end)
 			return group.destroy
 		end)

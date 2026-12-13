@@ -1,0 +1,73 @@
+--!strict
+local player = game:GetService("Players").LocalPlayer
+local short = require(game:GetService("ReplicatedStorage").Shared.Format)
+local Scope = require(script.Parent.Scope)
+local Fx = require(script.Parent.Parent.Fx)
+local Network = require(script.Parent.Network)
+
+return function(net: typeof(Network()), hud: any)
+	local scope = Scope.new()
+	local pending: any = nil
+	local sites: { [Model]: any } = {}
+	local function deliver()
+		if not pending or pending.expiresAt <= workspace:GetServerTimeNow() then
+			return
+		end
+		for factory, site in sites do
+			if factory.Parent and factory.Parent:GetAttribute("Owner") == player.UserId then
+				site.gourmet(pending)
+				return
+			end
+		end
+	end
+	net.on("GourmetOrder", function(order)
+		pending = order
+		deliver()
+		Fx.notify()
+	end)
+	net.on("GourmetResult", function(id, ok, amount)
+		if pending and pending.id == id then
+			pending = nil
+		end
+		for factory, site in sites do
+			if factory.Parent and factory.Parent:GetAttribute("Owner") == player.UserId then
+				site.gourmetResult(id, ok)
+			end
+		end
+		if ok then
+			hud.notify("coins", "+" .. short(amount))
+			Fx.notify()
+		end
+	end)
+	local function attach(plot: Instance, m: Model)
+		local customers = script.Parent.Parent:FindFirstChild("Customers")
+		local monsters = script.Parent.Parent:FindFirstChild("Monsters")
+		if not customers or not customers:IsA("ModuleScript") or not monsters or not monsters:IsA("ModuleScript") then
+			return function() end
+		end
+		local site = require(customers).start({
+			factory = m,
+			monsters = require(monsters),
+			serve = function(id: number)
+				if plot:GetAttribute("Owner") == player.UserId then
+					net.send("ServeGourmet", id)
+				end
+			end,
+		})
+		sites[m] = site
+		local changed = plot:GetAttributeChangedSignal("Owner"):Connect(deliver)
+		deliver()
+		return function()
+			changed:Disconnect()
+			sites[m] = nil
+			site.destroy()
+		end
+	end
+	scope.add(function()
+		for _, site in sites do
+			site.destroy()
+		end
+		table.clear(sites)
+	end)
+	return { attach = attach, destroy = scope.destroy }
+end

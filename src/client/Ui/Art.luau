@@ -1,5 +1,6 @@
 --!strict
 local A = {}
+local species = require(game:GetService("ReplicatedStorage").Shared.MonsterSpecies).list
 local function hex(s: string)
 	return Color3.fromHex(s)
 end
@@ -150,37 +151,57 @@ function A.icon(p: Instance, key: string, x: number, y: number, size: number, in
 		end
 	else
 		local n = index or 1
-		local tint = if hidden then A.dark else ({ pink, mint, gold, A.blue, purple, hex("FF9174") })[(n - 1) % 6 + 1]
+		local entry = species[n]
+		local tint = if hidden then A.dark else hex(entry.bodyColor)
+		local accent = if hidden then tint else hex(entry.accentColor)
+		local detail = entry.detail
 		for _, s in { -1, 1 } do
 			shape(
 				20 + s * 11,
 				11,
-				if n % 3 == 0 then 13 else 8,
-				if n % 2 == 1 then 16 else 22,
-				tint,
-				if n % 4 == 0 then 2 else 8,
-				-s * (n % 3) * 20
+				if detail == "ears_round" then 14 else 8,
+				if detail == "ears_bunny" then 24 else 14,
+				accent,
+				if detail == "ears_cat" or detail == "horns" then 2 else 8,
+				s * 25
 			)
 		end
-		shape(20, 23, 36, 29, tint, if n % 2 == 0 then 9 else 15)
-		local page = math.floor((n - 1) / 6)
+		local wide = entry.body == "wide"
+		local face = shape(
+			20,
+			23,
+			if wide then 39 elseif entry.body == "tall" then 27 else 33,
+			if wide then 25 else 30,
+			tint,
+			15
+		)
+		if not hidden then
+			A.stroke(face, A.dark, 1)
+		end
+		local page = if detail == "sprout"
+				or detail == "antennae"
+				or detail == "unihorn"
+			then 1
+			elseif detail == "spikes" or detail == "tuft" or detail == "crest" then 2
+			elseif detail == "mushroom" or detail == "dome" then 3
+			else 0
 		if page == 1 then
 			shape(20, 9, 4, 13, tint)
-			shape(20, 5, 9, 9, if hidden then tint else gold)
+			shape(20, 5, 9, 9, accent)
 		elseif page == 2 then
 			for i = -1, 1 do
-				shape(20 + i * 8, 9, 10, 10, tint, 2, 45)
+				shape(20 + i * 8, 9, 10, 10, accent, 2, 45)
 			end
 		elseif page == 3 then
-			shape(20, 7, 24, 7, if hidden then tint else ink)
-			shape(20, 4, 14, 7, if hidden then tint else ink, 2)
+			shape(20, 7, 24, 7, accent)
+			shape(20, 4, 14, 7, accent, 2)
 		end
 		if hidden then
 			return
 		end
-		for _, s in (if n % 3 == 2 then { 0 } else { -1, 1 }) do
-			local cx = 20 + s * 8
-			shape(cx, 20, 14, 16, white)
+		for i = 1, entry.eyes do
+			local cx = 20 + (i - (entry.eyes + 1) / 2) * (if entry.eyes == 3 then 10 else 14)
+			shape(cx, 20, if entry.eyes == 3 then 10 else 14, 16, white)
 			shape(cx + 1, 21, 8, 11, ink)
 			shape(cx + 2, 18, 3, 3, white)
 		end
