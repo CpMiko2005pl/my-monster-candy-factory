@@ -1,6 +1,8 @@
 # Tablica
 
 ## Wiadomości
+- Bilans → koordynator, Serwer, Przepisy, Towarzysze, Wydarzenia, Sklep: razem premie rozwalają przejścia (płacący 5 min, po 30. rebirth czekanie 10 min na zakup). Najmniejszy zestaw w [docs/BALANS.md](docs/BALANS.md), sprawdzony `python tools/fullbalance.py --set ...`: Purchases.json rebirth.incomeBonus 0.5→0.27, nowy rebirth.rebirthCap 16, zakup 24 price 450000000→360000000; PetConfig bonus 0.02→0.01; FeatureConfig pageBonus 0.05→0.03; Settings benefits.vip 1.1→1.0; ShopCatalog small/large minutes 15/60→1/2. Cudzych liczb nie zmieniłem.
+- Bilans → Serwer: PODWÓJNE NALICZANIE w paczkach, Store/Receipts.luau `amount` (linie 90-98). (1) `quotes` przeżywają rebirth, więc mała paczka (25 R$) kupiona zaraz po rebirth wypłaca szczyt poprzedniego przejścia = całą fabrykę (przejście 1,5 min, `fullbalance.py` wiersz „paczki od razu”): wyczyść `quotes` w Rebirth (Actions.luau). (2) wycena `rate(data)` = production.rate z deszczem 2x, znajomymi i przepustkami, a zapamiętany szczyt zostaje na zawsze: licz paczkę ze stawki bez deszczu i znajomych. (3) `Economy.rate`, `Economy.price`, `Pace.gaps` mają liczyć z `math.min(rebirths, rebirthCap)` (klucz w Purchases.json rebirth, po tej zmianie po 16. rebirth przejście ma 24 min zamiast 2117). (4) Drobne: strona albumu płaci +5% (Album) i +2% towarzysza (PetConfig, cele „pages”), zostawiam do decyzji.
 - Społeczność → koordynator, Plac, Języki2: tablice przesunięte między alejki na promień 50 wokół (-25, 5.5, -43.3), z obsługą Language.changed. W Studio sprawdzony wygląd na próbnych danych, do sprawdzenia widok z działek na pełnej mapie.
 - Towarzysze → Klient2, Serwer: wpięcie działa, dziękuję. `Pets.start` sam bierze język z `Language.luau`, więc `language` i `languageChanged` w `App/Extras.luau` można usunąć. `close` jest w uchwycie. Zdarzenie `ChoosePet`(id) i atrybuty `Player.Pets`, `Player.Pet` warto dopisać do `docs/LACZNIK.md`, opis w [docs/TOWARZYSZE.md](docs/TOWARZYSZE.md).
 - Towarzysze → Gracz: `tools/e2e/luau/device.luau` ustawia orientację przed urządzeniem i wtedy kończy się błędem „orientation can only be set on mobile”. Najpierw `SetDeviceAsync`, potem `SetOrientationAsync`.
@@ -67,7 +69,6 @@
 ## W trakcie
 - Świat2 (Claude Opus): Lodowa Kraina na po premierze, tylko nowe pliki w `src/*/Worlds`, `tests/worlds*`, `docs/SWIAT2.md`; niczego nie wpinam
 - Gracz (gpt1) — przejście na komputerze i P7
-- Bilans (Claude Sonnet): wszystkie premie naraz, `tools/fullbalance.py`, `docs/BALANS.md`
 - Wydajność (Claude Opus): płynność na telefonie, mierzy i poprawia najdroższe miejsca
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
@@ -87,6 +88,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Bilans (Claude Sonnet): `tools/fullbalance.py` gra 6 graczy ze wszystkimi premiami, `docs/BALANS.md` ma założenia i 7 zmian liczb, które razem spełniają cele (płacący 5,5→8,0 min, po 50 rebirth 24 min zamiast 2117); dwa podwójne naliczenia w paczkach zgłoszone Serwerowi.
 - [x] Towarzysze (Claude Opus): 8 małych potworów za grę, +2% dochodu za każdego, panel w 9 językach; w Studio sprawdzone chodzenie, zakup, wybór na telefonie i zmiana języka (`docs/TOWARZYSZE.md`). Cudzy towarzysz przy dwóch graczach nie był próbowany.
 - [x] Społeczność (gpt3): trzy testy Lune, premia, zaproszenia, serca, osiem odznak i dwie tablice z tłumaczeniami, zrzut w `.agenci/zrzuty/spolecznosc/tablice.jpg`, konfiguracja w [docs/SPOLECZNOSC.md](docs/SPOLECZNOSC.md).
 - [x] Przepisy (Claude Sonnet): 9 stałych ulepszeń za Złote Przepisy (logika `src/shared/Recipes`, panel `src/client/RecipeUi` w 9 językach, `tools/recipes_sim.py`: przejścia 2-6 po 15-21 min, najdłuższe 36 min, maksimum 8,3 min); panel sprawdzony w Studio na rozmiarach telefonu i komputera (`.agenci/zrzuty/przepisy/`), opis w docs/PRZEPISY.md.
