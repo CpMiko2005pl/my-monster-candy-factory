@@ -9,6 +9,7 @@ local short = require(shared:WaitForChild("Format"))
 local Fx = require(script.Parent.Parent.Fx)
 local Ui = require(script.Parent.Parent:WaitForChild("Ui"))
 local Scope = require(script.Parent.Scope)
+local extras = require(script.Parent.Extras)
 local Network = require(script.Parent.Network)
 
 return function(net: typeof(Network()))
@@ -65,6 +66,8 @@ return function(net: typeof(Network()))
 		end,
 	})
 	scope.add(hud.destroy)
+	local panels = extras(net, hud)
+	scope.add(panels.destroy)
 	local previous = player:GetAttribute("Rebirths")
 	local function recipe()
 		local count = player:GetAttribute("Rebirths")
@@ -116,6 +119,7 @@ return function(net: typeof(Network()))
 			end
 		end
 		hud.setAlbum(entries)
+		panels.snapshot(data)
 	end)
 	net.on("Notice", function(kind, value)
 		if kind == "rain" then

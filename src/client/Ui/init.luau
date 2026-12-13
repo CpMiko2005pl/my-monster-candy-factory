@@ -159,6 +159,8 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	local income, recipe, day, reward, away = 0, 0, 1, 0, 0
 	local ready, available = false, false
 	local onPad = false
+	local upgrades: (() -> ())? = nil
+	local upgradeTitle = ""
 	local owned: { [string]: boolean } = {}
 	local quotes: { [string]: number } = {}
 	local album: { [number]: Entry } = {}
@@ -354,7 +356,8 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 				if i == 3 then purple elseif settings[key] then mint else A.pastel,
 				function()
 					if i == 3 then
-						lang = if lang == "en" then "pl" else "en"
+						local codes = locale.languages
+						lang = codes[(table.find(codes, lang) or 0) % #codes + 1]
 						languageChanged:Fire()
 					else
 						settings[key] = not settings[key]
@@ -468,7 +471,16 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 					show("")
 				end
 			end
-			button(body, "Action", t(caption), 0, h - 44, w, 44, if action then mint else A.pastel, action)
+			local actionWidth = w
+			local open = upgrades
+			if reset and open then
+				actionWidth = math.floor((w - 10) / 2)
+				button(body, "Upgrades", upgradeTitle, actionWidth + 10, h - 44, actionWidth, 44, gold, function()
+					show("")
+					open()
+				end)
+			end
+			button(body, "Action", t(caption), 0, h - 44, actionWidth, 44, if action then mint else A.pastel, action)
 		end
 		if changed then
 			pop(panel)
@@ -556,6 +568,13 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		income = n
 		rate.Text = string.format(t("rate"), short(n))
 		if active == "shop" and not passes then
+			show(active)
+		end
+	end
+	function handle.setUpgrades(title: string, open: () -> ())
+		upgradeTitle = title
+		upgrades = open
+		if active == "rebirth" then
 			show(active)
 		end
 	end
