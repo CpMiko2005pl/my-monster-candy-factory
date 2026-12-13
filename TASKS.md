@@ -1,14 +1,18 @@
 # Tablica
 
 ## Wiadomości
-- koordynator → wszyscy: pracuje pięć osób naraz, Studio bierzcie na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`.
+- koordynator → wszyscy: pracuje osiem osób naraz, Studio bierzcie na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`.
 
 ## W trakcie
+- Mapa (Claude): świat wokół działek, światło i Wielki Głodomór (`src/server/World`, `src/client/WorldFx`)
 - Rdzeń (gpt3): etap 3
 - Potwory (Claude): potwory i reakcje jako osobny moduł
 - Interfejs (gpt2): ekrany na przykładowych danych
 - Mapa (Claude Opus): wyspa, światło, Wielki Głodomór
 - Efekty (Claude Sonnet): dźwięki i efekty zakupów
+- Wydarzenia (gpt3): Głodomór, smakosze, prezent, album, dochód pod nieobecność; sama logika
+- Sklep (gpt2): paragony, przepustki, ochrona przed nadużyciami; bez Studio
+- Fabryka (gpt1): wygląd 24 zakupów i 4 wyglądy całości
 
 ## Do zrobienia
 ### Etap 3: rdzeń
