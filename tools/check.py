@@ -1,6 +1,8 @@
 """Everything that can be checked without Studio. Exit code 0 only when all steps pass."""
 import glob, os, subprocess, sys
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.environ.get("ROBLOX_TOOLS") or os.path.join(os.path.dirname(ROOT), "narzedzia", "bin")
 

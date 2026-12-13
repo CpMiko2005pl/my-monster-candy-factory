@@ -12,7 +12,7 @@ Reakcja jest zrozumiała bez czytania, dobrze wygląda na miniaturze i w krótki
 4. Nowa rzecz wyskakuje z efektem i dźwiękiem, fabryka widocznie rośnie.
 5. Na końcu rebirth („Nowa receptura”): fabryka od zera, dochód na stałe wyższy.
 
-Zajęcie dla aktywnych: co ok. 45 s przychodzi **smakosz** z zamówieniem. Obsłużenie go kliknięciem daje napiwek wart ok. 20 s dochodu. Zamówienie tworzy i rozlicza serwer.
+Zajęcie dla aktywnych: co ok. 45 s przychodzi **smakosz** z zamówieniem. Obsłużenie go kliknięciem daje napiwek wart ok. 10 s dochodu. Zamówienie tworzy i rozlicza serwer.
 
 ## Smaki i reakcje
 | Smak | Reakcja potwora |
@@ -43,10 +43,10 @@ Serwer ma 6 działek wokół olbrzymiego potwora. Sprzedaż wszystkich fabryk za
 ## Zakupy i rebirth
 Źródłem prawdy jest `src/shared/Purchases.json` (24 zakupy). `python tools/balance.py` liczy z niego czasy:
 - najdłuższe czekanie na jeden zakup w pierwszym przejściu: ok. 4 min,
-- pierwszy rebirth po ok. 43 min, kolejne po 29–37 min,
+- pierwszy rebirth po ok. 43 min bez żadnych bonusów, a z napiwkami i Głodomorem (`python tools/playtime.py`) po ok. 31 min u aktywnego i 36 min u zwykłego gracza,
 - rebirth daje +50% dochodu podstawowego, a ceny rosną 1,2 raza.
 
-To wynik modelu bez napiwków i bez nieobecności gracza. Trzeba go potwierdzić prawdziwą grą.
+To wynik modelu. Trzeba go potwierdzić prawdziwą grą.
 
 ## Powody, by wrócić
 - Album potworów: 24 gatunki, każda pełna strona daje +5% dochodu.

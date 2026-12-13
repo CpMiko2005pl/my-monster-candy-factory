@@ -33,7 +33,7 @@ for _, t in { 39, 60, 61 } do
 	assert(tip == 0)
 end
 local used, tip = M.serve(order, 59.99, order.id, 10.25)
-assert(M.valid(used) and tip == 205)
+assert(M.valid(used) and tip == math.floor(10.25 * C.tipSeconds))
 local _, twice = M.serve(used, 59.99, order.id, 10)
 assert(twice == 0)
 local expired = M.tick(order, 60, 0, 0, 1)

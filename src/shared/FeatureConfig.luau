@@ -13,6 +13,6 @@ return table.freeze({
 	orderMin = 40,
 	orderMax = 50,
 	orderLifetime = 20,
-	tipSeconds = 20,
+	tipSeconds = 10,
 	flavors = table.freeze({ "strawberry", "lime", "chili", "fizzy", "mint", "jelly", "thunder", "galaxy" }),
 })
