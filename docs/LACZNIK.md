@@ -22,3 +22,7 @@ Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek wida�
 - Rebirth następuje tylko przez `Rebirth`. Wejście na końcowy przycisk otwiera u klienta okno z potwierdzeniem, samo niczego nie zeruje.
 - Okno zakupu otwiera klient po kliknięciu gracza (`MarketplaceService`), serwer przyznaje po paragonie. Paczki monet tylko, gdy `quotes` ma wartość.
 - Klient nigdy nie wysyła kwot, dochodu ani gatunku.
+
+## Niespodzianki
+- Serwer wysyła `Surprise(rodzaj, id, dane)` do uczestnika. Rodzaje to Balloon, Gourmet, Meteor i Pinata. Dane zawierają phase (start, hit, burst, end), start i finish wg GetServerTimeNow, origin (CFrame), side, hits (ile zostało) i opcjonalnie coins.
+- Klient w zasięgu wysyła `Catch(id)` przez Guard. Jedno trafienie na żądanie.

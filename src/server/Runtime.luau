@@ -20,6 +20,7 @@ local Orders = require(script.Parent.Orders)
 local Production = require(script.Parent.Production)
 local F = require(shared.FeatureConfig)
 local Daily = require(shared.Quests.Daily)
+local Surprises = require(script.Parent.Surprises)
 local Net = require(script.Parent.Net)
 local Factory = require(script.Parent.Factory)
 
@@ -101,7 +102,9 @@ end
 local rainEnd = 0
 local function step()
 	local now = time()
+	Surprises.before()
 	production.step(now)
+	Surprises.after()
 	local hunger, untilTime = production.state()
 	workspace:SetAttribute("Hunger", hunger)
 	if untilTime ~= rainEnd then
@@ -211,6 +214,7 @@ local function leave(player: Player)
 		return
 	end
 	step()
+	Surprises.leave(player)
 	e.leaving = true
 	if e.friendConnection then
 		e.friendConnection:Disconnect()
@@ -338,6 +342,7 @@ local function join(player: Player)
 	Goals.enter(player, e)
 	e.model = Factory.restore(e.plot, session.data)
 	refresh(player, e)
+	Surprises.join(player, e)
 	player:SetAttribute("Ready", true)
 end
 
@@ -382,7 +387,11 @@ function Runtime.start()
 	end)
 	local actions = require(script.Parent.Net.Actions)(entries, Runtime.progress, inside, step, refresh)
 	Net.start(function(player: Player, name: string, ...: any)
-		if name == "ClientReady" then
+		if name == "Catch" then
+			if Runtime.progress(player) then
+				Surprises.catch(player, ...)
+			end
+		elseif name == "ClientReady" then
 			Runtime.resend(player)
 		else
 			actions(player, name, ...)
@@ -421,6 +430,7 @@ function Runtime.start()
 			analytics.flush()
 		end
 		step()
+		Surprises.tick(time())
 		for player, e in entries do
 			tickFactory(player, e)
 			if e.model and not e.leaving and time() >= e.nextSave and e.session.state == "active" then

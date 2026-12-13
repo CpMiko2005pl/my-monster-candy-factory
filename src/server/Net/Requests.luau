@@ -15,7 +15,9 @@ local Requests = {}
 function Requests.valid(name: string, ...: any): boolean
 	local a, b = ...
 	local count = select("#", ...)
-	if name == "ClaimQuest" then
+	if name == "Catch" then
+		return count == 1 and Guard.id(a)
+	elseif name == "ClaimQuest" then
 		return count == 1 and Guard.id(a) and a <= QuestConfig.perDay
 	elseif name == "RedeemCode" then
 		return count == 1 and Guard.text(a, CodeConfig.maxLength)

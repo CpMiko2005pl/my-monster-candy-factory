@@ -15,6 +15,7 @@ return table.freeze({
 	partyHits = 7,
 	extraHits = 2,
 	share = 0.2,
+	partyShare = 0.05,
 	seconds = { Balloon = 4, Gourmet = 5, Meteor = 6, Pinata = 8 },
 	maxCoins = 2 ^ 53 - 1,
 	kinds = { "Balloon", "Gourmet", "Meteor" },

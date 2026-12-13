@@ -3,6 +3,7 @@ return table.freeze({
 	serveRadius = 48,
 	requestRadius = 240,
 	cooldowns = {
+		Catch = 0.32,
 		ClaimQuest = 0.5,
 		RedeemCode = 1,
 		BuyRecipe = 0.3,

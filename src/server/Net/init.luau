@@ -16,6 +16,7 @@ function Net.start(dispatch: (Player, string, ...any) -> ())
 		events[name] = remote
 		return remote
 	end
+	create("Surprise")
 	for _, name in { "Snapshot", "Notice", "GourmetOrder", "GourmetResult", "Quests", "CodeResult" } do
 		create(name)
 	end
