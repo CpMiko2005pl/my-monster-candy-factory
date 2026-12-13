@@ -15,7 +15,7 @@ Serwer → klient (RemoteEvent):
 - `GourmetOrder`: {id, species, flavor, expiresAt (GetServerTimeNow)}. `GourmetResult`: (id, ok, coins).
 
 Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek widać w Snapshot, Notice i atrybutach):
-- `ServeGourmet`(id), `ClaimGift`(), `Rebirth`(), `SetSetting`(key, value), `Quote`(), `Like`(numer działki).
+- `ServeGourmet`(id), `ClaimGift`(), `Rebirth`(), `SetSetting`(key, value), `Quote`(), `Like`(numer działki), `ShopOpened`() (tylko do statystyk).
 
 ## Ustalenia
 - Rebirth następuje tylko przez `Rebirth`. Wejście na końcowy przycisk otwiera u klienta okno z potwierdzeniem, samo niczego nie zeruje.
