@@ -57,10 +57,10 @@ for _, u in w.recipes do
 		assert(taken.id ~= u.id)
 	end
 end
-local previous, men = 0, {}
+local previous, known = 0, {}
 for _, man in w.snowmen do
-	assert(man.balls >= previous and man.balls <= 20 and not men[man.id], man.id)
-	previous, men[man.id] = man.balls, true
+	assert(man.balls >= previous and man.balls <= 20 and not known[man.id], man.id)
+	previous, known[man.id] = man.balls, true
 end
 
 -- Snowball: an honest walk makes one full ball, standing still and teleporting make nothing more.
@@ -148,7 +148,19 @@ local old1 = p.rebirths
 assert(E.rebirth(c, s) and s.count == 0 and s.snowmen == #w.snowmen and p.rebirths == old1)
 assert(Progress.recipeRuns(p) == old1 + 1 and Progress.visitors(w, s) == 12)
 E.buy(c, s, c.purchases[1].id)
-assert(math.abs(Progress.rate(c, w, s, 2, 1) - 2 * 1.5 * 1.2 * 1.05 * 2) < 1e-9)
+local men, page = 1 + w.snowmanBonus * #w.snowmen, 1 + w.album.pageBonus
+assert(math.abs(Progress.rate(c, w, s, 2, 1) - 2 * (1 + c.rebirth.incomeBonus) * men * page * 2) < 1e-9)
 assert(Progress.hasPet(w.pets[1], s) and Progress.hasPet(w.pets[2], s) and not Progress.hasPet(w.pets[4], s))
+-- Each world counts and caps its own rebirths, only the recipes are paid for the sum.
+assert(
+	w.album.pageBonus == require("../src/shared/FeatureConfig").pageBonus,
+	"an ice page is worth as much as an old one"
+)
+local cap = c.rebirth.rebirthCap
+s.rebirths, p.rebirths = cap + 5, cap + 9
+assert(E.effective(c, s.rebirths) == cap and Progress.recipeRuns(p) == 2 * cap + 14)
+local atCap = table.clone(s)
+atCap.rebirths = cap
+assert(E.price(c, s) == E.price(c, atCap) and E.rate(c, s) == E.rate(c, atCap))
 assert(Progress.valid(c, w, p.worlds))
 print(`ice world ok, {balls} balls for all snowmen`)

@@ -1,7 +1,8 @@
 {
 	"rebirth": {
-		"incomeBonus": 0.5,
-		"priceGrowth": 1.25
+		"incomeBonus": 0.27,
+		"rebirthCap": 16,
+		"priceGrowth": 1.2
 	},
 	"purchases": [
 		{

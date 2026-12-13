@@ -9,7 +9,7 @@ A new thing is something the player gets for the first time: a purchase, a monst
 or a level of a snow recipe. Repeated runs do not count. An hour of novelty: after each new thing at most FRESH minutes
 are counted, so waiting does not make the number bigger. The first world is measured with the same ruler.
 """
-import argparse, json, math, os, random, sys
+import argparse, json, math, os, random, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import playtime  # noqa: E402
@@ -21,7 +21,6 @@ STEP, SEEDS = 0.5, range(5)
 FRESH = 15.0  # minutes
 LONGEST = 240.0  # s without a purchase in the first run
 GOAL = 30.0  # hours the owner wants
-PET_BONUS, PAGE_BONUS = 0.02, 0.05
 OLD_PETS = [("purchases", 5), ("pages", 1), ("rebirths", 1), ("pages", 2), ("rebirths", 3), ("pages", 3), ("rebirths", 5), ("pages", 4)]
 # rolls: seconds between two snowballs as long as the player is waiting for coins anyway
 PLAYERS = {"active": dict(rolls=45), "casual": dict(rolls=110)}
@@ -32,6 +31,15 @@ def read(name):
         return json.load(f)
 
 
+def number(file, key):
+    """A bonus written as `key = 0.01` in src/shared, so this file never holds its own copy."""
+    with open(os.path.join(playtime.ROOT, "src", "shared", file), encoding="utf-8") as f:
+        return float(re.search(r"\b%s = ([\d.]+)" % key, f.read()).group(1))
+
+
+PET_BONUS, PAGE_BONUS = number("PetConfig.luau", "bonus"), number("FeatureConfig.luau", "pageBonus")
+
+
 class World:
     """One player in one world. `ice` switches on snowballs, snowmen, new pages and new pets."""
 
@@ -40,6 +48,7 @@ class World:
         self.rnd = random.Random(seed)
         self.items, self.r, self.f, self.golden = data["purchases"], data["rebirth"], feature, golden
         self.ice, self.w = ice, world
+        self.cap = self.r.get("rebirthCap", math.inf)  # each world caps its own rebirths
         self.rolls = rolls or PLAYERS[kind]["rolls"]
         carry = carry or {}
         self.levels = dict(carry.get("levels", {}))
@@ -126,7 +135,7 @@ class World:
             bonus = fx["incomeMult"] * (self.old_mult if self.done else 1) * (1 + PET_BONUS * len(self.pets)) * (1 + PAGE_BONUS * self.pages())
             if self.ice:
                 bonus *= 1 + self.w["snowmanBonus"] * self.snowmen
-            rate = base * mult * (1 + r["incomeBonus"] * self.done) * bonus
+            rate = base * mult * (1 + r["incomeBonus"] * min(self.done, self.cap)) * bonus
             if t - STEP < rain_end:
                 rate *= f["rainMultiplier"]
             pile += rate * STEP
@@ -163,7 +172,7 @@ class World:
                 acted = True
             else:
                 p = self.items[count]
-                price = math.ceil(math.ceil(p["price"] * r["priceGrowth"] ** self.done) * fx["priceMult"])
+                price = math.ceil(math.ceil(p["price"] * r["priceGrowth"] ** min(self.done, self.cap)) * fx["priceMult"])
                 if coins >= price:
                     coins -= price
                     count += 1

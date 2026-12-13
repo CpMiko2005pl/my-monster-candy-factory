@@ -34,10 +34,11 @@ Bałwanów jest 20, każdy inny i zawsze w tej samej, jawnej kolejności: od Mar
 Śnieżny Rożek, Okienko Igloo, Puszek Śniegowy, Gorące Kakao, Lodowe Ściany, Pieprzna Śnieżynka, Gwiazdkowa Sypaczka, Okienko Sanki, Śliski Sopel, Dach z Czapą Śniegu, Kakaowa Kąpiel, Pingwinia Guma, Ciepła Chatka, Pakowarka w Czapki, Karmelowa Kula, Oszronione Sosny, Pomocnicy Yeti, Lizak Zorza, Taśma na Łyżwach, Wieża Śnieżnej Kuli, Trufla Yeti, Pałacowe Okienko, Łuk Zorzy, Parowy Gejzer.
 
 ## Powiązania
-- **Rebirth**: osobny licznik „zimowych receptur”: +50% dochodu, ceny ×1,25 (w pierwszym świecie ×1,2, tu pomaga więcej premii). Nie rusza fabryki ani receptur z pierwszego świata.
-- **Złote Przepisy**: wspólna pula, liczy się suma receptur z obu światów. Dochodzą 3 ulepszenia kuli. W pierwszym przejściu premie ze świata 1 (przepisy, album, towarzysze) są **zamarznięte** i odmarzają po pierwszej zimowej recepturze, żeby nikt nie przeskoczył nowości.
-- **Album**: 2 nowe strony, 12 zimowych potworów, każda pełna strona +5% w obu światach.
-- **Towarzysze**: 4 nowi (5 zakupów tutaj, 1. i 3. zimowa receptura, 6 bałwanów), po +2%.
+- **Rebirth**: liczony **osobno** w każdym świecie. Zimowa receptura nie zmienia fabryki, cen ani premii pierwszego świata i odwrotnie.
+- **Limit rebirth**: też **osobny**. Każdy świat ma własny `rebirthCap` (tu i tam 16, +27% dochodu, ceny ×1,2). 16 receptur w pierwszym świecie nie zużywa limitu zimowego. Po limicie licznik rośnie dalej i daje przepisy, a ceny i dochód stoją.
+- **Złote Przepisy**: jedyna rzecz liczona **wspólnie**: należą się za sumę receptur z obu światów (razem z mistrzostwem), bez limitu 16. Dochodzą 3 ulepszenia kuli. W pierwszym przejściu premie ze świata 1 (przepisy, album, towarzysze) są **zamarznięte** i odmarzają po pierwszej zimowej recepturze, żeby nikt nie przeskoczył nowości.
+- **Album**: 2 nowe strony, 12 zimowych potworów, każda pełna strona +3% w obu światach.
+- **Towarzysze**: 4 nowi (5 zakupów tutaj, 1. i 3. zimowa receptura, 6 bałwanów), po +1%.
 - **Głodomór**: oba światy karmią ten sam brzuch. Na środku krainy stoi Wielki Bałwan, który rośnie razem z nim, a deszcz cukierków pada wszędzie.
 
 ## Uczciwość
@@ -49,15 +50,18 @@ Ceny: `src/shared/Worlds/Ice/Purchases.json` (układ jak w świecie 1), reszta: 
 
 | | aktywny | zwykły |
 | --- | --- | --- |
-| Zamrażarka otwiera się po | 1,7 h | 2,3 h |
-| Nowości w Lodowej Krainie | **3,7 h** (72 rzeczy) | **5,7 h** |
-| Najdłużej bez żadnej nowości | 15 min | 43 min |
-| Pierwsze przejście | 27 min | 35 min |
-| Najdłużej bez zakupu w pierwszym przejściu | 2:26 | 3:16 |
-| Świat 1 tą samą miarą | 7,6 h | 7,9 h |
+| Zamrażarka otwiera się po | 1,9 h | 2,4 h |
+| Nowości w Lodowej Krainie | **3,7 h** (72 rzeczy) | **5,9 h** |
+| Najdłużej bez żadnej nowości | 15 min | 45 min |
+| Pierwsze przejście | 28 min | 36 min |
+| Kolejne przejścia | 12–18 min | 20–36 min |
+| Najdłużej bez zakupu w pierwszym przejściu | 2:34 | 3:38 |
+| Świat 1 tą samą miarą | 7,7 h | 8,3 h |
 
+- Liczone na balansie z 13.12 (rebirth +27%, limit 16, towarzysz +1%, strona albumu +3%, bez paczek monet). Te liczby symulacja czyta z plików gry.
 - Bez żadnych premii (bez kul, napiwków i deszczu) pierwsze przejście trwa 48 min, a najdłuższe czekanie 3:50.
-- Razem z pierwszym światem wychodzi więc ok. **11 h** nowości u aktywnego i **14 h** u zwykłego gracza. To nie jest jeszcze 30 h.
+- Razem z pierwszym światem wychodzi ok. **11 h** nowości u aktywnego i **14 h** u zwykłego gracza. To nie jest jeszcze 30 h.
 - Do 30 h trzeba świata 1 i **7 takich światów** (aktywny) albo **4** (zwykły). Samymi światami to drogo: jeden to ok. 60 nowych modeli.
-- Najtańsze godziny dają kolekcje z własną czynnością: 20 bałwanów to ok. 3 z tych 3,7 h, a 24 zakupy tylko pół godziny. W świecie 3 warto zacząć od takiej kolekcji.
+- Najtańsze godziny dają kolekcje z własną czynnością. Zakupy kończą się po pół godzinie, a od drugiej godziny nowości to głównie bałwany. Świat 3 warto zacząć od takiej kolekcji.
+- Nowe strony i zwierzaki działają też w świecie 1 (razem najwyżej +6% i +4%), więc przed wpięciem trzeba jeszcze raz puścić `tools/fullbalance.py`.
 - Miara dla świata 1 jest łagodniejsza niż wcześniejsze „ok. 5 h”, bo liczy też rzadkie ostatnie poziomy przepisów.
