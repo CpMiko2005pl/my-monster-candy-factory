@@ -7,6 +7,7 @@ local E = require(shared.Economy)
 local C = require(shared.Purchases)
 local S = require(shared.Settings)
 local Session = require(script.Parent.Session)
+local Net = require(script.Parent.Net)
 local Factory = require(script.Parent.Factory)
 
 local update: Session.Store = Session.memory()
@@ -45,12 +46,14 @@ local Runtime = {}
 local function refresh(player: Player, e: Entry)
 	local p = e.session.data
 	e.rate = E.rate(C, p)
+	player:SetAttribute("CanRebirth", p.count == #C.purchases)
 	player:SetAttribute("Coins", p.coins)
 	player:SetAttribute("Income", e.rate)
 	player:SetAttribute("Rebirths", p.rebirths)
 	local m = e.model :: Model
 	Factory.offer(m, p.count, E.price(C, p))
 	Factory.pile(m, math.floor(p.pile))
+	Net.snapshot(player, e)
 end
 
 local function accrue(e: Entry)
@@ -91,6 +94,9 @@ local function tickFactory(player: Player, e: Entry)
 	then
 		return
 	end
+	if e.session.state ~= "active" then
+		return
+	end
 	local pad, pile = inside(root.Position, m.Pad), inside(root.Position, m.Pile)
 	local buying, collecting = pad and not e.onPad, pile and not e.onPile
 	e.onPad, e.onPile = pad, pile
@@ -111,9 +117,6 @@ local function tickFactory(player: Player, e: Entry)
 			return
 		end
 		Factory.build(m, p.count)
-	elseif E.rebirth(C, p) then
-		m:Destroy()
-		e.model = Factory.open(e.plot)
 	else
 		return
 	end
@@ -126,6 +129,8 @@ local function leave(player: Player)
 		return
 	end
 	e.leaving = true
+	Net.remove(player.UserId)
+	player:SetAttribute("Ready", false)
 	if e.spawnConnection then
 		e.spawnConnection:Disconnect()
 	end
@@ -158,6 +163,7 @@ local function join(player: Player)
 		player:Kick("All factories are occupied.")
 		return
 	end
+	player:SetAttribute("Ready", false)
 	plot:SetAttribute("Owner", player.UserId)
 	local session = Session.new(update, player.UserId, HttpService:GenerateGUID(false), S, os.time, function(delay)
 		task.wait(delay)
@@ -204,6 +210,8 @@ local function join(player: Player)
 		end
 		return
 	end
+	session.data.settings = session.data.settings
+		or { music = true, effects = true, language = if player.LocaleId:sub(1, 2) == "pl" then "pl" else "en" }
 	local m = Factory.open(e.plot)
 	for i = 1, session.data.count do
 		Factory.build(m, i)
@@ -211,11 +219,54 @@ local function join(player: Player)
 	e.model = m
 	e.last = time()
 	refresh(player, e)
+	player:SetAttribute("Ready", true)
+end
+
+local function dispatch(player: Player, name: string, a: any, b: any)
+	local e = entries[player]
+	local p: any = Runtime.progress(player)
+	if not e or not p or e.plot:GetAttribute("Owner") ~= player.UserId then
+		return
+	end
+	local m = e.model :: Model
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local h = char and char:FindFirstChildOfClass("Humanoid")
+	if
+		not root
+		or not root:IsA("BasePart")
+		or not h
+		or h.Health <= 0
+		or not ((root.Position - e.plot:GetPivot().Position).Magnitude <= S.requestRadius)
+	then
+		return
+	end
+	if name == "Rebirth" and inside(root.Position, m.Pad) then
+		accrue(e)
+		if E.rebirth(C, p) then
+			m:Destroy()
+			e.model = Factory.open(e.plot)
+			refresh(player, e)
+		end
+	elseif name == "SetSetting" then
+		p.settings = table.clone(p.settings)
+		p.settings[a] = b
+		Net.snapshot(player, e)
+	elseif name == "Quote" then
+		Net.snapshot(player, e)
+	end
 end
 
 function Runtime.start()
+	workspace:SetAttribute("Hunger", 0)
+	workspace:SetAttribute("RainUntil", 0)
+	workspace:SetAttribute("RainBy", "")
+	Net.start(dispatch)
 	for i = 1, S.plots do
-		table.insert(plots, Factory.plot(i))
+		local plot = Factory.plot(i)
+		plot:SetAttribute("Theme", "default")
+		plot:SetAttribute("Likes", 0)
+		table.insert(plots, plot)
 	end
 	Players.PlayerRemoving:Connect(leave)
 	Players.PlayerAdded:Connect(join)
@@ -244,6 +295,7 @@ function Runtime.start()
 				e.nextSave = time() + S.autosave
 				task.spawn(function()
 					if not Session.save(e.session, false) then
+						Net.send(player, "Notice", "save_error")
 						warn("Autosave failed")
 					end
 				end)
