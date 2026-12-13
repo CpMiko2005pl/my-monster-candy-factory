@@ -10,7 +10,7 @@ local leadH = Guide.lead(function()
 	return (if pick == "pad" then pad elseif pick == "pile" then pile else nil), count
 end)
 ```
-Aktualizacje: zmiana `Coins` → `padH.update(coins)`; zmiana `Count`/`Price` → `padH.update(coins, { name=, price=, id=, kind= })` (ikonka przebuduje się sama przy zmianie `id`); zmiana `Amount` → `pileH.update(amount, income)`. Po zakupie lub zebraniu monet: `leadH.poke()` (zeruje bezczynność; bez tego liczy ją zmiana liczby zakupów).
+Aktualizacje: zmiana `Coins` → `padH.update(coins)`; zmiana `Count`/`Price` → `padH.update(coins, { name=, price=, id=, kind=, caption= })` (ikonka przebuduje się sama przy zmianie `id`; `caption` pokazuje się zamiast ceny przy `price` 0); zmiana `Amount` → `pileH.update(amount, income)`. Po zakupie lub zebraniu monet: `leadH.poke()` (zeruje bezczynność; bez tego liczy ją zmiana liczby zakupów).
 Trzecia wartość zwrotna `getTarget` to opcjonalna bezczynność w sekundach; bez niej strzałki znikają po 5 zakupach i wracają po 40 s bez postępu.
 Uwaga: `Guide.pile` lokalnie chowa serwerowe `Coin1..3` i przywraca je w `destroy`. W `m.Destroying`: `padH.destroy()`, `pileH.destroy()`, `leadH.destroy()`.
 Stare etykiety `buy`/`cash` można wtedy usunąć, bo nazwę i cenę pokazuje pad, a stos nie ma tekstu.

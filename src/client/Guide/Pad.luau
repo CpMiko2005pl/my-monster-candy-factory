@@ -2,6 +2,7 @@
 -- Buy pad dress-up: glowing plate, mini shape of the item, big name and price.
 local Kit = require(script.Parent.Kit)
 local Logic = require(script.Parent.Logic)
+local Language = require(script.Parent.Parent.Language)
 local format = require(game:GetService("ReplicatedStorage").Shared.Format)
 
 export type Info = {
@@ -10,6 +11,7 @@ export type Info = {
 	id: string?,
 	kind: string?,
 	color: Color3?,
+	caption: string?, -- shown instead of the price when price is 0 (free item, rebirth)
 }
 export type Handle = {
 	update: (coins: number, info: Info?) -> (),
@@ -115,7 +117,6 @@ local function textLabel(parent: Instance, color: Color3): TextLabel
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.TextColor3 = color
-	t.Font = Enum.Font.FredokaOne
 	t.TextScaled = true
 	t.Text = ""
 	t.Parent = parent
@@ -176,7 +177,9 @@ return function(anchor: BasePart, info: Info): Handle
 
 	local function refreshText()
 		nameLabel.Text = current.name
-		priceLabel.Text = if current.price <= 0 then "FREE" else format(current.price)
+		nameLabel.Font = Language.font(nameLabel.Text)
+		priceLabel.Text = if current.price <= 0 then (current.caption or Language.t("free")) else format(current.price)
+		priceLabel.Font = Language.font(priceLabel.Text)
 	end
 	refreshText()
 
