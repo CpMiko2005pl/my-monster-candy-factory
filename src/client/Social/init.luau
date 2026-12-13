@@ -7,7 +7,7 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local http = game:GetService("HttpService")
 local C = require(shared:WaitForChild("SocialConfig"))
 local Boards = require(script:WaitForChild("Boards"))
-local pl = string.sub(game:GetService("LocalizationService").RobloxLocaleId, 1, 2) == "pl"
+local Language = require(script.Parent:WaitForChild("Language"))
 local screens: { [Instance]: BillboardGui } = {}
 local Client = {}
 local Invite = require(script:WaitForChild("Invite"))
@@ -36,7 +36,6 @@ local function attach(part: Instance, event: RemoteEvent)
 	button.Name = "Action"
 	button.Size = UDim2.fromScale(1, 1)
 	button.BackgroundColor3 = Color3.fromHex("2A2350")
-	button.Font = if pl then Enum.Font.BuilderSansBold else Enum.Font.FredokaOne
 	button.TextSize = if mine then 16 else 19
 	button.TextColor3 = Color3.fromHex(if mine then "5FE3B4" else "FF6FB5")
 	button.AutoLocalize = false
@@ -49,26 +48,27 @@ local function attach(part: Instance, event: RemoteEvent)
 	stroke.Color = button.TextColor3
 	stroke.Thickness = 3
 	stroke.Parent = button
-	local action = if mine
-		then (if pl then "Zaproś znajomych" else "Invite friends")
-		else (if pl then "Daj serce" else "Give a heart")
+	local function setText(text: string)
+		button.Text = text
+		button.Font = Language.font(text)
+	end
 	local function refresh()
-		button.Text = action
+		local text = Language.t(if mine then "invite" else "heart")
 		if mine then
 			local percent = math.round(C.friendBonus * 100)
-			local cap = percent * C.friendCap
-			button.Text ..= string.format(
-				if pl then "\n+%d%% za znajomego (do %d%%)" else "\n+%d%% each (up to %d%%)",
-				percent,
-				cap
-			)
+			text ..= "\n" .. string.format(Language.t("friendBonus"), percent, percent * C.friendCap)
 		end
+		setText(text)
 	end
+	local languageChanged = Language.changed:Connect(refresh)
+	gui.Destroying:Connect(function()
+		languageChanged:Disconnect()
+	end)
 	refresh()
 	button.Activated:Connect(function()
 		if mine then
 			if invite(time()) == false then
-				button.Text = if pl then "Niedostępne" else "Unavailable"
+				setText(Language.t("unavailable"))
 				task.delay(2, refresh)
 			end
 		else
@@ -84,7 +84,7 @@ local function attach(part: Instance, event: RemoteEvent)
 end
 
 local function display(stat: string)
-	local render = Boards.create(stat, pl)
+	local render = Boards.create(stat, Language.get() == "pl")
 	local function refresh()
 		local encoded = shared:GetAttribute("Top" .. stat)
 		if encoded then

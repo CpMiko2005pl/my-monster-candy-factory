@@ -104,7 +104,6 @@ local pending: { [string]: boolean } = {
 	["src/client/Ui/init.luau"] = true,
 	["src/client/QuestUi/init.luau"] = true,
 	["src/client/RecipeUi/init.luau"] = true,
-	["src/client/Social/init.luau"] = true,
 }
 local offenders: { string } = {}
 local function scan(dir: string)
