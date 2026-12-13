@@ -44,24 +44,31 @@ return function(entries: any, progress: any, inside: any, step: () -> (), refres
 		then
 			return
 		end
+		local function rebuild()
+			if e.order.flavor ~= "" then
+				Net.send(player, "GourmetResult", e.order.id, false, 0)
+			end
+			e.order = Orders.new()
+			m:Destroy()
+			e.model = Factory.restore(e.plot, p)
+		end
 		if name == "Rebirth" and inside(root.Position, m.Pad) then
 			step()
 			local before = p.coins
 			if E.rebirth(C, p) then
 				analytics.rebirth(player, p.rebirths, before)
 				Upgrades.rebirth(e)
-				if e.order.flavor ~= "" then
-					Net.send(player, "GourmetResult", e.order.id, false, 0)
-				end
-				e.order = Orders.new()
-				m:Destroy()
-				e.model = Factory.restore(e.plot, p)
+				rebuild()
 				refresh(player, e)
 				Goals.record(player, e, "rebirth")
 			end
 		elseif name == "BuyRecipe" or name == "RefundRecipes" then
 			step()
+			local before = p.count
 			if Upgrades.change(e, name, a, os.time()) then
+				if p.count < before then
+					rebuild()
+				end
 				if char then
 					Commerce.character(char, e)
 				end

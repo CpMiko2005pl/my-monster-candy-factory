@@ -98,11 +98,14 @@ local entry = entries[12]
 U.load(entry)
 assert(U.change(entry, "BuyRecipe", "start", clock) and not U.change(entry, "BuyRecipe", "start", clock))
 assert(not U.change(entry, "BuyRecipe", "forged", clock) and s.data.count == 1)
+assert(not U.change(entry, "RefundRecipes", nil, clock))
 s.data.rebirths += 1
 U.rebirth(entry)
 clock += 86400
-assert(s.data.count == 3 and not U.change(entry, "RefundRecipes", nil, clock))
-s.data.count = 0
+assert(s.data.count == 3)
+s.data.count += 1
+assert(not U.change(entry, "RefundRecipes", nil, clock) and s.data.count == 4)
+s.data.count = 3
 assert(U.change(entry, "RefundRecipes", nil, clock))
 assert(not U.change(entry, "RefundRecipes", nil, clock))
 s.data.count = 3
