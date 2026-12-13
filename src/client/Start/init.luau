@@ -96,14 +96,16 @@ local function show(playerGui: PlayerGui): Handle
 	local root = Instance.new("CanvasGroup")
 	root.Name = "Root"
 	root.Size = UDim2.fromScale(1, 1)
-	root.BackgroundColor3 = NAVY
+	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.GroupTransparency = 0
 	root.Parent = gui
+	-- Gradient lives on a background frame: on the CanvasGroup itself it would tint every child.
+	local bg = frame(root, "Bg", UDim2.fromScale(1, 1), UDim2.new(), NAVY, 0)
 	local gradient = Instance.new("UIGradient")
 	gradient.Color = ColorSequence.new(PURPLE, NAVY)
 	gradient.Rotation = 90
-	gradient.Parent = root
+	gradient.Parent = bg
 
 	for i, spot in { { 0.06, 0.12, PINK }, { 0.88, 0.18, MINT }, { 0.12, 0.82, MINT }, { 0.9, 0.78, PINK } } do
 		local dot = circle(
@@ -159,7 +161,7 @@ local function show(playerGui: PlayerGui): Handle
 		corner(horn, 0.4)
 	end
 	circle(monster, "Body", UDim2.fromScale(0.72, 0.72), UDim2.fromScale(0.14, 0.16), PINK, 2)
-	circle(monster, "Belly", UDim2.fromScale(0.38, 0.38), UDim2.fromScale(0.31, 0.5), CREAM, 3)
+	circle(monster, "Belly", UDim2.fromScale(0.32, 0.32), UDim2.fromScale(0.34, 0.62), CREAM, 3)
 	for _, x in { 0.3, 0.56 } do
 		local eye = circle(monster, "Eye", UDim2.fromScale(0.17, 0.17), UDim2.fromScale(x, 0.27), CREAM, 4)
 		circle(eye, "Pupil", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.25, 0.3), NAVY, 5)

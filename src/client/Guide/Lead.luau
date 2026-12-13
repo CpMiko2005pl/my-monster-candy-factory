@@ -112,8 +112,8 @@ return function(getTarget: GetTarget): Handle
 			end
 		end
 		local bounce = math.abs(math.sin(now * 3)) * 1.1
-		-- Clear of the pad label (top edge about 8.4 studs up) at every distance and bounce phase.
-		local top = V(goal.X, goal.Y + 12.8 + bounce, goal.Z)
+		-- Tip stays about 6 studs above the pad label, clear of it out to the label's 55-stud range.
+		local top = V(goal.X, goal.Y + 14.2 + bounce, goal.Z)
 		local spin = CFrame.new(top) * CFrame.Angles(0, now * 1.6 % (math.pi * 2), 0)
 		shaft.CFrame = spin * CFrame.new(0, 1.4, 0)
 		shaft.Transparency = 0

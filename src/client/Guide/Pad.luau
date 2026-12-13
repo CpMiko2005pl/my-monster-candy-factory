@@ -124,10 +124,11 @@ end
 
 return function(anchor: BasePart, info: Info): Handle
 	local model = Kit.model(workspace, "GuidePad")
-	local rim = Kit.plate(model, "Rim", 8.8, 0.55, Kit.cream)
-	local plate = Kit.plate(model, "Plate", 7.8, 0.6, Kit.navy)
-	local fillPart = Kit.plate(model, "Fill", 0.2, 0.5, Kit.purple)
-	local ring = Kit.disc(model, "Ring", 9.05, 0.14, Kit.mint, true)
+	local skirt = Kit.disc(model, "Skirt", 8.75, 0.2, Kit.cream)
+	local rim = Kit.disc(model, "Rim", 8.2, 0.16, Kit.cream)
+	local plate = Kit.disc(model, "Plate", 7.8, 0.3, Kit.navy)
+	local fillPart = Kit.disc(model, "Fill", 0.2, 0.26, Kit.purple)
+	local ring = Kit.disc(model, "Ring", 9.2, 0.1, Kit.mint, true)
 	local dots: { Part } = {}
 	for i = 1, 8 do
 		dots[i] = Kit.part(model, "Dot", V(0.85, 0.85, 0.85), Kit.cream, ball)
@@ -136,8 +137,8 @@ return function(anchor: BasePart, info: Info): Handle
 	boardAnchor.Transparency = 1
 	local board = Instance.new("BillboardGui")
 	board.Name = "Label"
-	board.Size = UDim2.fromScale(10, 3.2) -- studs, so the arrow gap above it holds at every distance
-	board.MaxDistance = 95
+	board.Size = UDim2.fromOffset(300, 104)
+	board.MaxDistance = 55 -- with the arrow tip 6 studs above the label, the gap holds out to here
 	board.AlwaysOnTop = true -- the price must never hide behind the icon
 	board.Adornee = boardAnchor
 	board.Parent = boardAnchor
@@ -193,21 +194,22 @@ return function(anchor: BasePart, info: Info): Handle
 		shownFill = Kit.damp(shownFill, fill, 8, dt)
 
 		local base = CFrame.new(anchor.Position)
-		rim.CFrame = base * CFrame.new(0, 0.12, 0)
-		plate.CFrame = base * CFrame.new(0, 0.28, 0)
+		skirt.CFrame = Kit.flat(base * CFrame.new(0, 0.06, 0))
+		rim.CFrame = Kit.flat(base * CFrame.new(0, 0.2, 0))
+		plate.CFrame = Kit.flat(base * CFrame.new(0, 0.36, 0))
 		local diameter = math.max(0.2, 7.0 * math.sqrt(shownFill))
-		fillPart.Size = V(diameter, 0.5, diameter)
-		fillPart.CFrame = base * CFrame.new(0, 0.38, 0)
+		fillPart.Size = V(0.26, diameter, diameter)
+		fillPart.CFrame = Kit.flat(base * CFrame.new(0, 0.52, 0))
 		-- Smooth plastic only: when affordable, just the thin outline glows, never the whole plate.
 		fillPart.Color = if affordable then Kit.mint else Kit.purple
 		fillPart.Material = Enum.Material.SmoothPlastic
 		local pulse = 0.5 + 0.5 * math.sin(now * 5)
-		ring.CFrame = Kit.flat(base * CFrame.new(0, 0.05, 0))
-		ring.Transparency = if affordable then 0.3 + 0.3 * pulse else 1
+		ring.CFrame = Kit.flat(base * CFrame.new(0, 0.02, 0))
+		ring.Transparency = if affordable then 0.25 + 0.3 * pulse else 1
 		plate.Color = Kit.navy
 		for i, dot in dots do
 			local angle = (i - 1) / #dots * math.pi * 2
-			dot.CFrame = base * CFrame.new(math.cos(angle) * 4.05, 0.38, math.sin(angle) * 4.05)
+			dot.CFrame = base * CFrame.new(math.cos(angle) * 4.05, 0.35, math.sin(angle) * 4.05)
 			local lit = shownFill >= i / #dots - 0.001
 			dot.Color = if lit then (if affordable then Kit.mint else Kit.gold) else Kit.cream
 			dot.Material = Enum.Material.SmoothPlastic
