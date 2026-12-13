@@ -5,7 +5,7 @@ local Line = require(script.Parent.Line)
 local Pool = require(script.Parent.Pool)
 local Pose = require(script.Parent.Pose)
 
-export type View = { now: number, dt: number, interval: number }
+export type View = { now: number, dt: number, interval: number, press: number? }
 export type Rig = { update: (view: View, since: number, left: number) -> (), restore: () -> () }
 type Home = { part: BasePart, cf: CFrame, size: Vector3, color: Color3, clear: number, at: CFrame }
 
@@ -211,7 +211,7 @@ function Rig.machine(model: Instance, pivot: CFrame, spec: Line.Machine, seed: n
 		restore = restorer(homes),
 		update = function(view, since, left)
 			local near = view.interval == 0
-			local s = Pose.squash(since, left)
+			local s = Pose.squash(since, left) + (view.press or 0)
 			local active = math.abs(s) > 0.003
 			local shut = if near then blink(view.now) else false
 			if near then

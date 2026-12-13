@@ -21,6 +21,10 @@ scope.add(net.destroy)
 scope.add(guests.destroy)
 scope.add(require(app:WaitForChild("Chat"))().destroy)
 scope.add(factories.destroy)
+local clicks = script:FindFirstChild("Clicks")
+if clicks and clicks:IsA("ModuleScript") then
+	scope.add(require(clicks).start(net.send))
+end
 scope.add(require(app:WaitForChild("World"))(interface.hud).destroy)
 local function ready()
 	if loading and player:GetAttribute("Ready") then

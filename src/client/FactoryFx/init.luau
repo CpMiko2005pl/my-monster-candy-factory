@@ -10,8 +10,11 @@ local Line = require(script.Line)
 local Pool = require(script.Pool)
 local Pose = require(script.Pose)
 local Rig = require(script.Rig)
+local clicks =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Clicks"):WaitForChild("Config"))
 
 export type Handle = { destroy: () -> () }
+type Hooks = { poke: (id: string, power: number, candy: boolean) -> (), fever: (on: boolean) -> () }
 type Unit = {
 	update: (now: number, dt: number, interval: number) -> (),
 	destroy: () -> (),
@@ -26,6 +29,7 @@ local FactoryFx = {}
 local settle = 1.1 -- a fresh purchase pops in for up to 0.8 s; measure it only after that
 local maxStep = 0.25
 local units: { [Unit]: Model } = {}
+local hooks: { [Model]: Hooks } = {}
 local connection: RBXScriptConnection? = nil
 local now = 0
 local frame = 0
@@ -93,6 +97,11 @@ function FactoryFx.attach(factory: Model): Handle
 	local machines: { Bound } = {}
 	local gates: { Belt.GateState } = {}
 	local last: { [string]: number } = {}
+	local tapAt: { [string]: number } = {} -- Clicks: when each machine was last pressed, and how hard
+	local tapPower: { [string]: number } = {}
+	local extras: { string } = {}
+	local extraCount = 0
+	local boost, boostTarget = 1, 1 -- belt speed factor, eased towards the target during a Sugar Frenzy
 	local ribs: ((number) -> ())? = nil
 	local distance = 0
 	local window, turbo = false, false
@@ -202,16 +211,32 @@ function FactoryFx.attach(factory: Model): Handle
 					pending[model] = left - dt
 				end
 			end
-			local speed = settings.beltSpeed * (if turbo then Line.turbo else 1)
+			boost += (boostTarget - boost) * math.min(1, dt * 3)
+			local speed = settings.beltSpeed * (if turbo then Line.turbo else 1) * boost
 			local lite = interval > 0
 			local total = #machines
 			local period = Line.period(total, speed)
 			-- On a phone machines take turns, each redrawn every other frame.
 			local turns = if Quality.level < 3 and interval == 0 then 2 else 1
-			local view = { now = t, dt = dt * turns, interval = interval }
+			local view: Rig.View = { now = t, dt = dt * turns, interval = interval }
 			if total > 0 then
 				distance += speed * dt
 			end
+			-- Clicks: a pressed machine spits one more candy into a gap between the regular ones.
+			for _, id in extras do
+				for i, b in machines do
+					local spec = b.machine :: Line.Machine
+					local spit = last[id]
+					if spec.id == id and spit then
+						extraCount = extraCount % 4 + 1
+						belt.spit(Line.slot(spit + 0.12 + extraCount * 0.21, i, total), spec, lite)
+						if interval == 0 then
+							Rig.spit(pivot, spec)
+						end
+					end
+				end
+			end
+			table.clear(extras)
 			for i, b in machines do
 				local spec = b.machine :: Line.Machine
 				local progress = Line.progress(spec, i, total, distance, start, speed)
@@ -225,6 +250,8 @@ function FactoryFx.attach(factory: Model): Handle
 				end
 				last[spec.id] = spit
 				if interval < 0.1 and b.rig and (i + frame) % turns == 0 then
+					local pressed = tapAt[spec.id]
+					view.press = if pressed then Pose.press(t - pressed) * (tapPower[spec.id] or 1) else nil
 					b.rig.update(view, since, period - since)
 				end
 			end
@@ -256,6 +283,7 @@ function FactoryFx.attach(factory: Model): Handle
 					b.rig.restore()
 				end
 			end
+			hooks[factory] = nil
 			table.clear(bound)
 			table.clear(watched)
 			table.clear(pending)
@@ -283,10 +311,37 @@ function FactoryFx.attach(factory: Model): Handle
 	table.insert(signals, factory.ChildRemoved:Connect(forget))
 	table.insert(signals, factory.Destroying:Connect(unit.destroy))
 	units[unit] = factory
+	hooks[factory] = {
+		poke = function(id, power, candy)
+			tapAt[id], tapPower[id] = now, power
+			if candy and #extras < 3 then
+				table.insert(extras, id)
+			end
+		end,
+		fever = function(on)
+			boostTarget = if on then clicks.feverBelt else 1
+		end,
+	}
 	if not connection then
 		connection = RunService.PreRender:Connect(step)
 	end
 	return { destroy = unit.destroy }
+end
+
+-- Clicks: presses a machine (id is the model name, power 1 is a normal tap) and may add one extra candy.
+function FactoryFx.poke(factory: Model, id: string, power: number, candy: boolean)
+	local hook = hooks[factory]
+	if hook then
+		hook.poke(id, power, candy)
+	end
+end
+
+-- Clicks: the belt of this factory races during a Sugar Frenzy and eases back afterwards.
+function FactoryFx.fever(factory: Model, on: boolean)
+	local hook = hooks[factory]
+	if hook then
+		hook.fever(on)
+	end
 end
 
 -- ms: smoothed cost of one frame, worst: highest since the previous call, moved: parts moved in the last frame.

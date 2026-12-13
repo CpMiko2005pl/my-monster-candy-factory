@@ -26,3 +26,7 @@ Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek wida�
 ## Niespodzianki
 - Serwer wysyła `Surprise(rodzaj, id, dane)` do uczestnika. Rodzaje to Balloon, Gourmet, Meteor i Pinata. Dane zawierają phase (start, hit, burst, end), start i finish wg GetServerTimeNow, origin (CFrame), side, hits (ile zostało) i opcjonalnie coins.
 - Klient w zasięgu wysyła `Catch(id)` przez Guard. Jedno trafienie na żądanie.
+
+## Klikanie (Klikanie, docs/KLIKANIE.md)
+- Klient → serwer `Tap`(liczba 1-5), najwyżej 4 razy na sekundę. Serwer uznaje najwyżej 10 dotknięć na sekundę na gracza, liczy zysk z klikania i dopisuje go do `Coins`. Zdarzenie tworzy `Clicks.start` w `ReplicatedStorage.Net` po `Net.start`, limit w `src/server/Clicks`, nie w `Settings.cooldowns`.
+- `Player`: `Combo` (0-100, liczba całkowita), `FeverUntil` (czas serwera `GetServerTimeNow`, 0 gdy nie ma Cukrowego Szału).

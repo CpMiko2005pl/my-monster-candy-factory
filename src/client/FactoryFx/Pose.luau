@@ -13,6 +13,11 @@ function Pose.squash(since: number, left: number): number
 	return spring
 end
 
+-- A finger on the machine: pressed down at once, then it springs back a little too far. Positive: pressed down.
+function Pose.press(since: number): number
+	return if since < 0.6 then 0.2 * math.exp(-8 * since) * math.cos(15 * since) else 0
+end
+
 function Pose.recoil(since: number): number
 	return if since < 0.5 then math.exp(-9 * since) * math.cos(12 * since) else 0
 end

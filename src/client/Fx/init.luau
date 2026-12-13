@@ -180,6 +180,12 @@ function Fx.rebirth(plotModel: Model)
 	Juice.reborn(plotModel)
 end
 
+-- One tap on a machine (Clicks): a short pop. `pitch` is a playback speed; Clicks raises it as the combo grows.
+function Fx.tap(pitch: number, volume: number?)
+	init()
+	Audio.play("pop", number(volume, 1) * 0.6, math.clamp(number(pitch, 1), 0.5, 4))
+end
+
 function Fx.click()
 	cue("click")
 end

@@ -397,6 +397,10 @@ function Runtime.start()
 			actions(player, name, ...)
 		end
 	end)
+	local clicks = script.Parent:FindFirstChild("Clicks")
+	if clicks and clicks:IsA("ModuleScript") then
+		require(clicks).start(Runtime.progress)
+	end
 	for i = 1, S.plots do
 		local plot = Factory.plot(i)
 		plot:SetAttribute("Theme", "default")
