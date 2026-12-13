@@ -137,7 +137,7 @@ return function(anchor: BasePart, info: Info): Handle
 	board.Name = "Label"
 	board.Size = UDim2.fromOffset(300, 104)
 	board.MaxDistance = 95
-	board.AlwaysOnTop = false
+	board.AlwaysOnTop = true -- the price must never hide behind the icon
 	board.Adornee = boardAnchor
 	board.Parent = boardAnchor
 	local panel = Instance.new("Frame")
