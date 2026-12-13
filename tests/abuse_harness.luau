@@ -245,6 +245,9 @@ function Harness.new()
 	}
 	local function load(ref: any): any
 		local path = ref.path
+		if cache[path] == nil and fs.isFile("src/" .. path .. ".json") then
+			cache[path] = serde.decode("json", fs.readFile("src/" .. path .. ".json"))
+		end
 		if cache[path] == nil then
 			local file = "src/" .. path .. ".luau"
 			if not fs.isFile(file) then

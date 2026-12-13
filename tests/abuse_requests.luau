@@ -88,7 +88,7 @@ end
 for _, key in { "coins", "count", "rebirths", "Music", "language " } do
 	fire("SetSetting", key, true)
 end
-fire("SetSetting", "language", "de")
+fire("SetSetting", "language", "xx")
 assert(state() == before, "forged arguments changed the profile:\n" .. before .. "\n" .. state())
 assert(world.quotes == 0, "forged Quote reached the shop")
 

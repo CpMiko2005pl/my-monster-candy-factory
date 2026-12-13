@@ -1,4 +1,4 @@
-"""The only way agents may touch Roblox Studio. Four windows, one agent per window.
+"""The only way agents may touch Roblox Studio. Up to five windows, one agent per window; the fifth opens only with enough free memory.
 
 `take` gives you a free window and every later command finds it by your name.
 
@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.join(ROOT, ".studio")
 USER, QUEUE = os.path.join(STATE, "USER"), os.path.join(STATE, "queue")
 SWITCH = os.path.join(STATE, "switch")  # held while a window closes one place and opens another
-SLOTS = 4
+SLOTS = 5
 MIN_FREE_GB = 5.5  # a new window needs about 3 GB, Windows needs the rest
 FIRST = ("klient", "serwer", "wydajnosc", "koordynator")  # whoever assembles the game skips the queue
 LONG = ("testy", "wydajnosc")  # may hold a window for 12 min, others for 5
