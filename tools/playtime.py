@@ -72,7 +72,7 @@ def play(data, feature, kind, seed, rebirths=REBIRTHS, horizon=3600):
     events, marks = [], []
     while t < 12 * 3600 and (t < horizon or done < rebirths):
         t += STEP
-        rate = base * mult * (1 + r["incomeBonus"] * done)
+        rate = base * mult * (1 + r["incomeBonus"] * min(done, r.get("rebirthCap", 1e9)))
         if t - STEP < rain_end:
             rate *= feature["rainMultiplier"]
         pile += rate * STEP
@@ -102,7 +102,7 @@ def play(data, feature, kind, seed, rebirths=REBIRTHS, horizon=3600):
             bought = True
         else:
             p = items[count]
-            price = math.ceil(p["price"] * r["priceGrowth"] ** done) if p["price"] else 0
+            price = math.ceil(p["price"] * r["priceGrowth"] ** min(done, r.get("rebirthCap", 1e9))) if p["price"] else 0
             if coins >= price:
                 coins -= price
                 count += 1
@@ -135,6 +135,7 @@ def first_rebirth(data, feature, kind):
 def no_bonus(data, rebirths=0, walk=5):
     """The model of tools/balance.py: (run length in minutes, longest wait in seconds)."""
     r = data["rebirth"]
+    rebirths = min(rebirths, r.get("rebirthCap", 1e9))
     add, mult, cash, clock, worst = 0.0, 1.0, 0.0, 0.0, 0.0
     for p in data["purchases"]:
         rate = add * mult * (1 + r["incomeBonus"] * rebirths)

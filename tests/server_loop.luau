@@ -73,8 +73,9 @@ local shop = Receipts.new(
 assert(E.buy(C, s.data, C.purchases[1].id))
 local receipt = { ProductId = 10, PurchaseId = "pack", PlayerId = 12 }
 local rain = { ProductId = 11, PurchaseId = "storm", PlayerId = 12 }
-assert(shop.quote(12, 10) == 2700 and shop.process(receipt) and shop.process(receipt))
-assert(shop.process(rain) and s.data.coins == 2700 and s.data.rainCredits == 1)
+local pack = math.floor(E.rate(C, s.data) * 60 * 15)
+assert(shop.quote(12, 10) == pack and shop.process(receipt) and shop.process(receipt))
+assert(shop.process(rain) and s.data.coins == pack and s.data.rainCredits == 1)
 assert(Session.save(s, true))
 s, offline = join("fourth")
 local storms = 0
@@ -86,7 +87,7 @@ assert(shop.process(rain) and shop.process(receipt))
 assert(not Profile.redeem(s, Session.save, activate))
 assert(Session.save(s, true))
 s, offline = join("fifth")
-assert(s.data.coins == 2700 and storms == 1 and s.data.rainCredits == 0)
+assert(s.data.coins == pack and storms == 1 and s.data.rainCredits == 0)
 assert(not shop.process({ ProductId = 10, PurchaseId = "fake", PlayerId = 14 }))
 local holiday = require("../src/shared/HolidayConfig")
 if holiday.enabled then

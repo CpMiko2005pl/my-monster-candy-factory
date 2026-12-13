@@ -3,7 +3,7 @@ local Economy = {}
 local MAX_INTEGER = 2 ^ 53 - 1
 export type Progress = { version: number, coins: number, count: number, rebirths: number, pile: number }
 export type Config = {
-	rebirth: { incomeBonus: number, priceGrowth: number },
+	rebirth: { incomeBonus: number, priceGrowth: number, rebirthCap: number? },
 	purchases: { { id: string, kind: string, value: number, price: number } },
 }
 
@@ -24,6 +24,11 @@ function Economy.valid(c: Config, p: any): boolean
 	return p.count % 1 == 0 and p.count <= #c.purchases and p.rebirths % 1 == 0 and p.coins % 1 == 0
 end
 
+-- Rebirths past the cap are still counted (Golden Recipes, badges) but stop raising income and prices.
+function Economy.effective(c: Config, rebirths: number): number
+	return math.min(rebirths, c.rebirth.rebirthCap or math.huge)
+end
+
 function Economy.rate(c: Config, p: Progress): number
 	local base, mul = 0, 1
 	for i = 1, p.count do
@@ -34,7 +39,7 @@ function Economy.rate(c: Config, p: Progress): number
 			mul *= item.value
 		end
 	end
-	return base * mul * (1 + c.rebirth.incomeBonus * p.rebirths)
+	return base * mul * (1 + c.rebirth.incomeBonus * Economy.effective(c, p.rebirths))
 end
 
 function Economy.accrue(p: Progress, rate: number, seconds: number)
@@ -53,7 +58,7 @@ function Economy.price(c: Config, p: Progress, discount: number?): number
 	if not item or item.price == 0 then
 		return 0
 	end
-	return math.ceil(math.ceil(item.price * c.rebirth.priceGrowth ^ p.rebirths) * (discount or 1))
+	return math.ceil(math.ceil(item.price * c.rebirth.priceGrowth ^ Economy.effective(c, p.rebirths)) * (discount or 1))
 end
 
 function Economy.buy(c: Config, p: Progress, id: string, discount: number?): boolean

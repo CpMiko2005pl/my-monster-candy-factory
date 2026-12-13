@@ -49,7 +49,7 @@ for id = 24, 1, -1 do
 	local nextAlbum = A.serve(album, species[id].id)
 	assert(nextAlbum ~= album and A.valid(nextAlbum))
 	assert(A.serve(nextAlbum, species[id].id) == nextAlbum)
-	assert(A.multiplier(nextAlbum) == 1 + math.floor((25 - id) / 6) * 0.05)
+	assert(A.multiplier(nextAlbum) == 1 + math.floor((25 - id) / 6) * require("../src/shared/FeatureConfig").pageBonus)
 	album = nextAlbum
 end
 assert(not A.valid({ mask = 2 ^ 24 }) and not A.valid({ mask = -1 }))

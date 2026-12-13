@@ -72,7 +72,7 @@ def lengths(c, data, feature, kind, seed, runs, strategy, fixed=None):
     ready, next_order = float(style["walk"]) / fx["walkSpeed"], None
     while len(out) < runs and t < 20 * 3600:
         t += STEP
-        rate = base * mult * (1 + r["incomeBonus"] * done) * fx["incomeMult"]
+        rate = base * mult * (1 + r["incomeBonus"] * min(done, r.get("rebirthCap", 1e9))) * fx["incomeMult"]
         if t - STEP < rain_end:
             rate *= feature["rainMultiplier"]
         pile += rate * STEP
@@ -103,7 +103,7 @@ def lengths(c, data, feature, kind, seed, runs, strategy, fixed=None):
             bought = True
         else:
             p = items[count]
-            price = math.ceil(math.ceil(p["price"] * r["priceGrowth"] ** done) * fx["priceMult"]) if p["price"] else 0
+            price = math.ceil(math.ceil(p["price"] * r["priceGrowth"] ** min(done, r.get("rebirthCap", 1e9))) * fx["priceMult"]) if p["price"] else 0
             if coins >= price:
                 coins -= price
                 count += 1

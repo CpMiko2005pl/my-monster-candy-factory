@@ -8,9 +8,9 @@ Wywołaj raz `Store.Marketplace.bind(opcje)` po stronie serwera. Przykład z atr
 - `save = Session.save`, `attempts = Settings.attempts`, `pause = task.wait`, `limit` to stała dodatnia liczba ostatnich paragonów. Dodaj limit do konfiguracji wspólnej.
 - `archive(key, transform)` zwraca wynik UpdateAsync z osobnego, trwałego DataStore dla PurchaseId. Zachowuj wpisy bezterminowo. Nie zmieniaj nazwy magazynu.
 - Wpis 0 oznacza sprawdzony numer, UserId oznacza rozliczony zakup. Usuwamy z profilu tylko numer wcześniej zapisany w archiwum. Identyfikatory ponad 50 bajtów pozostają nierozliczone.
-- Zachowuj w profilu `receipts, archived, quotes, rainCredits` także przy rebirth. Przy stanie saving wstrzymaj wydawanie monet i rebirth. Po niepewnym zapisie sklep zamyka sesję, by nie nadpisać możliwego sukcesu.
+- Zachowuj w profilu `receipts, archived, rainCredits` także przy rebirth (`quotes` rebirth czyści). Przy stanie saving wstrzymaj wydawanie monet i rebirth. Po niepewnym zapisie sklep zamyka sesję, by nie nadpisać możliwego sukcesu.
 - `rate(data)` zwraca serwerowy dochód na sekundę. Pokazuj wyłącznie wynik `shop.quote(uid, robloxId)`, nil wyłącza zakup paczki. Nie przyjmuj kwoty od klienta.
-- Paragon nie wiąże się z konkretną wyceną. Maksimum zapisanych wycen dla paczki jest trwałym minimum wypłaty, także po rebirth. Wyższy aktualny dochód podnosi wypłatę.
+- Paragon nie wiąże się z konkretną wyceną. Maksimum zapisanych wycen dla paczki jest minimum wypłaty. Wycena liczy dochód bez deszczu i bez znajomych (`production.rate(e, t, true)`), a rebirth czyści zapisane wyceny (`quotes`), żeby paczka kupiona zaraz po rebirth nie wypłacała szczytu poprzedniego przejścia.
 - `changed(uid)` odświeża widok i efekty, także przy powtórzeniu. Nie dodawaj tam monet. Jeden zakup rain daje jeden trwały kredyt w `rainCredits`.
 - Podłącz odbiór kredytów po zapisie i przy wejściu. Rozlicz każdy raz, uruchom `Gobbler.rain` z podpisem gracza. Sam moduł nie uruchamia wydarzenia.
 - Dodaj w shared `benefits` z polami double (2), vip (1,1) i speed (docelowa szybkość do ustalenia). Przekaż je w opcjach.
@@ -18,8 +18,15 @@ Wywołaj raz `Store.Marketplace.bind(opcje)` po stronie serwera. Przykład z atr
 - Przy wyjściu wywołaj `shop.passes.remove(uid)` i `guard.remove(uid)`. Wyłącz okresy próbne [przepustek](https://create.roblox.com/docs/production/monetization/passes).
 - `Guard.new(cooldowns, os.clock)` przyjmuje mapę zdarzeń na sekundy. Najpierw `guard.allow(player.UserId, nazwaZSerwera)`, potem Guard.id, finite, text(tekst, bajty), właściciel, odległość i cena.
 
+## Paczki monet są wyłączone (premiera)
+`ShopCatalog`: `small` i `large` mają `enabled = false`. To jedyny przełącznik. Kod paczek (wycena, paragon, interfejs) zostaje; po zmianie na `true` (lub usunięciu pola) wracają.
+- Klient ich nie pokazuje i nie wywołuje dla nich zakupu, `Commerce.quote` ich nie wycenia, a `Receipts` nie ma ich na liście produktów: `quote` zwraca nil, `process` zwraca false.
+- Paragon za wyłączoną paczkę: serwer nic nie zapisuje (ani monet, ani numeru paragonu) i odpowiada NotProcessedYet. Roblox ponawia taki paragon przy kolejnych wejściach, więc nic nie ginie: gracz dostanie monety, gdy paczka wróci. Na premierę produkty nie istnieją, więc nikt takiego paragonu nie ma. Gdyby powstał (np. produkt utworzony omyłkowo), zwrot załatwia obsługa Robloxa.
+- Deszcz (`rain`) i wszystkie przepustki działają bez zmian. Test: `tests/store_receipts.luau`.
+- Gdyby paczki wróciły, wróć też do `minutes = 1 / 2` (dziś 15 / 60) i uruchom `python tools/fullbalance.py --packs`: przy 15 / 60 min pozwalają przejść fabrykę w ok. 1,5 min.
+
 ## Właściciel po publikacji
-- Utwórz przepustki boots, auto, double, vip, haunted, ice, galaxy oraz produkty small (15 min), large (60 min), rain. Ceny bazowe według ShopCatalog.
+- Utwórz przepustki boots, auto, double, vip, haunted, ice, galaxy oraz produkt rain. Paczek small i large na premierę NIE tworzysz (w ShopCatalog mają `enabled = false`, patrz niżej). Ceny bazowe według ShopCatalog.
 - Wpisz właściwe robloxId w katalogu. Zero blokuje zakup. Włącz sprzedaż po podłączeniu efektów i sprawdzeniu paragonów, bez ofert zewnętrznych dla paczek.
 - Klient pobiera [cenę regionalną](https://create.roblox.com/docs/production/monetization/regional-pricing) przez GetProductInfoAsync z właściwym InfoType. Przy błędzie ukrywa zakup. Okno tylko po kliknięciu.
 - Brak płatnych losowań i handlu. [PolicyService](https://create.roblox.com/docs/reference/engine/classes/PolicyService) sprawdź ponownie przed zmianą zakresu funkcji.

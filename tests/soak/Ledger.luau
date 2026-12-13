@@ -40,23 +40,33 @@ function Ledger.roll(b: any, q: any, day: number)
 	end
 end
 
+-- The rate of a pack price and of the offline income: no rain, no friends.
+function Ledger.baseRate(w: any, a: any, p: any, count: number, rebirths: number): number
+	local fx = w.entries[a.player].effects
+	local base, mul = 0, 1
+	for i = 1, count do
+		local item = w.config.purchases[i]
+		if item.kind == "machine" then
+			base += item.value
+		else
+			mul *= item.value
+		end
+	end
+	local modules = w.modules
+	local bonus = modules["shared/Features/Album"].multiplier(p.album) * modules["server/Pets"].multiplier(p)
+	return base
+		* mul
+		* (1 + w.config.rebirth.incomeBonus * math.min(rebirths, w.config.rebirth.rebirthCap or math.huge))
+		* fx.incomeMult
+		* bonus
+end
+
 function Ledger.enter(w: any, a: any, p: any, old: any)
 	local b = a.book
 	Ledger.roll(b, old and old.quests, math.floor(w.unix / w.features.daySeconds))
 	if old and old.offline then
 		local fx = w.entries[a.player].effects
-		local base, mul = 0, 1
-		for i = 1, b.count do
-			local item = w.config.purchases[i]
-			if item.kind == "machine" then
-				base += item.value
-			else
-				mul *= item.value
-			end
-		end
-		local modules = w.modules
-		local bonus = modules["shared/Features/Album"].multiplier(p.album) * modules["server/Pets"].multiplier(p)
-		local rate = base * mul * (1 + w.config.rebirth.incomeBonus * b.rebirths) * fx.incomeMult * bonus
+		local rate = Ledger.baseRate(w, a, p, b.count, b.rebirths)
 		local seconds = math.min(w.unix - old.offline.lastSeen, w.features.offlineLimit + fx.offlineLimitAdd)
 		b.coins += math.floor(rate * (w.features.offlineFraction + fx.offlineFractionAdd) * seconds)
 		for _, k in { "pets", "recipes", "album", "codes", "gift", "holiday", "receipts", "quotes" } do
@@ -135,7 +145,11 @@ function Ledger.pad(w: any, a: any, buy: boolean, stats: any)
 		local item = w.config.purchases[b.count + 1]
 		if item then
 			local cost = math.ceil(
-				math.ceil(item.price * w.config.rebirth.priceGrowth ^ b.rebirths) * w.entries[player].effects.priceMult
+				math.ceil(
+					item.price
+						* w.config.rebirth.priceGrowth
+							^ math.min(b.rebirths, w.config.rebirth.rebirthCap or math.huge)
+				) * w.entries[player].effects.priceMult
 			)
 			if cost <= b.coins then
 				b.count += 1
@@ -161,7 +175,7 @@ function Ledger.receipt(w: any, a: any, info: any, stats: any, db: any)
 	local b, p = a.book, w.progress(a.player)
 	local item = w.modules["shared/ShopCatalog"][info.ProductId]
 	local key = info.PurchaseId
-	local rate = a.player:GetAttribute("Income")
+	local rate = Ledger.baseRate(w, a, p, p.count, p.rebirths)
 	local value = if item.minutes
 		then math.max(math.floor(rate * 60 * item.minutes), (p.quotes or {})[item.id] or 0)
 		else 0
@@ -176,7 +190,8 @@ function Ledger.receipt(w: any, a: any, info: any, stats: any, db: any)
 		end
 	end
 	assert(activations == (if not duplicate and item.id == "rain" then 1 else 0), "rain activation count")
-	if duplicate or value > 0 or not item.minutes then
+	-- A pack that is off sale is never granted: the receipt stays pending.
+	if item.enabled ~= false and (duplicate or value > 0 or not item.minutes) then
 		assert(processed, "receipt rejected")
 		if duplicate then
 			stats.replays += 1

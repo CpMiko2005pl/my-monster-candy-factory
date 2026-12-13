@@ -12,6 +12,7 @@ LONG_GAP = 270
 
 def run(rebirths, bonus=1.0):
     r = DATA["rebirth"]
+    rebirths = min(rebirths, r.get("rebirthCap", 1e9))
     gain = (1 + r["incomeBonus"] * rebirths) * bonus
     grow = r["priceGrowth"] ** rebirths
     add, mul, cash, clock, rows = 0.0, 1.0, 0.0, 0.0, []

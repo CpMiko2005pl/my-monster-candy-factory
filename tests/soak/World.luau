@@ -288,6 +288,7 @@ function Harness.new(db: any, slot: number)
 	for i, item in catalog do
 		if not item.pass then
 			item.robloxId = i
+			item.enabled = nil -- the soak needs the packs as a coin source; tests/store_receipts covers them being off
 			world.products[item.id] = item
 		end
 	end

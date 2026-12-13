@@ -3,7 +3,7 @@ local settings = if script
 	then require(game:GetService("ReplicatedStorage").Shared.Settings)
 	else require("../../shared/Settings")
 local Receipts = {}
-type Item = { id: string, robloxId: number, pass: boolean, minutes: number? }
+type Item = { id: string, robloxId: number, pass: boolean, minutes: number?, enabled: boolean? }
 type Update = (string, (any) -> any) -> any
 local function positive(n: any): boolean
 	return type(n) == "number" and n > 0 and n < 2 ^ 53 and n % 1 == 0
@@ -21,7 +21,8 @@ function Receipts.new(
 	assert(positive(limit))
 	local products: { [number]: Item } = {}
 	for _, item in catalog do
-		if not item.pass and positive(item.robloxId) then
+		-- A product that is off sale gets no quote and no receipt: Roblox keeps the receipt pending.
+		if not item.pass and item.enabled ~= false and positive(item.robloxId) then
 			assert(not products[item.robloxId], "Duplicate product ID")
 			products[item.robloxId] = item
 		end

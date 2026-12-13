@@ -36,7 +36,9 @@ world.stand(player, world.padOf(player))
 world.tick()
 assert(p.rebirths == 0 and p.count == total, "stepping on the pad rebirthed without confirmation")
 
+p.quotes = { small = 5 }
 rebirth()
+assert(p.quotes == nil, "a pack quote survived the rebirth")
 assert(p.rebirths == 1 and p.count == 0 and p.coins == 0 and p.pile == 0, "rebirth did not reset the factory")
 assert(player:GetAttribute("CanRebirth") == false, "CanRebirth stayed true")
 rebirth()

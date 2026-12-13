@@ -55,7 +55,7 @@ end
 function Commerce.quote(p: Player, e: any)
 	local quotes = {}
 	for _, item in catalog do
-		if item.minutes and item.robloxId > 0 then
+		if item.minutes and item.enabled ~= false and item.robloxId > 0 then
 			quotes[item.id] = shop.quote(p.UserId, item.robloxId)
 			if e.leaving then
 				return
@@ -122,7 +122,8 @@ function Commerce.start(entries: any, production: any, step: () -> (), refresh: 
 		rate = function(data)
 			for _, e in entries do
 				if e.session.data == data then
-					return production.rate(e, time())
+					-- Offline rate: no rain and no friend bonus in a price that outlives them.
+					return production.rate(e, time(), true)
 				end
 			end
 			return 0

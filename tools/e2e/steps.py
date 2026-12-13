@@ -13,7 +13,7 @@ WINDOWS = ["shop", "album", "gift", "rebirth", "settings"]
 
 def price(index, rebirths=0):
     base = ITEMS[index]["price"]
-    return math.ceil(base * CONFIG["rebirth"]["priceGrowth"] ** rebirths) if base else 0
+    return math.ceil(base * CONFIG["rebirth"]["priceGrowth"] ** min(rebirths, CONFIG["rebirth"].get("rebirthCap", 1e9))) if base else 0
 
 
 def income(count, rebirths=0):
@@ -23,7 +23,7 @@ def income(count, rebirths=0):
             base += item["value"]
         else:
             mul *= item["value"]
-    return base * mul * (1 + CONFIG["rebirth"]["incomeBonus"] * rebirths)
+    return base * mul * (1 + CONFIG["rebirth"]["incomeBonus"] * min(rebirths, CONFIG["rebirth"].get("rebirthCap", 1e9)))
 
 
 class Game:

@@ -42,6 +42,7 @@ local items = {}
 for i, v in catalog do
 	items[i] = table.clone(v)
 	items[i].robloxId = i
+	items[i].enabled = nil -- these tests exercise the pack code even while the catalog has it off
 end
 local function store(list)
 	return R.new(
@@ -165,3 +166,31 @@ now += settings.lease + 1
 join("k")
 rate = 0
 assert(shop.quote(42, 8) == 9000)
+
+-- A pack that is off sale: no quote and no receipt. The receipt is not recorded, nothing is granted
+-- or lost; BindReceiptHandler answers NotProcessedYet and Roblox delivers the same receipt again.
+local off = {}
+for i, v in items do
+	off[i] = table.clone(v)
+	off[i].enabled = if v.id == "small" or v.id == "large" then false else nil
+end
+local closed = store(off)
+local coins, receipts = s.data.coins, #(s.data.receipts or {})
+rate = 100
+assert(not closed.quote(42, 8) and not closed.quote(42, 9))
+assert(not closed.process(receipt("off-small", 8)) and not closed.process(receipt("off-large", 9)))
+assert(
+	s.data.coins == coins and #(s.data.receipts or {}) == receipts and s.state == "active",
+	"a pack off sale changed the save"
+)
+-- Rain stays on sale, and the same receipt is granted once the pack is switched back on.
+assert(closed.process(receipt("on-rain", 10)) and s.data.rainCredits >= 1)
+assert(
+	shop.process(receipt("off-small", 8)) and s.data.coins > coins,
+	"the pending receipt was lost after the pack came back"
+)
+-- The real catalog keeps both packs off for the launch.
+for _, item in catalog do
+	assert((item.enabled == false) == (item.id == "small" or item.id == "large"), item.id)
+end
+print("store_receipts: packs off sale ok")

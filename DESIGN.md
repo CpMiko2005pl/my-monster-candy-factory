@@ -43,13 +43,14 @@ Serwer ma 6 działek wokół olbrzymiego potwora. Sprzedaż wszystkich fabryk za
 ## Zakupy i rebirth
 Źródłem prawdy jest `src/shared/Purchases.json` (24 zakupy). `python tools/balance.py` liczy z niego czasy:
 - najdłuższe czekanie na jeden zakup w pierwszym przejściu: ok. 4 min,
-- pierwszy rebirth po ok. 43 min bez żadnych bonusów, a z napiwkami i Głodomorem (`python tools/playtime.py`) po ok. 31 min u aktywnego i 36 min u zwykłego gracza,
-- rebirth daje +50% dochodu podstawowego, a ceny rosną 1,2 raza.
+- pierwszy rebirth po ok. 42 min bez żadnych bonusów, a z napiwkami i Głodomorem (`python tools/fullbalance.py`) po ok. 29 min u aktywnego i 34 min u zwykłego gracza,
+- rebirth daje +27% dochodu podstawowego (`rebirth.incomeBonus`), a ceny rosną 1,2 raza. Liczą się tylko pierwsze 16 rebirth (`rebirth.rebirthCap`): dalej dochód i ceny stoją (przejście ok. 24 min, najdłuższe czekanie ok. 2,3 min), a każdy kolejny rebirth daje Złote Przepisy,
+- okno rebirth podaje te liczby z konfiguracji, a po 16. rebirth mówi, że dochód i ceny już się nie zmieniają.
 
 To wynik modelu. Trzeba go potwierdzić prawdziwą grą.
 
 ## Powody, by wrócić
-- Album potworów: 24 gatunki, każda pełna strona daje +5% dochodu.
+- Album potworów: 24 gatunki, każda pełna strona daje +3% dochodu (`pageBonus`). Towarzysze: +1% za każdego (`PetConfig.bonus`).
 - Prezent dzienny o stałej, jawnej zawartości. Przerwa nie zeruje postępu.
 - Dochód pod nieobecność: 25% stawki, najwyżej 2 godziny.
 - Wygląd fabryki zmienia się po 1., 3. i 5. rebirth.
@@ -68,7 +69,7 @@ Ceny startowe w Robuxach, do sprawdzenia testami po publikacji.
 
 | Produkt (wielokrotny) | Cena | Co daje |
 | --- | --- | --- |
-| Mała / duża paczka monet | 25 / 79 | wartość 15 / 60 min dochodu, kwota widoczna przed zakupem |
+| Mała / duża paczka monet | 25 / 79 | **wyłączone na premierę** (`enabled = false` w ShopCatalog): niewidoczne, bez wyceny, serwer nie przyjmuje paragonu. Kod zostaje |
 | Deszcz cukierków dla serwera | 49 | 2x dla wszystkich na 2 min, z podpisem fundatora |
 
 Najbardziej liczymy na wyglądy (widać je u sąsiadów), automatyczną kasę (realna wygoda) i deszcz cukierków (miły gest dla wszystkich).

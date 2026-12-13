@@ -48,13 +48,11 @@ Każdy klucz jest też nazwą pliku bez .jpg. Ceny bazowe w Robuxach odpowiadaj�
 | haunted | Haunted Factory | 299 | Give your factory a ghostly makeover. |
 | ice | Frozen Factory | 299 | Give your factory an icy makeover. |
 | galaxy | Galactic Factory | 399 | Give your factory a cosmic look with special effects. |
-| small | Small Coin Pack | 25 | Get 15 minutes of income. Check the coin amount in the shop. |
-| large | Large Coin Pack | 79 | Get 60 minutes of income. Check the coin amount in the shop. |
 | rain | Server Candy Rain | 49 | Give everyone on this server double income for two minutes. Your name appears as sponsor. |
 
 1. Dla pierwszych siedmiu pozycji otwórz [Monetization → Passes → Create pass](https://create.roblox.com/docs/production/monetization/passes). Dodaj obraz, nazwę, opis i kategorię. Kliknij **Create pass**. Każdy wygląd ma własną stałą przepustkę. W ustawieniach sprzedaży przepustki ustaw cenę, włącz sprzedaż po sprawdzeniu uprawnienia w grze i zapisz zmiany.
-2. Dla ostatnich trzech otwórz [Monetization → Developer Products → Create developer product](https://create.roblox.com/docs/production/monetization/developer-products). Wgraj obraz, podaj nazwę, opis, kategorię i cenę. Kliknij **Save Changes**. To zakupy wielokrotne. Pozostaw sprzedaż poza grą wyłączoną, aby kupujący widział wycenę i właściwy serwer.
-3. Na każdej karcie wybierz **⋯ → Copy Asset ID**. Przekaż koordynatorowi pary klucz i ID do pól robloxId w ShopCatalog. Nie kopiuj numeru grafiki. Po ponownej publikacji prywatnej sprawdź uprawnienia, ceny widoczne na koncie gracza, kwoty obu paczek i jednokrotną realizację ponowionego paragonu. Uwzględnij [warunki integracji sklepu](SKLEP.md), w tym odbiór deszczu po zapisie. Do czasu potwierdzenia działania ukryj oferty. Bez automatycznych okien zakupu.
+2. Dla ostatniego (rain) otwórz [Monetization → Developer Products → Create developer product](https://create.roblox.com/docs/production/monetization/developer-products). Wgraj obraz, podaj nazwę, opis, kategorię i cenę. Kliknij **Save Changes**. To zakup wielokrotny. Paczek small i large NIE tworzysz: są wyłączone na premierę (`enabled = false` w ShopCatalog). Pozostaw sprzedaż poza grą wyłączoną, aby kupujący widział wycenę i właściwy serwer.
+3. Na każdej karcie wybierz **⋯ → Copy Asset ID**. Przekaż koordynatorowi pary klucz i ID do pól robloxId w ShopCatalog. Nie kopiuj numeru grafiki. Po ponownej publikacji prywatnej sprawdź uprawnienia, ceny widoczne na koncie gracza, jednokrotną realizację ponowionego paragonu. Uwzględnij [warunki integracji sklepu](SKLEP.md), w tym odbiór deszczu po zapisie. Do czasu potwierdzenia działania ukryj oferty. Bez automatycznych okien zakupu.
 
 ## Odznaki
 

@@ -84,7 +84,10 @@ assert(refreshed == 1 and live.values().tipSeconds == 30)
 -- Rebirth bonus, without touching the shared table.
 local progress = E.new()
 progress.count, progress.rebirths = 1, 2
-assert(E.rate(live.economy(), progress) == 6 and E.rate(data, progress) == 4)
+assert(
+	E.rate(live.economy(), progress) == 2 * (1 + 2 * 1)
+		and E.rate(data, progress) == 2 * (1 + 2 * data.rebirth.incomeBonus)
+)
 
 -- Tip and order interval through the real Gourmet module.
 local order = M.new()

@@ -23,7 +23,7 @@ for i = 3, #c.purchases do
 end
 assert(e.rebirth(c, p) and p.coins == 0 and p.count == 0 and p.pile == 0 and p.rebirths == 1)
 assert(not e.rebirth(c, p) and e.buy(c, p, "strawberry_machine"))
-assert(e.rate(c, p) == 3 and e.price(c, p) == 24)
+assert(math.abs(e.rate(c, p) - 2 * (1 + c.rebirth.incomeBonus)) < 1e-9 and e.price(c, p) == 24)
 p.count = 25
 assert(not e.valid(c, p))
 p.count = 1
@@ -35,3 +35,18 @@ assert(not e.valid(c, p) and not e.buy(c, p, "serving_window"))
 p.coins = 2 ^ 53 - 2
 p.pile = 4
 assert(e.collect(p) == 1 and p.pile == 3 and e.valid(c, p))
+
+-- Past rebirthCap income and prices stop growing, the counter keeps going (Golden Recipes use it).
+local cap = c.rebirth.rebirthCap
+assert(cap == 16)
+local q = e.new()
+q.count = 1
+q.rebirths = cap
+local atCap, priceAtCap = e.rate(c, q), e.price(c, q)
+q.rebirths = cap + 30
+assert(e.rate(c, q) == atCap and e.price(c, q) == priceAtCap and e.valid(c, q), "rebirth cap")
+q.rebirths = cap - 1
+assert(e.rate(c, q) < atCap and e.price(c, q) < priceAtCap)
+q.rebirths, q.count = cap + 4, #c.purchases
+assert(e.rebirth(c, q) and q.rebirths == cap + 5, "rebirth past the cap still counts")
+print("economy: rebirth cap ok")

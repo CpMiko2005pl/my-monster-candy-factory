@@ -9,6 +9,11 @@ local Calendar = require(script.Calendar)
 local winter = require(shared.HolidayConfig)
 local portrait = require(script.Portrait)
 local short = require(shared:WaitForChild("Format"))
+local purchases = require(shared:WaitForChild("Purchases"))
+local features = require(shared:WaitForChild("FeatureConfig"))
+local function percent(fraction: number): number
+	return math.floor(fraction * 100 + 0.5)
+end
 local A = require(script.Art)
 local box, icon = A.box, A.icon
 local ink, cream, pink, mint, purple, gold, white = A.ink, A.cream, A.pink, A.mint, A.purple, A.gold, A.white
@@ -163,6 +168,14 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	end
 	local income, recipe, day, reward, away = 0, 0, 1, 0, 0
 	local ready, available = false, false
+	-- The next rebirth raises income and prices only up to rebirthCap; after that it only pays Golden Recipes.
+	local function rebirthGain(): string
+		local rule = purchases.rebirth
+		if rule.rebirthCap and recipe >= rule.rebirthCap then
+			return t("gainMax")
+		end
+		return string.format(t("gain"), percent(rule.incomeBonus), percent(rule.priceGrowth - 1))
+	end
 	local holiday: { claimed: number, available: number }? = nil
 	local onPad = false
 	local upgrades: (() -> ())? = nil
@@ -218,7 +231,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		local index = 0
 		local y = 0
 		for i, item in catalog do
-			if passes ~= item.pass then
+			if passes ~= item.pass or item.enabled == false then
 				continue
 			end
 			local id = item.id
@@ -339,7 +352,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			icon(b, key, 6, 4, 36)
 		end
 		label(p, t("pg" .. page) .. "  •  " .. string.format(t("page"), page), 54, h - 46, w - 108, 24, 21)
-		label(p, t("bonus"), 54, h - 22, w - 108, 21, 15, A.dark)
+		label(p, string.format(t("bonus"), percent(features.pageBonus)), 54, h - 22, w - 108, 21, 15, A.dark)
 	end
 	local function drawSettings(p: Frame, w: number, h: number, refresh: () -> ())
 		local step = math.min(80, math.floor(h / 3))
@@ -480,7 +493,16 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 					space * 0.31,
 					if gift then 24 else 18
 				)
-				label(body, if gift then t("keep") else t("gain"), 0, size + space * 0.63, w, space * 0.37, 17, A.dark)
+				label(
+					body,
+					if gift then t("keep") else rebirthGain(),
+					0,
+					size + space * 0.63,
+					w,
+					space * 0.37,
+					17,
+					A.dark
+				)
 			else
 				label(body, t("away"), 8, size + space * 0.32, w - 16, space * 0.68, 19)
 			end

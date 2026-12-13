@@ -163,6 +163,9 @@ for have = 0, N do
 end
 assert(sawRebirth and sawBuy)
 assert(#Pace.gaps(economy, 0) == N and Pace.most(Pace.gaps(economy, 0), 0, 0) == 0)
+-- Pace stops at rebirthCap like Economy does.
+local capped = (economy :: any).rebirth.rebirthCap
+assert(capped and Pace.span(Pace.gaps(economy, capped), 0, N) == Pace.span(Pace.gaps(economy, capped + 20), 0, N))
 
 -- progress: only the server's events, bad numbers do nothing
 local function pick(want: string, long: boolean): D.State

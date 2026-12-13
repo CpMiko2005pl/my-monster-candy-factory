@@ -29,7 +29,7 @@ return function(net: typeof(Network()))
 			return
 		end
 		for _, item in catalog do
-			if item.id ~= id or pass ~= item.pass or item.robloxId <= 0 then
+			if item.id ~= id or pass ~= item.pass or item.robloxId <= 0 or item.enabled == false then
 				continue
 			end
 			if pass then

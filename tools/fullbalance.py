@@ -56,7 +56,8 @@ def load_config():
     found = re.search(r"benefits = \{ double = (\d+), vip = ([\d.]+), speed = (\d+) \}", settings).groups()
     benefits = dict(zip(("double", "vip", "speed"), map(float, found)))
     benefits["base"] = float(re.search(r"baseSpeed = (\d+)", settings).group(1))
-    catalog = {m[0]: dict(minutes=float(m[1])) for m in re.findall(r'id = "(\w+)", robloxId = 0, price = \d+, pass = false, minutes = (\d+)', read("ShopCatalog.luau"))}
+    catalog = {m[0]: dict(minutes=float(m[1]), enabled=m[2] != "false")
+               for m in re.findall(r'id = "(\w+)", robloxId = 0, price = \d+, pass = false, minutes = (\d+)(?:, enabled = (\w+))?', read("ShopCatalog.luau"))}
     species = re.findall(r'species\("\w+", "\w+", (\d)', read("MonsterSpecies.luau"))
     quests = read("Quests", "Config.luau")
     short, long_ = (float(x) for x in re.search(r"local short, long = ([\d.]+), (\d+)", quests).groups())
@@ -367,11 +368,21 @@ def main():
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--set", action="append", default=[], metavar="PATH=VALUE")
     ap.add_argument("--quote-floor", choices=["keep", "reset"], default="keep")
+    ap.add_argument("--packs", action="store_true", help="play the coin packs even when ShopCatalog has enabled = false")
     args = ap.parse_args()
     cfg = load_config()
     for spec in args.set:
         override(cfg, spec)
     cfg["purchases"]["purchases"].sort(key=lambda p: p["order"])
+    packs = [k for k, v in cfg["catalog"].items() if v["enabled"] or args.packs]
+    for style in PROFILES.values():
+        for key in ("shop", "start_shop"):
+            if key in style:
+                style[key] = tuple(w for w in style[key] if w not in cfg["catalog"] or w in packs)
+    for kind in [k for k, v in PROFILES.items() if "start_shop" in v and not v["start_shop"]]:
+        del PROFILES[kind]
+    if len(packs) < len(cfg["catalog"]):
+        print("Paczki monet wylaczone w ShopCatalog (enabled = false): nie sa grane. --packs je wlacza.\n")
     results = {}
     for kind in PROFILES:
         results[kind] = [run_player(cfg, kind, s, args.runs, args.quote_floor) for s in range(args.seeds)]
@@ -424,7 +435,7 @@ def main():
     biggest = max(
         ("cena", max(p["price"] for p in cfg["purchases"]["purchases"]) * r["priceGrowth"] ** min(50, r.get("rebirthCap", 50))),
         ("stos", top * f["fillSeconds"]),
-        ("duza paczka", top * 60 * cfg["catalog"]["large"]["minutes"]),
+        ("duza paczka", top * 60 * cfg["catalog"]["large"]["minutes"] if "large" in packs else 0),
         ("offline", top * (f["offlineFraction"] + 0.2) * (f["offlineLimit"] + 7200)),
         key=lambda x: x[1])
     print("Najwieksza liczba po 50 rebirth: %s %.3g = %.2g%% z 2^53" % (biggest[0], biggest[1], biggest[1] / MAX_INT * 100))
@@ -440,7 +451,7 @@ def main():
 
     if not FIRST_LOW <= summary["casual"]["first"] <= FIRST_HIGH:
         bad.append("1. rebirth zwyklego %.1f min poza %d-%d" % (summary["casual"]["first"], FIRST_LOW, FIRST_HIGH))
-    for kind in ("payer", "payer_np", "payer_start"):
+    for kind in [k for k in ("payer", "payer_np", "payer_start") if k in PROFILES]:
         shortest = min(x for x in table(kind) if x == x)
         if shortest < RUN_FLOOR - 0.5:
             bad.append("%s: najkrotsze przejscie (srednia ziaren) %.1f min < %d" % (PROFILES[kind]["name"], shortest, RUN_FLOOR))

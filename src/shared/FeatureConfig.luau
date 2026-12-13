@@ -6,7 +6,7 @@ return table.freeze({
 	offlineLimit = 7200,
 	speciesCount = 24,
 	pageSize = 6,
-	pageBonus = 0.05,
+	pageBonus = 0.03,
 	fillSeconds = 600,
 	rainSeconds = 120,
 	rainMultiplier = 2,

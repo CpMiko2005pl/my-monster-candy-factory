@@ -32,7 +32,7 @@ for _, p in list do
 end
 
 local PetConfig = {
-	bonus = 0.02,
+	bonus = 0.01,
 	none = "none",
 	first = "nibbles",
 	list = list,

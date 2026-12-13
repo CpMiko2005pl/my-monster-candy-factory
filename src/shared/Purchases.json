@@ -1,6 +1,7 @@
 {
 	"rebirth": {
-		"incomeBonus": 0.5,
+		"incomeBonus": 0.27,
+		"rebirthCap": 16,
 		"priceGrowth": 1.2
 	},
 	"purchases": [
@@ -194,7 +195,7 @@
 			"name": "Golden Chimney",
 			"kind": "boost",
 			"value": 1.5,
-			"price": 450000000
+			"price": 360000000
 		}
 	]
 }

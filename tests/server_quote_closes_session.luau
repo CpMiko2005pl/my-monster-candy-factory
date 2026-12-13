@@ -25,6 +25,7 @@ local items = {}
 for i, v in catalog do
 	items[i] = table.clone(v)
 	items[i].robloxId = i
+	items[i].enabled = nil -- exercise the pack code even while the catalog has it off
 end
 local shop = R.new(
 	items,

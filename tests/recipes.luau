@@ -213,3 +213,12 @@ end
 local later, add = R.sync(c, spender, 7)
 assert(add == R.grant(c, 7) and R.level(later, "belt") == 2 and R.available(c, later) == R.available(c, spender) + add)
 print("recipes ok")
+
+-- Past the economy's rebirthCap every rebirth still pays Golden Recipes (the counter is not capped).
+do
+	local cap =
+		require("@lune/serde").decode("json", require("@lune/fs").readFile("src/shared/Purchases.json")).rebirth.rebirthCap
+	local atCap = R.sync(c, R.new(), cap)
+	local beyond, gained = R.sync(c, atCap, cap + 1)
+	assert(gained == R.grant(c, cap + 1) and gained > 0 and beyond.granted == cap + 1, "recipes after the cap")
+end

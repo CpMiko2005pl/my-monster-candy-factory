@@ -139,7 +139,11 @@ function Panel.mount(playerGui: PlayerGui, options: Options)
 
 	local function refresh()
 		if bonus then
-			bonus.Text = string.format(t("petBonus"), math.floor(C.count(data.mask) * C.bonus * 100 + 0.5))
+			bonus.Text = string.format(
+				t("petBonus"),
+				math.floor(C.bonus * 100 + 0.5),
+				math.floor(C.count(data.mask) * C.bonus * 100 + 0.5)
+			)
 		end
 		for _, p in C.list do
 			local tile = tiles[p.id]

@@ -2,13 +2,14 @@
 -- The purchase pace of tools/balance.py (no tips, no Glutton): seconds to afford each purchase of a run.
 local Pace = {}
 export type Config = {
-	rebirth: { incomeBonus: number, priceGrowth: number },
+	rebirth: { incomeBonus: number, priceGrowth: number, rebirthCap: number? },
 	purchases: { { kind: string, value: number, price: number } },
 }
 local WALK = 5
 
 function Pace.gaps(c: Config, rebirths: number): { number }
 	local gaps = {}
+	rebirths = math.min(rebirths, c.rebirth.rebirthCap or math.huge)
 	local add, mult, cash = 0, 1, 0
 	for _, item in c.purchases do
 		local rate = add * mult * (1 + c.rebirth.incomeBonus * rebirths)

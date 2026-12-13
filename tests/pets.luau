@@ -30,8 +30,20 @@ assert(table.concat(goals.rebirths, " ") == "1 3 5")
 -- Texts: all nine languages, the goal and the tag name the number from the config.
 for _, lang in Locales.languages do
 	local text = Locales.texts(lang)
-	local bonus = string.format(text.petBonus, 16)
-	assert(bonus:find("+2%", 1, true) and bonus:find("+16%", 1, true), "bonus " .. lang)
+	local each, total = math.floor(C.bonus * 100 + 0.5), math.floor(C.bonus * 8 * 100 + 0.5)
+	local bonus = string.format(text.petBonus, each, total)
+	assert(bonus:find("+" .. each .. "%", 1, true) and bonus:find("+" .. total .. "%", 1, true), "bonus " .. lang)
+	-- The other bonus texts take their numbers from the config as well, none keeps an old figure.
+	local rule =
+		require("@lune/serde").decode("json", require("@lune/fs").readFile("src/shared/Purchases.json")).rebirth
+	local gain = string.format(
+		text.gain,
+		math.floor(rule.incomeBonus * 100 + 0.5),
+		math.floor((rule.priceGrowth - 1) * 100 + 0.5)
+	)
+	assert(gain:find("+27%", 1, true) and not gain:find("50", 1, true), "rebirth text " .. lang)
+	assert(text.gainMax and not text.gainMax:find("%%", 1, true), "text after the rebirth cap " .. lang)
+	assert(string.format(text.bonus, math.floor(F.pageBonus * 100 + 0.5)):find("+3%", 1, true), "album text " .. lang)
 	assert(string.format(text.petUnlocked, text.m_nibbles):find(text.m_nibbles, 1, true), "unlocked " .. lang)
 	assert(text.petTab and text.petTitle and text.petChoose and text.petWith, "panel " .. lang)
 	for _, p in C.list do
@@ -48,7 +60,7 @@ assert(L.valid(p.pets) and L.owned(p) == 0 and L.multiplier(p) == 1 and L.active
 p.count = 4
 assert(L.owned(p) == 0 and not L.choose(p, "nibbles"))
 p.count = 5
-assert(C.count(L.owned(p)) == 1 and L.active(p) == "nibbles" and L.multiplier(p) == 1.02)
+assert(C.count(L.owned(p)) == 1 and L.active(p) == "nibbles" and L.multiplier(p) == 1 + C.bonus)
 
 -- A new recipe resets the factory but never takes a pet away.
 p.count, p.rebirths = 0, 1
@@ -72,14 +84,14 @@ for _, bad in { "batty", "twinkle", "", "NIBBLES", 1, 0 / 0, true, {}, string.re
 end
 assert(not L.choose(p, nil) and p.pets == before)
 assert(L.request("batty") and L.request("none") and not L.request() and not L.request("batty", 1))
-assert(L.choose(p, "none") and L.active(p) == "none" and L.multiplier(p) == 1 + 0.02 * 4)
+assert(L.choose(p, "none") and L.active(p) == "none" and L.multiplier(p) == 1 + C.bonus * 4)
 
 -- The bonus follows ownership, not the choice, and stops at +16%.
 p.rebirths = 900
 for _, s in species.list do
 	p.album = Album.serve(p.album, s.id)
 end
-assert(C.count(L.owned(p)) == 8 and math.abs(L.multiplier(p) - 1.16) < 1e-9)
+assert(C.count(L.owned(p)) == 8 and math.abs(L.multiplier(p) - (1 + C.bonus * 8)) < 1e-9)
 
 -- Damaged saves are refused, a pet removed from the config is only hidden.
 for _, bad in { 1, "x", {}, { chosen = 1 }, { chosen = string.rep("x", 1000) } } :: { any } do

@@ -57,6 +57,8 @@ return function(entries: any, progress: any, inside: any, step: () -> (), refres
 			local before = p.coins
 			if E.rebirth(C, p) then
 				analytics.rebirth(player, p.rebirths, before)
+				-- A pack quote must not outlive the factory it was priced on.
+				p.quotes, e.quotes = nil, nil
 				Upgrades.rebirth(e)
 				rebuild()
 				refresh(player, e)

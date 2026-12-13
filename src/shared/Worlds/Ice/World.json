@@ -5,6 +5,14 @@
 	"origin": [2600, 0, 0],
 	"away": { "fraction": 0.25, "limit": 7200 },
 	"looks": [1, 3, 5],
+	"colors": {
+		"ink": "22306B",
+		"shell": "3F7FE0",
+		"stripe": "FF6B5E",
+		"light": "F4FBFF",
+		"glow": "FFC560",
+		"trim": "8FE3FF"
+	},
 	"snow": {
 		"start": 0.12,
 		"full": 70,
