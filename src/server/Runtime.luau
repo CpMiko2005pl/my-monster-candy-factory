@@ -69,6 +69,11 @@ local function refresh(player: Player, e: Entry)
 	player:SetAttribute("Income", e.rate)
 	player:SetAttribute("Rebirths", p.rebirths)
 	local m = e.model :: Model
+	if m:GetAttribute("Theme") ~= e.plot:GetAttribute("Theme") or m:GetAttribute("VIP") ~= e.vip then
+		m:Destroy()
+		m = Factory.restore(e.plot, p)
+		e.model = m
+	end
 	Factory.offer(m, p.count, E.price(C, p))
 	Factory.pile(m, math.floor(p.pile))
 	Net.snapshot(player, e)
@@ -186,6 +191,7 @@ local function leave(player: Player)
 	e.plot:SetAttribute("Theme", "default")
 	e.plot:SetAttribute("VIP", false)
 	e.plot:SetAttribute("Likes", 0)
+	Factory.style(e.plot, 0)
 	while e.session.state == "loading" or e.session.state == "saving" do
 		task.wait()
 	end
@@ -269,12 +275,7 @@ local function join(player: Player)
 	if offline > 0 then
 		Net.send(player, "Notice", "offline", offline)
 	end
-	local m = Factory.open(e.plot)
-	for i = 1, session.data.count do
-		Factory.build(m, i)
-	end
-	e.model = m
-
+	e.model = Factory.restore(e.plot, session.data)
 	refresh(player, e)
 	player:SetAttribute("Ready", true)
 end
@@ -306,7 +307,7 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 			end
 			e.order = Orders.new()
 			m:Destroy()
-			e.model = Factory.open(e.plot)
+			e.model = Factory.restore(e.plot, p)
 			refresh(player, e)
 		end
 	elseif name == "ClaimGift" then
@@ -330,6 +331,14 @@ local function dispatch(player: Player, name: string, a: any, b: any)
 end
 
 function Runtime.start()
+	local world = script.Parent:FindFirstChild("World")
+	if world and world:IsA("ModuleScript") then
+		require(world).build()
+		local holiday = script.Parent:FindFirstChild("Holiday")
+		if holiday and holiday:IsA("ModuleScript") then
+			require(holiday).build()
+		end
+	end
 	workspace:SetAttribute("Hunger", 0)
 	workspace:SetAttribute("RainUntil", 0)
 	workspace:SetAttribute("RainBy", "")

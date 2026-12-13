@@ -11,6 +11,7 @@ return table.freeze({
 		Quote = 2,
 		Like = 0.5,
 	},
+	styleMilestones = { 1, 3, 5 },
 	benefits = { double = 2, vip = 1.1, speed = 24 },
 	receiptLimit = 100,
 	receiptStore = "CandyReceiptArchive_v1",
