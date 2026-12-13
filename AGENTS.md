@@ -35,7 +35,11 @@ Kod wyjścia 3 oznacza, że w Studio jest właściciel: przerwij i wróć do kol
 - Repo jest publiczne: żadnych haseł, kluczy, ciasteczek, e-maili, imion i nazwisk.
 
 ## Git
-Gałąź `main`. Dodawaj tylko swoje pliki po nazwie: `git add <pliki>`, `git commit`, `git pull --rebase`, `git push`. Nigdy `git add -A`, stash, reset, clean ani force push. Commit po każdym działającym kroku, najpierw `python tools/check.py`.
+Gałąź `main`, jeden folder dla wszystkich agentów naraz.
+- Najpierw `python tools/check.py`, potem `git pull --no-rebase --no-edit`, `git add <pliki>`, `git commit -m "..." -- <pliki>`, `git push`. Tylko swoje pliki, po nazwie. Commit po każdym działającym kroku.
+- Nigdy `git add -A`, stash, reset, clean, rebase ani force push. Rebase odmawia, gdy w folderze leżą niezatwierdzone zmiany innego agenta.
+- Test pisany przed kodem i wszystko, co się jeszcze nie kompiluje, trzymaj w `.agenci/<imię>/`, bo `reload` i `check.py` zablokują pozostałych.
+- Wspólne listy (identyfikatory, ceny, zdarzenia sieciowe) edytuj tylko w zakresie przydzielonym w zadaniu.
 
 ## Koniec pracy
 Ostatnia wiadomość: co działa i skąd to wiesz (testy, ścieżki zrzutów), czego nie sprawdzono, co wygląda słabo. Nie kończ słowem „czekam”.
