@@ -1,0 +1,7 @@
+build/
+.studio/
+.agenci/
+sourcemap.json
+*.rbxl.lock
+*.rbxlx.lock
+__pycache__/

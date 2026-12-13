@@ -1,0 +1,16 @@
+{
+  "name": "MyMonsterCandyFactory",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": { "StarterPlayerScripts": { "Client": { "$path": "src/client" } } },
+    "Workspace": {
+      "$properties": { "FilteringEnabled": true },
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Size": [512, 4, 512], "Position": [0, -2, 0], "Color": [0.62, 0.9, 0.66], "Material": "SmoothPlastic", "TopSurface": "Smooth", "Locked": true }
+      }
+    }
+  }
+}
