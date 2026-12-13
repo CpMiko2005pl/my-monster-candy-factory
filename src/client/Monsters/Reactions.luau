@@ -488,7 +488,7 @@ function reactions.jelly(c, r, P)
 	local pre = env(r, 0, 0.08, 0.1, 0.16)
 	P.alpha = 0.42 * jel
 	P.lift = hop(r, 0.15, 0.53, 2.6) + hop(r, 0.62, 0.92, 1.5) + hop(r, 0.98, 1.16, 0.6)
-	P.sy = 1 + w + 0.3 * air - 0.52 * splat - 0.25 * pre
+	P.sy = 1 + w + 0.3 * air - 0.45 * splat - 0.25 * pre
 	P.wide = 1 - 0.6 * w + 0.35 * splat
 	P.roll = 0.2 * math.sin(r * 19) * (1 - smooth(0.9, 1.5, r))
 	P.lookLock = true

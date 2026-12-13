@@ -13,7 +13,7 @@ local list = table.freeze({
 	flavor("chili", "#FF504B", 2.6, 1.55),
 	flavor("fizzy", "#55CDFF", 3.0, 1.85),
 	flavor("mint", "#5FE3B4", 2.8, 1.6),
-	flavor("jelly", "#FF8F46", 2.3, 1.31),
+	flavor("jelly", "#FF8F46", 2.3, 1.36),
 	flavor("thunder", "#FFD34D", 2.5, 1.2),
 	flavor("galaxy", "#965AEB", 2.9, 1.95),
 })
