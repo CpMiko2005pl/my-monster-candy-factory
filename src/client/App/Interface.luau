@@ -5,12 +5,22 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local catalog = require(shared:WaitForChild("ShopCatalog"))
 local species = require(shared:WaitForChild("MonsterSpecies")).list
 local short = require(shared:WaitForChild("Format"))
+local Fx = require(script.Parent.Parent.Fx)
 local Ui = require(script.Parent.Parent:WaitForChild("Ui"))
 local Scope = require(script.Parent.Scope)
 local Network = require(script.Parent.Network)
 
 return function(net: typeof(Network()))
 	local scope = Scope.new()
+	scope.add(Fx.destroy)
+	Fx.startAmbient()
+	local function sound(key: string, value: any)
+		if key == "music" then
+			Fx.setMusic(if value then 1 else 0)
+		elseif key == "effects" then
+			Fx.setEffects(if value then 1 else 0)
+		end
+	end
 	local quotes: { [string]: number } = {}
 	local function prompt(id: string, pass: boolean)
 		if not player:GetAttribute("Ready") then
@@ -35,6 +45,7 @@ return function(net: typeof(Network()))
 		buyProduct = function(id)
 			prompt(id, false)
 		end,
+		click = Fx.click,
 		shopOpened = function()
 			net.send("ShopOpened")
 		end,
@@ -48,11 +59,23 @@ return function(net: typeof(Network()))
 			net.send("Rebirth")
 		end,
 		setSetting = function(key, value)
+			sound(key, value)
 			net.send("SetSetting", key, value)
 		end,
 	})
 	scope.add(hud.destroy)
+	local previous = player:GetAttribute("Rebirths")
 	local function recipe()
+		local count = player:GetAttribute("Rebirths")
+		if previous and count and count > previous then
+			for _, plot in workspace:GetChildren() do
+				if plot:IsA("Model") and plot:GetAttribute("Owner") == player.UserId then
+					Fx.rebirth(plot)
+					break
+				end
+			end
+		end
+		previous = count
 		hud.setRebirth(player:GetAttribute("Rebirths") or 0, player:GetAttribute("CanRebirth") == true)
 	end
 	local function watch(key: string, fn: () -> ())
@@ -79,6 +102,9 @@ return function(net: typeof(Network()))
 		hud.setShop(data.owned or {}, quotes)
 		if data.settings then
 			hud.setSettings(data.settings)
+			for key, value in data.settings do
+				sound(key, value)
+			end
 		end
 		local entries = {}
 		for key, found in data.album or {} do
@@ -91,6 +117,11 @@ return function(net: typeof(Network()))
 		hud.setAlbum(entries)
 	end)
 	net.on("Notice", function(kind, value)
+		if kind == "rain" then
+			Fx.serverEvent()
+		else
+			Fx.notify()
+		end
 		if kind == "offline" then
 			hud.showOffline(value)
 		elseif kind == "gift" then

@@ -4,11 +4,13 @@ local shared = game:GetService("ReplicatedStorage").Shared
 local S = require(shared.Settings)
 local C = require(shared.Purchases)
 local Scope = require(script.Parent.Scope)
+local guidance = require(script.Parent.Guidance)
 local candies = require(script.Parent.Parent.Candies)
 local run = game:GetService("RunService")
 
 local function attach(plot: Instance, m: Model, hud: any)
 	local scope = Scope.new()
+	scope.add(guidance(plot, m, hud))
 	local move = candies(m)
 	local machines = 0
 	local function update()

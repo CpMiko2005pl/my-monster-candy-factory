@@ -11,6 +11,7 @@ local ink, cream, pink, mint, purple, gold, white = A.ink, A.cream, A.pink, A.mi
 local offset = UDim2.fromOffset
 local Ui = {}
 export type Actions = {
+	click: () -> (),
 	shopOpened: () -> (),
 	quote: () -> (),
 	buyPass: (string) -> (),
@@ -55,7 +56,7 @@ local function label(
 	l.Parent = p
 	return l
 end
-local function button(
+local function makeButton(
 	p: Instance,
 	name: string,
 	str: string,
@@ -99,6 +100,26 @@ local function button(
 	return b
 end
 function Ui.mount(playerGui: PlayerGui, actions: Actions)
+	local languageChanged = Instance.new("BindableEvent")
+	local function button(
+		p: Instance,
+		name: string,
+		str: string,
+		x: number,
+		y: number,
+		w: number,
+		h: number,
+		color: Color3,
+		click: (() -> ())?
+	)
+		if not click then
+			return makeButton(p, name, str, x, y, w, h, color, nil)
+		end
+		return makeButton(p, name, str, x, y, w, h, color, function()
+			actions.click()
+			click()
+		end)
+	end
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CandyUI"
 	gui.DisplayOrder = 20
@@ -326,6 +347,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 				function()
 					if i == 3 then
 						lang = if lang == "en" then "pl" else "en"
+						languageChanged:Fire()
 					else
 						settings[key] = not settings[key]
 					end
@@ -486,7 +508,12 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		balance.Text = short(math.round(value))
 	end)
 	local animation: Tween? = nil
-	local handle = {}
+	local handle = {
+		language = function()
+			return lang
+		end,
+		languageChanged = languageChanged.Event,
+	}
 	function handle.setCoins(n: number)
 		if animation then
 			animation:Cancel()
@@ -517,6 +544,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		local changed = false
 		if (language == "pl" or language == "en") and lang ~= language then
 			lang = language
+			languageChanged:Fire()
 			changed = true
 		end
 		for key in settings do
@@ -578,6 +606,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		if animation then
 			animation:Cancel()
 		end
+		languageChanged:Destroy()
 		veil:Destroy()
 		gui:Destroy()
 	end
