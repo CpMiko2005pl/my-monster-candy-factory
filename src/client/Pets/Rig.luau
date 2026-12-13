@@ -184,6 +184,35 @@ function Rig.pose(rig: Rig, ground: CFrame, p: Motion.Pose, time: number, parts:
 	end
 end
 
+-- What the owner has achieved, over other players' pets.
+function Rig.tag(rig: Rig): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Tag"
+	gui.Size = UDim2.fromOffset(130, 36)
+	gui.StudsOffsetWorldSpace = V(0, rig.top + 0.2, 0)
+	gui.SizeOffset = Vector2.new(0, 0.5)
+	gui.MaxDistance = 32
+	gui.LightInfluence = 0
+	gui.AutoLocalize = false
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.BuilderSansBold
+	label.TextSize = 15
+	label.TextColor3 = Color3.fromHex("FFF1DC")
+	label.TextYAlignment = Enum.TextYAlignment.Bottom
+	label.Parent = gui
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromHex("2A2350")
+	stroke.Thickness = 2
+	stroke.Parent = label
+	if rig.model.PrimaryPart then
+		gui.Adornee = rig.model.PrimaryPart
+	end
+	gui.Parent = rig.model
+	return gui
+end
+
 -- For portraits: poses at once, without the shared loop.
 function Rig.place(rig: Rig, ground: CFrame, p: Motion.Pose)
 	local parts, cfs = {}, {}
