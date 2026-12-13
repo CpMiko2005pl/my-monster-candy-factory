@@ -57,7 +57,7 @@ return function(net: typeof(Network()), hud: any)
 	local function snapshot(data: any)
 		pets.setAlbum(data.album or {})
 		if data.recipes then
-			recipes.set(data.recipes, os.time())
+			recipes.set(data.recipes, os.time(), data.refund)
 			hasRecipes = true
 			hud.setUpgrades(titles[language()].title, recipes.open)
 		end

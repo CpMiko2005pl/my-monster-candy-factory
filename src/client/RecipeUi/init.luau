@@ -20,7 +20,7 @@ export type Handle = {
 	close: () -> (),
 	toggle: () -> (),
 	isOpen: () -> boolean,
-	set: (state: Recipes.State, now: number) -> (),
+	set: (state: Recipes.State, now: number, refund: { open: boolean, free: number }?) -> (),
 	setLanguage: (language: string) -> (),
 	destroy: () -> (),
 }
@@ -118,6 +118,7 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 	local state: Recipes.State = Recipes.new()
 	local now = 0
 	local isOpen = false
+	local refundOpen, refundFree, confirming = true, 0, false
 	local panel: Frame? = nil
 	local scroll = Vector2.zero
 	local connections: { RBXScriptConnection } = {}
@@ -244,9 +245,15 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 		label(counter, tostring(free), 36, 2, 64, 24, 24, white, false)
 		label(counter, t("spare"), 36, 22, 64, 15, 12, A.pastel, false)
 		right -= 118
-		local canRefund = Recipes.canReset(config, state, now)
 		local spent = Recipes.spent(config, state)
-		local refundCaption = if canRefund then "refund" elseif spent > 0 then "refundDone" else "refundNone"
+		local dayFree = Recipes.canReset(config, state, now)
+		-- the server refunds only before the first purchase after a rebirth
+		local canRefund = dayFree and refundOpen
+		local refundCaption = if canRefund
+			then (if confirming then "refundConfirm" else "refund")
+			elseif dayFree then "refundLocked"
+			elseif spent > 0 then "refundDone"
+			else "refundNone"
 		local function refundButton(parent: Instance, x: number, y: number, w: number)
 			local b = button(
 				parent,
@@ -259,6 +266,12 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 				if canRefund
 					then function()
 						click()
+						if refundFree > 0 and not confirming then
+							confirming = true
+							build()
+							return
+						end
+						confirming = false
 						actions.refund()
 					end
 					else nil
@@ -366,6 +379,7 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 		build()
 	end
 	function handle.close()
+		confirming = false
 		isOpen = false
 		gui.Enabled = false
 	end
@@ -379,8 +393,12 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 	function handle.isOpen()
 		return isOpen
 	end
-	function handle.set(newState: Recipes.State, time: number)
+	-- refund: the server's answer whether a refund works now and how many free starter purchases it would undo.
+	function handle.set(newState: Recipes.State, time: number, refund: { open: boolean, free: number }?)
 		state, now = newState, time
+		refundOpen = if refund then refund.open else true
+		refundFree = if refund then refund.free else 0
+		confirming = false
 		if isOpen then
 			build()
 		end
