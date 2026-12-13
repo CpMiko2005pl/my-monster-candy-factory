@@ -1,0 +1,24 @@
+{
+	"_": "The 12 ice monsters of the album and the 4 ice pets. Names live ONLY here (en + pl) so texts can read them. Silhouettes are built by src/client/Worlds/Ice/Creatures.luau.",
+	"species": [
+		{ "id": "waddles", "name": { "en": "Waddles", "pl": "Człapek" }, "page": 1, "slot": 1, "body": "egg", "eyes": 2, "detail": "rockhopper", "bodyColor": "#34406B", "bellyColor": "#FFFFFF", "accentColor": "#FF9A3D" },
+		{ "id": "tuskie", "name": { "en": "Tuskie", "pl": "Morsik" }, "page": 1, "slot": 2, "body": "wide", "eyes": 2, "detail": "walrus", "bodyColor": "#A9785C", "bellyColor": "#F4D9C0", "accentColor": "#FFF6DC" },
+		{ "id": "flurry", "name": { "en": "Flurry", "pl": "Włóczek" }, "page": 1, "slot": 3, "body": "small", "eyes": 1, "detail": "stocking_cap", "bodyColor": "#E8FBFF", "bellyColor": "#FFFFFF", "accentColor": "#FF5A6E" },
+		{ "id": "icey", "name": { "en": "Icey", "pl": "Lodzik" }, "page": 1, "slot": 4, "body": "stack", "eyes": 2, "detail": "crystals", "bodyColor": "#7FD4FF", "bellyColor": "#E8FBFF", "accentColor": "#C9F4FF" },
+		{ "id": "mittens", "name": { "en": "Mittens", "pl": "Rękawiczek" }, "page": 1, "slot": 5, "body": "lean", "eyes": 2, "detail": "fox_tail", "bodyColor": "#FF8A5C", "bellyColor": "#FFF1E6", "accentColor": "#FFFFFF" },
+		{ "id": "brrt", "name": { "en": "Brrt", "pl": "Dygotek" }, "page": 1, "slot": 6, "body": "round", "eyes": 2, "detail": "snow_cloud", "bodyColor": "#5AA9E6", "bellyColor": "#E3F6FF", "accentColor": "#CFF3FF" },
+
+		{ "id": "jingle", "name": { "en": "Jingle", "pl": "Dzwonek" }, "page": 2, "slot": 1, "body": "stack", "eyes": 2, "detail": "cane_antlers", "bodyColor": "#B5713F", "bellyColor": "#FFE3C2", "accentColor": "#FF4F5E" },
+		{ "id": "glimmer", "name": { "en": "Glimmer", "pl": "Zorzyk" }, "page": 2, "slot": 2, "body": "tall", "eyes": 1, "detail": "aurora_ribbons", "bodyColor": "#3FE0A8", "bellyColor": "#E0FFF4", "accentColor": "#A98BFF" },
+		{ "id": "owlet", "name": { "en": "Owlet", "pl": "Sowik" }, "page": 2, "slot": 3, "body": "owl", "eyes": 2, "detail": "owl_face", "bodyColor": "#C9D8F5", "bellyColor": "#FFFFFF", "accentColor": "#6F7FD0" },
+		{ "id": "skater", "name": { "en": "Skater", "pl": "Piruet" }, "page": 2, "slot": 4, "body": "round", "eyes": 2, "detail": "tutu", "bodyColor": "#A98BFF", "bellyColor": "#F0E8FF", "accentColor": "#FF8FC8" },
+		{ "id": "yetiti", "name": { "en": "Yetiti", "pl": "Kosmatek" }, "page": 2, "slot": 5, "body": "hulk", "eyes": 2, "detail": "shaggy", "bodyColor": "#F3F8FF", "bellyColor": "#BFE9FF", "accentColor": "#7DB7E6" },
+		{ "id": "polaris", "name": { "en": "Polaris", "pl": "Gwiazdor" }, "page": 2, "slot": 6, "body": "stack", "eyes": 1, "detail": "north_star", "bodyColor": "#2B3A67", "bellyColor": "#8FA5E8", "accentColor": "#FFE27A" }
+	],
+	"pets": [
+		{ "id": "waddles", "extra": "fish" },
+		{ "id": "flurry", "extra": "cocoa" },
+		{ "id": "yetiti", "extra": "earmuffs" },
+		{ "id": "jingle", "extra": "lantern" }
+	]
+}
