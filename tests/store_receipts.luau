@@ -127,3 +127,41 @@ join("f")
 assert(buy(receipt("first")) and buy(receipt("one")) and s.data.coins == 81000)
 now += settings.lease + 1
 assert(not buy(receipt("stale")))
+
+-- Leave while a write is in flight. The next session must see exactly one grant.
+join("g")
+local leaving = s
+mode = "slow"
+local pending = concurrent("departure")
+assert(coroutine.resume(pending) and coroutine.status(pending) == "suspended")
+s = nil
+assert(not buy(receipt("departure")))
+mode = "ok"
+assert(coroutine.resume(pending) and coroutine.status(pending) == "dead")
+assert(S.save(leaving, true))
+join("h")
+assert(buy(receipt("departure")) and s.data.coins == 90000)
+
+-- The old owner returns after a new session has already granted the same receipt.
+mode = "slow"
+local old = s
+local stale = coroutine.create(function()
+	assert(not buy(receipt("race")))
+end)
+assert(coroutine.resume(stale) and coroutine.status(stale) == "suspended")
+now += settings.lease + 1
+join("i")
+assert(buy(receipt("race")) and s.data.coins == 99000)
+assert(coroutine.resume(stale) and coroutine.status(stale) == "dead" and old.state == "closed")
+assert(S.save(s, true))
+join("j")
+assert(buy(receipt("departure")) and buy(receipt("race")) and s.data.coins == 99000)
+
+-- Never display an uncommitted quote, even if the player changes servers.
+rate = 100
+mode = "fail"
+assert(not shop.quote(42, 8))
+now += settings.lease + 1
+join("k")
+rate = 0
+assert(shop.quote(42, 8) == 9000)
