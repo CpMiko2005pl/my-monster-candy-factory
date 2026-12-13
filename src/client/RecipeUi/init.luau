@@ -7,6 +7,7 @@ local config: Recipes.Config = require(shared:WaitForChild("Recipes"):WaitForChi
 local A = require(script.Parent:WaitForChild("Ui"):WaitForChild("Art"))
 local Icons = require(script.Icons)
 local texts = require(script.Text)
+local Language = require(script.Parent:WaitForChild("Language"))
 local ink, cream, pink, mint, purple, gold, white = A.ink, A.cream, A.pink, A.mint, A.purple, A.gold, A.white
 local box = A.box
 local RecipeUi = {}
@@ -49,7 +50,7 @@ local function label(
 	end
 	local c = Instance.new("UITextSizeConstraint")
 	c.MaxTextSize = size
-	c.MinTextSize = 11
+	c.MinTextSize = 12
 	c.Parent = l
 	l.Parent = p
 	return l
@@ -113,16 +114,20 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 	dim.BackgroundTransparency = 0.38
 	dim.Active = true
 
-	local lang = if game:GetService("LocalizationService").RobloxLocaleId:sub(1, 2) == "pl" then "pl" else "en"
+	local lang = Language.get()
 	local state: Recipes.State = Recipes.new()
 	local now = 0
 	local isOpen = false
 	local panel: Frame? = nil
 	local scroll = Vector2.zero
 	local connections: { RBXScriptConnection } = {}
+	local sizeWatch: RBXScriptConnection? = nil
 
 	local function t(key: string): string
-		return (texts :: any)[lang][key] or key
+		return ((texts :: any)[lang] or (texts :: any).en)[key] or key
+	end
+	local function pick(names: any): string
+		return names[lang] or names.en
 	end
 	local function click()
 		if actions.click then
@@ -136,36 +141,35 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 		local cost = Recipes.cost(config, state, u.id)
 		local free = Recipes.available(config, state)
 		local wide = w >= 330
-		local h = if wide then 90 else 124
+		local h = if wide then 92 else 152
 		local card = box(list, u.id, x, y, w, h, white, 16)
 		A.stroke(card, ink, 2)
 		local badge = box(card, "Badge", 8, 8, 48, 48, cream, 14)
 		Icons.draw(badge, u.id, 4, 4, 40)
-		local textWidth = if wide then w - 64 - 132 else w - 64
-		label(card, (u.name :: any)[lang], 62, 5, textWidth, 24, 19, ink, true)
 		local value = u.shown[math.min(level + 1, maxLevel)]
-		label(
-			card,
-			shownText((u.info :: any)[lang], value, u.unit),
-			62,
-			30,
-			textWidth,
-			if wide then 34 else 38,
-			15,
-			A.dark,
-			true
-		)
-		local py = if wide then h - 20 else h - 62
+		local info = shownText(pick(u.info), value, u.unit)
+		local py
+		if wide then
+			local textWidth = w - 64 - 132
+			label(card, pick(u.name), 62, 5, textWidth, 24, 19, ink, true)
+			label(card, info, 62, 30, textWidth, 36, 15, A.dark, true)
+			py = h - 20
+		else
+			label(card, pick(u.name), 62, 8, w - 70, 44, 19, ink, true)
+			label(card, info, 10, 60, w - 20, 36, 14, A.dark, true)
+			py = h - 34
+		end
+		local px = if wide then 62 else 10
 		for i = 1, maxLevel do
-			local pip = box(card, "Pip", 62 + (i - 1) * 16, py, 12, 12, if i <= level then gold else A.pastel, 6)
+			local pip = box(card, "Pip", px + (i - 1) * 16, py, 12, 12, if i <= level then gold else A.pastel, 6)
 			A.stroke(pip, ink, 1.5)
 		end
 		local levelText = label(
 			card,
 			string.format(t("level"), level, maxLevel),
-			66 + maxLevel * 16,
+			px + 4 + maxLevel * 16,
 			py - 3,
-			70,
+			if wide then 70 else math.max(40, w - 124 - px - maxLevel * 16 - 8),
 			18,
 			14,
 			A.dark,
@@ -280,7 +284,8 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 			label(frame, masteryText, 214, 88, pw - 228, 22, 15, A.dark, true)
 			top = 116
 		end
-		local bw, bh = pw - 28, ph - top - 12
+		local hintHeight = if state.granted == 0 then 34 else 0
+		local bw, bh = pw - 28, ph - top - 12 - hintHeight
 		local list = Instance.new("ScrollingFrame")
 		list.Name = "Tree"
 		list.Position = UDim2.fromOffset(14, top)
@@ -293,7 +298,7 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 		list.AutomaticCanvasSize = Enum.AutomaticSize.None
 		list.Parent = frame
 		local usable = bw - 14
-		local cols = if usable >= 640 then 3 else 1
+		local cols = 1
 		local gap = 10
 		local cw = math.floor((usable - gap * (cols - 1)) / cols)
 		local bottom = 0
@@ -304,7 +309,7 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 			local y = if cols == 3 then 0 else ytop
 			local pill = box(list, "Branch", bx, y, cw, 40, color, 20)
 			A.stroke(pill, ink, 2)
-			label(pill, (branch.name :: any)[lang], 10, 3, cw - 20, 34, 22, if color == purple then white else ink)
+			label(pill, pick(branch.name), 10, 3, cw - 20, 34, 22, if color == purple then white else ink)
 			local stemTop = y + 36
 			y += 48
 			local cardX, cardW = bx + 30, cw - 30
@@ -333,23 +338,24 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 			end)
 		)
 		if state.granted == 0 then
-			local hint = label(frame, t("empty"), 14, ph - 36, pw - 28, 28, 15, A.dark)
+			local hint = label(frame, t("empty"), 14, ph - 12 - hintHeight, pw - 28, 30, 15, A.dark)
 			hint.Name = "Empty"
 		end
 	end
 
-	table.insert(
-		connections,
-		root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-			if isOpen then
-				build()
-			end
-		end)
-	)
+	sizeWatch = root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if isOpen then
+			build()
+		end
+	end)
 	local handle = {} :: Handle
 	function handle.open()
 		isOpen = true
 		gui.Enabled = true
+		if root.AbsoluteSize.X < 50 then
+			-- The layout of a freshly enabled gui is not ready yet; the size signal builds the panel then.
+			return
+		end
 		build()
 	end
 	function handle.close()
@@ -372,17 +378,21 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 			build()
 		end
 	end
-	function handle.setLanguage(language: string)
-		if (language == "pl" or language == "en") and language ~= lang then
-			lang = language
-			if isOpen then
-				build()
-			end
+	-- Kept for old callers: the language now comes from Language.luau and follows its changes by itself.
+	function handle.setLanguage(_language: string) end
+	local languageWatch = Language.changed:Connect(function(code: string)
+		lang = code
+		if isOpen then
+			build()
 		end
-	end
+	end)
 	function handle.destroy()
 		for _, c in connections do
 			c:Disconnect()
+		end
+		languageWatch:Disconnect()
+		if sizeWatch then
+			sizeWatch:Disconnect()
 		end
 		gui:Destroy()
 	end

@@ -3,6 +3,24 @@ local R = require("../src/shared/Recipes")
 local c: R.Config =
 	require("@lune/serde").decode("json", require("@lune/fs").readFile("src/shared/Recipes/Config.json"))
 local day = c.refundDaySeconds
+local Locales = require("../src/shared/Locales")
+local Text = require("../src/client/RecipeUi/Text")
+local function percentSigns(text: string): number
+	return select(2, text:gsub("%%s", ""))
+end
+for _, code in Locales.languages do
+	for _, u in c.upgrades do
+		local name, info = (u.name :: any)[code], (u.info :: any)[code]
+		assert(type(name) == "string" and #name > 0 and #name <= 22, u.id .. code)
+		assert(type(info) == "string" and percentSigns(info) == 1 and #info <= 56, u.id .. code)
+	end
+	for _, b in c.branches do
+		assert(#(b.name :: any)[code] > 0)
+	end
+	for key in Text.en do
+		assert(#((Text :: any)[code][key] or "") > 0, code .. key)
+	end
+end
 
 -- Config sanity: every level costs something, effects get stronger, shown numbers match the levels.
 assert(#c.upgrades >= 8 and #c.upgrades <= 10 and day == 86400)

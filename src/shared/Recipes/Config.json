@@ -11,21 +11,42 @@
 			"id": "build",
 			"name": {
 				"en": "Build",
-				"pl": "Budowa"
+				"pl": "Budowa",
+				"es": "Construir",
+				"pt": "Construir",
+				"fr": "Construire",
+				"de": "Bauen",
+				"tr": "İnşa",
+				"id": "Bangun",
+				"it": "Costruire"
 			}
 		},
 		{
 			"id": "earn",
 			"name": {
 				"en": "Earn",
-				"pl": "Zarobek"
+				"pl": "Zarobek",
+				"es": "Ganar",
+				"pt": "Ganhar",
+				"fr": "Gagner",
+				"de": "Verdienen",
+				"tr": "Kazanç",
+				"id": "Cuan",
+				"it": "Guadagnare"
 			}
 		},
 		{
 			"id": "bonus",
 			"name": {
 				"en": "Bonus",
-				"pl": "Bonusy"
+				"pl": "Bonusy",
+				"es": "Extras",
+				"pt": "Bônus",
+				"fr": "Bonus",
+				"de": "Extras",
+				"tr": "Bonus",
+				"id": "Bonus",
+				"it": "Bonus"
 			}
 		}
 	],
@@ -35,11 +56,25 @@
 			"branch": "build",
 			"name": {
 				"en": "Head start",
-				"pl": "Szybki start"
+				"pl": "Szybki start",
+				"es": "Inicio rápido",
+				"pt": "Início rápido",
+				"fr": "Départ rapide",
+				"de": "Schnellstart",
+				"tr": "Hızlı başlangıç",
+				"id": "Awal cepat",
+				"it": "Partenza rapida"
 			},
 			"info": {
-				"en": "Start every run with the first %s purchases already built.",
-				"pl": "Zaczynaj każde przejście z %s pierwszymi zakupami już postawionymi."
+				"en": "Each run starts with the first %s purchases built.",
+				"pl": "Każde przejście zaczyna się z %s zakupami.",
+				"es": "Cada ronda empieza con %s compras ya hechas.",
+				"pt": "Cada rodada começa com %s compras prontas.",
+				"fr": "Chaque partie démarre avec %s achats déjà faits.",
+				"de": "Jeder Durchgang startet mit %s fertigen Käufen.",
+				"tr": "Her tur %s hazır alımla başlar.",
+				"id": "Tiap putaran mulai dengan %s pembelian jadi.",
+				"it": "Ogni giro inizia con %s acquisti già fatti."
 			},
 			"unit": "",
 			"shown": [
@@ -72,11 +107,25 @@
 			"branch": "build",
 			"name": {
 				"en": "Bargain hunter",
-				"pl": "Łowca okazji"
+				"pl": "Łowca okazji",
+				"es": "Cazagangas",
+				"pt": "Caçador de ofertas",
+				"fr": "Bon plan",
+				"de": "Schnäppchenjäger",
+				"tr": "Fırsat avcısı",
+				"id": "Pemburu diskon",
+				"it": "Affarone"
 			},
 			"info": {
 				"en": "All purchases cost %s less.",
-				"pl": "Wszystkie zakupy są tańsze o %s."
+				"pl": "Wszystkie zakupy są tańsze o %s.",
+				"es": "Todas las compras cuestan %s menos.",
+				"pt": "Todas as compras ficam %s mais baratas.",
+				"fr": "Tous les achats coûtent %s de moins.",
+				"de": "Alle Käufe sind um %s günstiger.",
+				"tr": "Tüm alımlar %s daha ucuz.",
+				"id": "Semua pembelian lebih murah %s.",
+				"it": "Tutti gli acquisti costano il %s in meno."
 			},
 			"unit": "%",
 			"shown": [
@@ -109,11 +158,25 @@
 			"branch": "build",
 			"name": {
 				"en": "Sprinter",
-				"pl": "Sprinter"
+				"pl": "Sprinter",
+				"es": "Velocista",
+				"pt": "Velocista",
+				"fr": "Sprinteur",
+				"de": "Sprinter",
+				"tr": "Koşucu",
+				"id": "Pelari cepat",
+				"it": "Velocista"
 			},
 			"info": {
 				"en": "Run %s faster around the factory.",
-				"pl": "Biegasz po fabryce o %s szybciej."
+				"pl": "Biegasz po fabryce o %s szybciej.",
+				"es": "Corres un %s más rápido por la fábrica.",
+				"pt": "Você corre %s mais rápido na fábrica.",
+				"fr": "Tu cours %s plus vite dans l'usine.",
+				"de": "Du läufst %s schneller durch die Fabrik.",
+				"tr": "Fabrikada %s daha hızlı koşarsın.",
+				"id": "Kamu berlari %s lebih cepat di pabrik.",
+				"it": "Corri il %s più veloce nella fabbrica."
 			},
 			"unit": "%",
 			"shown": [
@@ -149,11 +212,25 @@
 			"branch": "earn",
 			"name": {
 				"en": "Faster belt",
-				"pl": "Szybsza taśma"
+				"pl": "Szybsza taśma",
+				"es": "Cinta veloz",
+				"pt": "Esteira veloz",
+				"fr": "Tapis rapide",
+				"de": "Schnelles Band",
+				"tr": "Hızlı bant",
+				"id": "Ban cepat",
+				"it": "Nastro rapido"
 			},
 			"info": {
 				"en": "The belt earns %s more coins.",
-				"pl": "Taśma zarabia o %s więcej monet."
+				"pl": "Taśma zarabia o %s więcej monet.",
+				"es": "La cinta gana un %s más de monedas.",
+				"pt": "A esteira rende %s mais moedas.",
+				"fr": "Le tapis gagne %s de pièces en plus.",
+				"de": "Das Band bringt %s mehr Münzen.",
+				"tr": "Bant %s daha fazla jeton kazandırır.",
+				"id": "Ban berjalan menghasilkan %s lebih banyak koin.",
+				"it": "Il nastro guadagna il %s di monete in più."
 			},
 			"unit": "%",
 			"shown": [
@@ -186,11 +263,25 @@
 			"branch": "earn",
 			"name": {
 				"en": "Big tippers",
-				"pl": "Hojne napiwki"
+				"pl": "Hojne napiwki",
+				"es": "Buenas propinas",
+				"pt": "Gorjetas gordas",
+				"fr": "Gros pourboires",
+				"de": "Großzügige Gäste",
+				"tr": "Cömert bahşiş",
+				"id": "Tip besar",
+				"it": "Mance generose"
 			},
 			"info": {
 				"en": "Gourmet tips are %s bigger.",
-				"pl": "Napiwki smakoszy są o %s większe."
+				"pl": "Napiwki smakoszy są o %s większe.",
+				"es": "Las propinas son un %s mayores.",
+				"pt": "As gorjetas são %s maiores.",
+				"fr": "Les pourboires sont %s plus élevés.",
+				"de": "Trinkgelder sind um %s höher.",
+				"tr": "Bahşişler %s daha yüksek.",
+				"id": "Tip pelanggan %s lebih besar.",
+				"it": "Le mance sono il %s più alte."
 			},
 			"unit": "%",
 			"shown": [
@@ -223,11 +314,25 @@
 			"branch": "earn",
 			"name": {
 				"en": "Extra window",
-				"pl": "Dodatkowe okienko"
+				"pl": "Dodatkowe okienko",
+				"es": "Ventana extra",
+				"pt": "Janela extra",
+				"fr": "Fenêtre en plus",
+				"de": "Extra-Fenster",
+				"tr": "Ekstra pencere",
+				"id": "Jendela tambahan",
+				"it": "Finestrella extra"
 			},
 			"info": {
 				"en": "Gourmets arrive %s sooner.",
-				"pl": "Smakosze przychodzą o %s szybciej."
+				"pl": "Smakosze przychodzą o %s szybciej.",
+				"es": "Los gourmets llegan un %s antes.",
+				"pt": "Os gourmets chegam %s mais cedo.",
+				"fr": "Les gourmets arrivent %s plus tôt.",
+				"de": "Feinschmecker kommen %s früher.",
+				"tr": "Gurmeler %s daha erken gelir.",
+				"id": "Pelanggan gourmet datang %s lebih cepat.",
+				"it": "I buongustai arrivano il %s prima."
 			},
 			"unit": "%",
 			"shown": [
@@ -257,11 +362,25 @@
 			"branch": "bonus",
 			"name": {
 				"en": "Hungry Gobbler",
-				"pl": "Głodny Głodomór"
+				"pl": "Głodny Głodomór",
+				"es": "Tragón hambriento",
+				"pt": "Comilão faminto",
+				"fr": "Glouton affamé",
+				"de": "Hungriger Schlucker",
+				"tr": "Aç Obur",
+				"id": "Si Rakus",
+				"it": "Ingordo affamato"
 			},
 			"info": {
 				"en": "The Gobbler gets full %s faster.",
-				"pl": "Głodomór najada się o %s szybciej."
+				"pl": "Głodomór najada się o %s szybciej.",
+				"es": "El Tragón se llena un %s más rápido.",
+				"pt": "O Comilão enche %s mais rápido.",
+				"fr": "Le Glouton se remplit %s plus vite.",
+				"de": "Der Schlucker wird %s schneller satt.",
+				"tr": "Obur %s daha hızlı doyar.",
+				"id": "Si Rakus kenyang %s lebih cepat.",
+				"it": "L'Ingordo si sazia il %s più in fretta."
 			},
 			"unit": "%",
 			"shown": [
@@ -294,11 +413,25 @@
 			"branch": "bonus",
 			"name": {
 				"en": "Long rain",
-				"pl": "Długi deszcz"
+				"pl": "Długi deszcz",
+				"es": "Lluvia larga",
+				"pt": "Chuva longa",
+				"fr": "Longue pluie",
+				"de": "Langer Regen",
+				"tr": "Uzun yağmur",
+				"id": "Hujan panjang",
+				"it": "Pioggia lunga"
 			},
 			"info": {
 				"en": "Candy rain lasts %s longer.",
-				"pl": "Deszcz cukierków trwa o %s dłużej."
+				"pl": "Deszcz cukierków trwa o %s dłużej.",
+				"es": "La lluvia de caramelos dura %s más.",
+				"pt": "A chuva de doces dura %s a mais.",
+				"fr": "La pluie de bonbons dure %s de plus.",
+				"de": "Bonbonregen dauert %s länger.",
+				"tr": "Şeker yağmuru %s daha uzun sürer.",
+				"id": "Hujan permen berlangsung %s lebih lama.",
+				"it": "La pioggia di caramelle dura il %s in più."
 			},
 			"unit": "s",
 			"shown": [
@@ -328,11 +461,25 @@
 			"branch": "bonus",
 			"name": {
 				"en": "Night shift",
-				"pl": "Nocna zmiana"
+				"pl": "Nocna zmiana",
+				"es": "Turno de noche",
+				"pt": "Turno da noite",
+				"fr": "Service de nuit",
+				"de": "Nachtschicht",
+				"tr": "Gece vardiyası",
+				"id": "Shift malam",
+				"it": "Turno di notte"
 			},
 			"info": {
-				"en": "While away you earn more, and the income lasts %s minutes longer.",
-				"pl": "Pod nieobecność zarabiasz więcej, a dochód trwa o %s min dłużej."
+				"en": "Away you earn more, and %s min longer.",
+				"pl": "Pod nieobecność zarabiasz więcej i o %s min dłużej.",
+				"es": "Ausente ganas más, y %s min más.",
+				"pt": "Ausente, você ganha mais, por %s min a mais.",
+				"fr": "Absent, tu gagnes plus, et %s min de plus.",
+				"de": "Offline verdienst du mehr, und %s Min. länger.",
+				"tr": "Yokken daha çok kazanırsın, %s dk daha uzun.",
+				"id": "Saat pergi untung lebih banyak, %s menit lebih lama.",
+				"it": "Da assente guadagni di più, per %s min in più."
 			},
 			"unit": "",
 			"shown": [

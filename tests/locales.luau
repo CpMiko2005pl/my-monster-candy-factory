@@ -102,7 +102,6 @@ end)()} keys ok`)
 -- Files that still read it, waiting for their owners (see TASKS.md). Remove a path from this list when fixed.
 local pending: { [string]: boolean } = {
 	["src/client/Ui/init.luau"] = true,
-	["src/client/RecipeUi/init.luau"] = true,
 }
 local offenders: { string } = {}
 local function scan(dir: string)
