@@ -41,7 +41,7 @@ local function label(
 	l.BackgroundTransparency = 1
 	l.Position = offset(x, y)
 	l.Size = offset(w, h)
-	l.Font = Enum.Font.FredokaOne
+	l.Font = Enum.Font.BuilderSansBold
 	l.TextColor3 = color or ink
 	l.Text = str
 	l.TextScaled = true
@@ -179,9 +179,12 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		list.ScrollingDirection = Enum.ScrollingDirection.Y
 		list.BackgroundTransparency = 1
 		list.BorderSizePixel = 0
-		list.ScrollBarThickness = 4
+		list.ScrollBarThickness = 10
 		list.ScrollBarImageColor3 = purple
 		list.Parent = p
+		local columns = if w >= 490 and h < 300 then 2 else 1
+		local cell = math.floor((w - 14) / columns)
+		local index = 0
 		local y = 0
 		for i, item in catalog do
 			if passes ~= item.pass then
@@ -191,10 +194,12 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			local live = item.robloxId > 0
 			local has = passes and owned[id]
 			local availableHeight = h - 51
-			local rows = math.max(1, math.floor((availableHeight + 7) / (if w < 360 then 105 else 85)))
-			local bh = math.clamp(math.floor((availableHeight + 7) / rows) - 7, 78, 112)
-			local row = box(list, id, 0, y, w - 8, bh, white, 16)
-			local x = if w >= 410 then 65 else 10
+			local rows = math.max(1, math.floor((availableHeight - 22) / 85))
+			local bh = math.clamp(math.floor((availableHeight - 22) / rows) - 7, 76, 100)
+			local row =
+				box(list, id, (index % columns) * cell, math.floor(index / columns) * (bh + 7), cell - 6, bh, white, 16)
+			local contentWidth = cell + 2
+			local x = if cell >= 410 then 65 else 10
 			if x > 10 then
 				local badge = box(row, "Badge", 7, bh / 2 - 24, 48, 48, ({ cream, A.pastel, mint })[i % 3 + 1], 16)
 				icon(badge, id, 4, 4, 40, i)
@@ -202,17 +207,17 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			local desc = t(id .. "Info")
 			local amount = quotes[id] or 0
 			if item.minutes and amount > 0 then
-				desc = string.format(desc, string.format("%.0f", amount), item.minutes)
+				desc = string.format(desc, short(amount), item.minutes)
 			elseif item.minutes then
 				desc = t("noQuote")
 			end
-			local tw = w - x - 132
+			local tw = contentWidth - x - 132
 			label(row, t(id), x, 5, tw, 26, 20, ink, true)
 			label(row, desc, x, 31, tw, math.min(43, bh - 36), 16, A.dark, true)
 			local price = label(
 				row,
 				string.format(t("price"), prices[id] or item.price),
-				w - 122,
+				contentWidth - 122,
 				bh / 2 - 35,
 				106,
 				20,
@@ -235,7 +240,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 				row,
 				"Buy",
 				caption,
-				w - 121,
+				contentWidth - 121,
 				if live then bh / 2 - 22 else bh / 2 - 11,
 				104,
 				44,
@@ -259,7 +264,8 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 					end
 				end)
 			end
-			y += bh + 7
+			index += 1
+			y = math.ceil(index / columns) * (bh + 7)
 		end
 		list.CanvasSize = offset(0, y)
 	end
@@ -358,6 +364,9 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		end
 		local tall = height > width
 		local side = if tall then 12 else math.clamp((width - 345) / 2, 12, 145)
+		if key == "shop" and height < 400 then
+			side = 12
+		end
 		local wide = key == "shop" or key == "album"
 		local pw = math.floor(math.min(width - side * 2, if wide then 554 else 416))
 		local ph = math.floor(math.min(height - 18, if wide then 474 else 356))
@@ -396,12 +405,12 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 			local title = if reset
 				then string.format(t("level"), recipe + 1)
 				elseif gift then string.format(t("day"), day)
-				else string.format(t("coins"), away)
+				else string.format(t("coins"), short(away))
 			label(body, title, 0, size, w, space * 0.32, 25, A.dark)
 			if reset or gift then
 				label(
 					body,
-					if gift then string.format(t("coins"), reward) else t("loss"),
+					if gift then string.format(t("coins"), short(reward)) else t("loss"),
 					0,
 					size + space * 0.32,
 					w,
