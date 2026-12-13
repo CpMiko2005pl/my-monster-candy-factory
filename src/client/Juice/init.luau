@@ -436,7 +436,7 @@ function Juice.shake(strength: number)
 end
 
 local function fx(): any
-	return require(script.Parent.Fx)
+	return require(script.Parent.Fx).stage
 end
 
 local function monstersOf(plot: Instance): { Model }
@@ -682,6 +682,17 @@ function Juice.stop()
 		gui = nil
 	end
 	bannerBox, bannerLabel, bannerScale = nil, nil, nil
+end
+
+-- Counts for tests: how many labels and coin dots exist, how many are idle, how many objects the screen holds.
+function Juice.stats(): { [string]: number }
+	return {
+		labels = if labelPool then labelPool.total() else 0,
+		labelsFree = if labelPool then labelPool.free() else 0,
+		dots = if dotPool then dotPool.total() else 0,
+		dotsFree = if dotPool then dotPool.free() else 0,
+		objects = if gui then #gui:GetDescendants() else 0,
+	}
 end
 
 return Juice
