@@ -103,7 +103,7 @@ return function(parent: Folder)
 		elseif i % 2 == 1 then
 			house(parent, meadow * at(0, 0, -48), sweets[i])
 		end
-		garland(parent, axis * at(20, 0, -settings.radius + world.plotHalf.Z + 2))
+		garland(parent, axis * at(world.plotHalf.X + 2, 0, -settings.radius) * turn(0, pi / 2, 0))
 		for j = 0, 7 do
 			local spot = axis * turn(0, j * sector / 8, 0) * at(0, 0, -(world.flatRadius + world.shoreRadius) / 2)
 			local h = Ground.height(spot.X, spot.Z)
