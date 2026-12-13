@@ -111,7 +111,7 @@ type Job = { key: string, stat: string, value: number }
 function Logic.queue()
 	local jobs: { Job } = {}
 	local function offer(stat: string, key: string, value: number)
-		if value <= 0 then
+		if value < 0 or value % 1 ~= 0 then
 			return
 		end
 		for _, job in jobs do
