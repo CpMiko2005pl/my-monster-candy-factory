@@ -34,7 +34,6 @@
 - Mapa (Claude Opus): wyspa, światło, Wielki Głodomór
 - Efekty (Claude Sonnet): dźwięki i efekty zakupów
 
-- Klienci (gpt2): kolejka potworów przy okienkach, smakosze
 - Społeczność (gpt3): tablice, premia za znajomych, serduszka, odznaki
 
 ## Do zrobienia
@@ -50,6 +49,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Klienci (gpt2): kolejki i Smakosz sprawdzone w Lune i Studio z atrapami na 6 dzia?kach, wyniki w `docs/KLIENCI.md`.
 - [x] Fabryka (gpt1) przygotowała 24 modele i cztery wyglądy, sprawdzone w Studio na sześciu działkach po 443 części (podłączenie w [docs/FABRYKA.md](docs/FABRYKA.md)).
 - [x] Grafiki (gpt1) — 24 grafiki w `assets/store` sprawdzone przy 64 px, wybór chili.jpg i instrukcja publikacji z opisami EN/PL w [docs/PREMIERA.md](docs/PREMIERA.md).
 - [x] Przewodnik: przyciski zakupu, stos monet i strzałki dla nowych graczy (`src/client/Guide`), sprawdzone w Studio
