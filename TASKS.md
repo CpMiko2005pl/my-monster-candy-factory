@@ -9,7 +9,6 @@
 - Mapa (Claude): świat wokół działek, światło i Wielki Głodomór (`src/server/World`, `src/client/WorldFx`)
 - Rdzeń (gpt3): etap 3
 - Potwory (Claude): potwory i reakcje jako osobny moduł
-- Interfejs (gpt2): ekrany na przykładowych danych
 - Mapa (Claude Opus): wyspa, światło, Wielki Głodomór
 - Efekty (Claude Sonnet): dźwięki i efekty zakupów
 - Sklep (gpt2): paragony, przepustki, ochrona przed nadużyciami; bez Studio
@@ -33,6 +32,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Interfejs (gpt2): Ui, sklep i teksty PL/EN na danych zewnętrznych sprawdzone w Play na telefonie, tablecie i komputerze, podłączenie opisane w docs/INTERFEJS.md.
 - [x] Wydarzenia (gpt3) — logika Głodomora, smakoszy, prezentu, albumu i dochodu offline przeszła testy Lune oraz symulację 1 i 6 graczy, podłączenie opisano w docs/WYDARZENIA.md.
 - [x] Temat, DESIGN.md, ceny i model tempa
 - [x] Próba narzędzi: plik → Studio → gra → konsola → obraz
