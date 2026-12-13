@@ -139,7 +139,8 @@ return function(anchor: BasePart, info: Info): Handle
 	board.Name = "Label"
 	board.Size = UDim2.fromOffset(300, 104)
 	board.MaxDistance = 55 -- with the arrow tip 6 studs above the label, the gap holds out to here
-	board.AlwaysOnTop = true -- the price must never hide behind the icon
+	board.LightInfluence = 0
+	board.AlwaysOnTop = false -- sits above the icon, so depth testing is fine
 	board.Adornee = boardAnchor
 	board.Parent = boardAnchor
 	local panel = Instance.new("Frame")
@@ -228,7 +229,7 @@ return function(anchor: BasePart, info: Info): Handle
 				item.part.Material = Enum.Material.SmoothPlastic
 			end
 		end
-		boardAnchor.CFrame = base * CFrame.new(0, 6.6 + 0.2 * math.sin(now * 2.2), 0)
+		boardAnchor.CFrame = base * CFrame.new(0, 7.0 + 0.2 * math.sin(now * 2.2), 0)
 		priceLabel.TextColor3 = if affordable then Kit.mint else Kit.gold
 		stroke.Color = if affordable then Kit.mint else Kit.cream
 	end
