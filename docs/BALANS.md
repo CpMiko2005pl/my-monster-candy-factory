@@ -24,6 +24,9 @@ Bez poprawek (stare ceny, misje po 20/40 s dochodu) ten sam model dawał: aktywn
 | tools/fullbalance.py | profile, klikanie, niespodzianki, misje, cele | | opis wyżej | |
 Ceny dobierał strojeniem na modelu (jednakowa skala, potem poprawki per zakup tak, by zwykły czekał najwyżej 180 s, a aktywny nie stał w pierwszych 10 min dłużej niż ok. 55 s), `tools/balance.py`, soak i testy Lune przechodzą.
 
+## Soak i testy
+`python tools/check.py` (w tym testy Lune i `soak_short`) przechodzi. Pełny `tests/soak` (200 ziaren po 1080 kroków) był czerwony już przed moimi zmianami (sprawdzone na starszych commitach, także na 6eab78c): księga nie znała `RefundRecipes` (po zwrocie fabryka jest pusta), cena paczki różniła się o 1 monetę przez kolejność mnożeń, a kontrola „retained player” potrzebowała więcej śmieci, żeby GC skończył (to nie wyciek: przy 400 rundach przechodzi). Po poprawkach w `tests/soak/Ledger.luau` i `Run.luau` przechodzi 197 z 200 ziaren; zostają 33, 53 i 116 („duplicate tip…” w księdze, napiwek z tym samym kluczem dwa razy, nie wyjaśniłem, `soak.py --seed 116 --fast` nie odtwarza po zawężeniu). Wolne obie wersje: pełne 200 ziaren trwa ok. 90 s przy 6 wątkach, gdy komputer jest wolny.
+
 ## Czego nie sprawdziłem
 Model to założenia o graczu: czy ktoś klika 3 razy na sekundę przez pół godziny, łapie 85% niespodzianek i kupuje poziomy tak mądrze jak model. Czasy kart misji (np. „złap niespodziankę”, „uruchom Szał”) są oszacowane, nie zmierzone. Wczesne ceny wzrosły (2. zakup 140 monet, ok. 40 s u aktywnego, ok. 76 s u zwykłego): nie widziałem tego w prawdziwej grze ani na telefonie. Jeśli ludzie nie znajdą poziomów, trzeba poprawić `level` najtańszych maszyn (Poziomy). Szał ×3 taśmy uznałem za sam wygląd (serwer płaci tylko z `Clicks.Logic.pay`).
 
