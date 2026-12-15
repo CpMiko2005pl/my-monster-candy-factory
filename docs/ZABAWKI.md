@@ -55,3 +55,6 @@ Uzupełniane po każdej zabawce.
 
 ### 4. Dźwignia turbo (działa)
 - W Studio (PC, zakupy do 22.): wejście w dźwignię wypłaciło jedną wypłatę (dochód 1 248 670/s, oczekiwane 1,5 s = 1 873 004, w pomiarze +3 204 918 razem z sekundą dochodu z taśmy), gałka przestała świecić (rozładowana), drugie wejście od razu: +0. Turbo przez 10 s to `FactoryFx.fever` (taśma pędzi jak w Szale), nie wyłącza trwającego Cukrowego Szału. Napis „Pociągnij dźwignię!” na `all_pc.png`.
+
+### 5. Dzwon na wieży (działa)
+- W Studio (PC, zakupy do 22.): wejście w sznur rozhuśtało dzwon do 28,3° (gaśnie w 3 s), dźwięk i wiwat potworów na działce; 6 części. Dzwonić można co 4 s.
