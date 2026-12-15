@@ -124,6 +124,40 @@ local function textLabel(parent: Instance, color: Color3): TextLabel
 	return t
 end
 
+local function watchSurprise()
+	local active: Model? = nil
+	local offset = CFrame.identity
+	local radius = 0
+	local function track(node: Instance)
+		if node:IsA("Model") and string.sub(node.Name, 1, 8) == "Surprise" then
+			active = node
+			local bounds, extent = node:GetBoundingBox()
+			offset = node:GetPivot():ToObjectSpace(bounds)
+			radius = extent.Magnitude / 2
+		end
+	end
+	for _, node in workspace:GetChildren() do
+		track(node)
+	end
+	local connection = workspace.ChildAdded:Connect(track)
+	local function avoid(camera: Camera, rect: Layout.Rect): boolean
+		local node = active
+		if not node or not node.Parent then
+			return false
+		end
+		local center = (node:GetPivot() * offset).Position
+		local point = camera:WorldToScreenPoint(center)
+		if point.Z <= 0 then
+			return false
+		end
+		local edge = camera:WorldToScreenPoint(center + camera.CFrame.RightVector * radius)
+		local r = math.abs(edge.X - point.X) + 4
+		return math.abs(point.X - rect.x - rect.w / 2) < r + rect.w / 2
+			and math.abs(point.Y - rect.y - rect.h / 2) < r + rect.h / 2
+	end
+	return avoid, connection
+end
+
 return function(anchor: BasePart, info: Info): Handle
 	local model = Kit.model(workspace, "GuidePad")
 	local skirt = Kit.disc(model, "Skirt", 8.75, 0.2, Kit.cream)
@@ -135,6 +169,7 @@ return function(anchor: BasePart, info: Info): Handle
 	for i = 1, 8 do
 		dots[i] = Kit.part(model, "Dot", V(0.85, 0.85, 0.85), Kit.cream, ball)
 	end
+	local overlapsSurprise, watcher = watchSurprise()
 	local boardAnchor = Kit.part(model, "Board", V(0.2, 0.2, 0.2), Kit.cream)
 	boardAnchor.Transparency = 1
 	local board = Instance.new("BillboardGui")
@@ -252,6 +287,13 @@ return function(anchor: BasePart, info: Info): Handle
 			end
 			local point = camera:WorldToScreenPoint(boardAnchor.Position)
 			local r = if point.Z > 0 then Layout.offer(map, point.X, point.Y) else nil
+			if r and overlapsSurprise(camera, r) then
+				-- Near the centre both shoulders are close enough to the same pad.
+				local other = if math.abs(point.X - size.X / 2) < r.w
+					then Layout.offer(map, size.X - point.X, point.Y)
+					else nil
+				r = if other and not overlapsSurprise(camera, other) then other else nil
+			end
 			panel.Visible = r ~= nil
 			if r then
 				board.Size = UDim2.fromOffset(r.w, r.h)
@@ -284,6 +326,7 @@ return function(anchor: BasePart, info: Info): Handle
 			end
 		end,
 		destroy = function()
+			watcher:Disconnect()
 			Kit.remove(step)
 			model:Destroy()
 		end,
