@@ -28,8 +28,6 @@ local effectsOn = true
 local gui: ScreenGui? = nil
 local labelPool: Pool.Pool<TextLabel>? = nil
 local dotPool: Pool.Pool<Frame>? = nil
-local coinConnection: RBXScriptConnection? = nil
-local lastCoins = 0
 local bannerBox: Frame? = nil
 local bannerLabel: TextLabel? = nil
 local bannerScale: UIScale? = nil
@@ -38,8 +36,6 @@ local bumpScale: UIScale? = nil
 local bumpAge = 1
 local started = false
 local stopFlag = false
-local origin: { at: Vector2, time: number }? = nil
-local pendingGain = 0
 local lastBanner = -1e9
 local lastShake = -1e9
 local allowEncourage = Pace.gap(8)
@@ -211,8 +207,11 @@ function Juice.number(at: any, text: string, color: Color3?)
 	end
 	local g = ensure()
 	local p = toScreen(at)
+	if not p then
+		return
+	end
 	local label = labels().acquire()
-	if not p or not label then
+	if not label then
 		return
 	end
 	label.Text = text
@@ -250,11 +249,11 @@ end
 
 -- Coins fly in an arc from a world or screen point to the wallet; the wallet bumps when they land.
 -- `count` is how many to draw (the device and the Effects switch trim it).
-function Juice.coins(from: any, count: number?)
+function Juice.coins(from: any, count: number?, onArrive: ((number) -> ())?)
 	local g = ensure()
 	local p = toScreen(from) or Vector2.new(g.AbsoluteSize.X * 0.5, g.AbsoluteSize.Y * 0.62)
 	local wanted = math.max(1, math.floor(((count or 5) :: number) * share() + 0.5))
-	origin = { at = p, time = now() }
+	local arrived = 0
 	local target = walletPoint()
 	local flying = {}
 	for i = 1, math.min(wanted, limits.coins) do
@@ -291,6 +290,10 @@ function Juice.coins(from: any, count: number?)
 				if u >= 1 then
 					dots().release(c.dot)
 					table.remove(flying, i)
+					arrived += 1
+					if onArrive then
+						onArrive(arrived)
+					end
 					bump()
 				elseif u >= 0 then
 					local v = u * u * (3 - 2 * u)
@@ -493,8 +496,11 @@ end
 -- Hooks called from Fx -----------------------------------------------------------------------------------
 
 -- Fx.collect: coins fly from the pile to the wallet.
-function Juice.collected(position: Vector3, tier: number)
-	Juice.coins(position, catalog.coinsPerTier[math.clamp(tier, 1, #catalog.coinsPerTier)])
+function Juice.collected(position: Vector3, tier: number, amount: number?, onArrive: (number) -> ())
+	if amount and amount > 0 then
+		Juice.number(position + Vector3.yAxis * 2, "+" .. short(amount), gold)
+	end
+	Juice.coins(position, catalog.coinsPerTier[tier], onArrive)
 end
 
 -- Fx.purchase: a streak of purchases earns a short cheer, a small shake and monsters that celebrate.
@@ -540,23 +546,6 @@ function Juice.reborn(plot: Model)
 		end,
 		cancel = function() end,
 	})
-end
-
--- The player's Coins went up: a +N where the coins came from, or beside the wallet.
-local function flushGain()
-	local gain = pendingGain
-	pendingGain = 0
-	if gain <= 0 then
-		return
-	end
-	local o = origin
-	if o and now() - o.time < 1.5 then
-		Juice.number(o.at, "+" .. short(gain), gold)
-	else
-		local w = walletPoint()
-		Juice.number(w + Vector2.new(70, 60), "+" .. short(gain), gold)
-		bump()
-	end
 end
 
 -- Background life: every 20 to 40 seconds something happens that the player did not cause ----------------
@@ -627,23 +616,6 @@ function Juice.start(): () -> ()
 	started = true
 	stopFlag = false
 	ensure()
-	local connection = player:GetAttributeChangedSignal("Coins"):Connect(function()
-		local coins = player:GetAttribute("Coins")
-		if type(coins) ~= "number" then
-			return
-		end
-		if coins > lastCoins then
-			local first = pendingGain == 0
-			pendingGain += coins - lastCoins
-			if first then
-				task.delay(0.2, flushGain)
-			end
-		end
-		lastCoins = coins
-	end)
-	local current = player:GetAttribute("Coins")
-	lastCoins = if type(current) == "number" then current else 0
-	coinConnection = connection
 	task.spawn(function()
 		task.wait(rng:NextNumber(8, 14))
 		while not stopFlag do
@@ -666,10 +638,6 @@ function Juice.stop()
 	end
 	started = false
 	stopFlag = true
-	if coinConnection then
-		coinConnection:Disconnect()
-		coinConnection = nil
-	end
 	Loop.cancelAll()
 	if labelPool then
 		labelPool.drain()

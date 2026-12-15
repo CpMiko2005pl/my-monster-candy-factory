@@ -111,8 +111,8 @@ function Fx.purchase(model: Model, options: { rich: boolean? }?)
 	Juice.purchased(model)
 end
 
--- Coins fly from a point to the player; amountTier 1 to 5 sets how many. Quick pickups raise the tone.
-function Fx.collect(fromPosition: Vector3, amountTier: number?)
+-- Coins fly from a point to the wallet; amountTier 1 to 5 sets how many. Quick pickups raise the tone.
+function Fx.collect(fromPosition: Vector3, amountTier: number?, amount: number?)
 	if typeof(fromPosition) ~= "Vector3" then
 		return
 	end
@@ -123,16 +123,11 @@ function Fx.collect(fromPosition: Vector3, amountTier: number?)
 	lastCollect = now
 	local pitch = math.min(1 + combo * catalog.comboStep, catalog.comboMax)
 	cue("coin", 0.7 + 0.06 * tier, pitch)
-	local shown = math.min(catalog.coinsPerTier[tier], catalog.limits[profile].coins)
-	Effects.coins(fromPosition, shown, function(n)
+	Juice.collected(fromPosition, tier, amount, function(n)
 		if n <= 3 then
 			cue("tick", 0.6, pitch * (1 + 0.12 * n))
 		end
-		if n == shown then
-			Effects.puff(Effects.playerPoint(), 0.5, 2.6, 0.3, gold)
-		end
 	end)
-	Juice.collected(fromPosition, tier)
 end
 
 -- Position of the refused action (nil: at the player). Rate limited so a held button is not a siren.

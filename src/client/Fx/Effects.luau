@@ -12,7 +12,7 @@ local function ease(t: number): number
 	return 1 - (1 - t) ^ 3
 end
 
--- Where coins fly to: the local player's chest, or a point in front of the camera when there is no character.
+-- Fallback effect position: the local player's chest, or a point in front of the camera when there is no character.
 function Effects.playerPoint(): Vector3
 	local character = Players.LocalPlayer and Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -152,68 +152,6 @@ function Effects.puff(center: Vector3, radius0: number, radius1: number, duratio
 		cancel = function()
 			Parts.release("ball", part)
 		end,
-	})
-end
-
--- Coins arc from a point to the player. onArrive(n) is called for each coin that lands.
-function Effects.coins(from: Vector3, count: number, onArrive: (number) -> ())
-	local gold = Color3.fromHex("FFCA44")
-	local coins = {}
-	for i = 1, count do
-		local part = Parts.acquire("disc")
-		if not part then
-			break
-		end
-		part.Color = gold
-		part.Size = Vector3.new(0.25, 1.8, 1.8)
-		part.CFrame = CFrame.new(from)
-		table.insert(coins, {
-			part = part,
-			start = from + Vector3.new(rng:NextNumber(-1.5, 1.5), rng:NextNumber(0, 1.5), rng:NextNumber(-1.5, 1.5)),
-			lift = rng:NextNumber(4, 9),
-			delay = (i - 1) * 0.045,
-			duration = rng:NextNumber(0.5, 0.75),
-			spin = rng:NextNumber(8, 16),
-			axis = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)).Unit,
-		})
-	end
-	if #coins == 0 then
-		return
-	end
-	local age, arrived = 0, 0
-	local function release()
-		for _, c in coins do
-			Parts.release("disc", c.part)
-		end
-		table.clear(coins)
-	end
-	Loop.add({
-		step = function(dt)
-			age += dt
-			local goal = Effects.playerPoint()
-			local moving, frames = {}, {}
-			for i = #coins, 1, -1 do
-				local c = coins[i]
-				local u = (age - c.delay) / c.duration
-				if u >= 1 then
-					Parts.release("disc", c.part)
-					table.remove(coins, i)
-					arrived += 1
-					onArrive(arrived)
-				elseif u >= 0 then
-					local v = u * u * (3 - 2 * u) -- slow start, fast finish
-					local mid = (c.start + goal) / 2 + Vector3.new(0, c.lift, 0)
-					local a, b = c.start:Lerp(mid, v), mid:Lerp(goal, v)
-					table.insert(moving, c.part)
-					table.insert(frames, CFrame.new(a:Lerp(b, v)) * CFrame.fromAxisAngle(c.axis, age * c.spin))
-				end
-			end
-			if #moving > 0 then
-				workspace:BulkMoveTo(moving, frames, Enum.BulkMoveMode.FireCFrameChanged)
-			end
-			return #coins == 0
-		end,
-		cancel = release,
 	})
 end
 

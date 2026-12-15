@@ -89,7 +89,7 @@ local function bind(m: Model, pad: BasePart, pile: BasePart, hud: any)
 		cash.update(amount, income())
 		if amount < old then
 			lead.poke()
-			Fx.collect(pile.Position, Guide.logic.stage(old, income()))
+			Fx.collect(pile.Position, Guide.logic.stage(old, income()), old - amount)
 		end
 	end)
 	return scope.destroy
