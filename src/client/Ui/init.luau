@@ -5,6 +5,7 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local catalog = require(shared:WaitForChild("ShopCatalog"))
 local locale = require(shared:WaitForChild("Locales"))
 local Language = require(script.Parent.Language)
+local Layout = require(script.Layout)
 local Calendar = require(script.Calendar)
 local winter = require(shared.HolidayConfig)
 local portrait = require(script.Portrait)
@@ -557,36 +558,53 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	A.stroke(rain, mint, 2)
 	local rainText = label(rain, "", 5, 1, 164, 34, 16, white)
 	rain.Visible = false
+	local walletScale = Instance.new("UIScale")
+	walletScale.Parent = wallet
+	local goalScale = Instance.new("UIScale")
+	goalScale.Parent = goal
+	local toast: Frame? = nil
+	local function placeToast(f: Frame)
+		local r = Layout.compute(width, height).event
+		f.Position = offset(r.x, r.y)
+		f.Size = offset(r.w, r.h)
+	end
 	local function layout()
 		width, height = root.AbsoluteSize.X, root.AbsoluteSize.Y
 		if width < 240 or height < 220 then
 			return
 		end
 		menu:ClearAllChildren()
-		local wrap = width < 530
-		goal.Position = if wrap then offset(math.floor((width - 174) / 2), 140) else offset(10, 72)
-		rain.Position = if wrap then offset(194, 8) else offset(194, 72)
-		local rw = if wrap then math.max(60, math.min(180, width - 204)) else 174
-		rain.Size = offset(rw, if wrap then 56 else 36)
+		local map = Layout.compute(width, height)
+		walletScale.Scale = map.scale
+		goalScale.Scale = map.scale
+		wallet.Position = offset(map.wallet.x, map.wallet.y)
+		goal.Position = offset(map.goal.x, map.goal.y)
+		rain.Position = offset(map.rain.x, map.rain.y)
+		rain.Size = offset(map.rain.w, map.rain.h)
 		rainText.Size = UDim2.new(1, -10, 1, -2)
-		local step = math.max(52, math.min(if width > 800 then 80 else 66, math.floor((width - 12) / 5)))
-		menu.Position = offset(if wrap then (width - step * 5) / 2 else width - step * 5 - 6, if wrap then 74 else 8)
+		if toast then
+			placeToast(toast)
+		end
+		local step = map.button + map.gap
+		menu.Position = offset(map.menu.x, map.menu.y)
+		menu.Size = offset(map.menu.w, map.menu.h)
 		for i, key in { "shop", "album", "gift", "rebirth", "settings" } do
 			local b = button(
 				menu,
 				key,
 				"",
-				(i - 1) * step + 4,
+				(i - 1) * step,
 				0,
-				step - 8,
-				56,
+				map.button,
+				map.menu.h,
 				({ pink, mint, gold, A.blue, cream })[i],
 				function()
 					show(key)
 				end
 			)
-			icon(b, key, (step - 8 - 38) / 2, 1, 38)
-			label(b, t(key .. "Tab"), 2, 37, step - 12, 17, 14)
+			local size = if map.phone then 29 else 38
+			icon(b, key, (map.button - size) / 2, 1, size)
+			label(b, t(key .. "Tab"), 2, size - 1, map.button - 4, map.menu.h - size, if map.phone then 12 else 14)
 		end
 		show(active)
 	end
@@ -719,17 +737,15 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		show("offline")
 	end
 	local pending: { string } = {}
-	local toast: Frame? = nil
 	local function displayNext()
 		if toast or not gui.Parent or #pending == 0 then
 			return
 		end
 		local message = table.remove(pending, 1) or ""
-		local w = math.min(320, width - 30)
-		local f = box(root, "Toast", width / 2, if width < 530 then 142 else 80, w, 44, ink, 19)
-		f.AnchorPoint = Vector2.new(0.5, 0)
+		local f = box(root, "Toast", 0, 0, 0, 0, ink, 14)
+		placeToast(f)
 		A.stroke(f, mint, 2)
-		label(f, message, 8, 3, w - 16, 38, 19, white)
+		label(f, message, 6, 2, 0, 0, 18, white).Size = UDim2.new(1, -12, 1, -4)
 		pop(f)
 		toast = f
 		task.delay(2.4, function()

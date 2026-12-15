@@ -178,7 +178,11 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 		FactoryFx.poke(factory, machine.Name, power, true)
 		local value = Logic.value(income(), fever)
 		if value > 0 then
-			Juice.number(at + Vector3.new(0, 1.5, 0), "+" .. short(value), if fever then hot else gold)
+			Juice.number(
+				at + Vector3.new(0, 1.5, 0),
+				"+" .. short(if value >= 1 then math.round(value) else value),
+				if fever then hot else gold
+			)
 		end
 		if taps % 4 == 0 then
 			Juice.coins(at, 1)

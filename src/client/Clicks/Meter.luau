@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(shared:WaitForChild("Clicks"):WaitForChild("Config"))
 local Language = require(script.Parent.Parent.Language)
+local Layout = require(script.Parent.Parent.Ui.Layout)
 local Text = require(script.Parent.Text)
 
 export type View = {
@@ -44,17 +45,22 @@ function Meter.new(): Meter
 	gui.Name = "ClicksGui"
 	gui.DisplayOrder = 11
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.AutoLocalize = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	local width = if mobile then 210 else 300
 	local box = Instance.new("Frame")
 	box.Name = "Meter"
 	box.AnchorPoint = Vector2.new(0.5, 1)
-	box.Position = UDim2.fromScale(0.5, if mobile then 0.95 else 0.93)
-	box.Size = UDim2.fromOffset(width, if mobile then 44 else 54)
+	local function resize()
+		local r = Layout.compute(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).combo
+		box.Position = UDim2.fromOffset(r.x + r.w / 2, r.y + r.h)
+		-- Reserve room for the fever pulse (up to 1.19).
+		box.Size = UDim2.fromOffset(math.floor(r.w / 1.2), math.floor(r.h / 1.2))
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	resize()
 	box.BackgroundTransparency = 1
 	box.Active = false
 	box.Visible = false
@@ -67,7 +73,10 @@ function Meter.new(): Meter
 	label.AnchorPoint = Vector2.new(0.5, 0)
 	label.Position = UDim2.fromScale(0.5, 0)
 	label.Size = UDim2.new(1, 0, 0, if mobile then 22 else 28)
-	label.TextSize = if mobile then 18 else 24
+	label.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = if mobile then 18 else 24
+	limit.Parent = label
 	label.TextColor3 = CREAM
 	label.Active = false
 	local stroke = Instance.new("UIStroke")
