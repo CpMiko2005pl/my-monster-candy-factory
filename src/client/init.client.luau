@@ -21,6 +21,7 @@ scope.add(net.destroy)
 scope.add(guests.destroy)
 scope.add(require(app:WaitForChild("Chat"))().destroy)
 scope.add(factories.destroy)
+scope.add(require(script:WaitForChild("Missions")).start())
 local clicks = script:FindFirstChild("Clicks")
 if clicks and clicks:IsA("ModuleScript") then
 	scope.add(require(clicks).start(net.send))
