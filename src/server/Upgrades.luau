@@ -36,7 +36,7 @@ function Upgrades.change(e: any, name: string, id: string?, now: number): boolea
 		if points > 0 then
 			p.count = 0
 			p.startCount = 0
-			p.levels = nil
+			p.levels, p.ahead = nil, nil
 			apply(e, state)
 			return true
 		end

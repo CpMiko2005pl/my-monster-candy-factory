@@ -16,7 +16,8 @@
 			50,
 			100
 		],
-		"beltAt": 10
+		"beltAt": 10,
+		"ahead": 2
 	},
 	"purchases": [
 		{

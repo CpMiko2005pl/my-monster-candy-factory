@@ -13,7 +13,7 @@ e.accrue(p, e.rate(c, p), 2)
 assert(e.collect(p) == 4)
 assert(e.buy(c, p, "serving_window") and p.coins == 3 and e.rate(c, p) == 3)
 p.coins = 1e10
-assert(not e.buy(c, p, "lime_machine") and not e.buy(c, p, "serving_window"))
+assert(not e.buy(c, p, "chili_machine") and not e.buy(c, p, "serving_window")) -- past the extra pads
 for i = 3, #c.purchases do
 	assert(not e.rebirth(c, p))
 	assert(e.buy(c, p, c.purchases[i].id))

@@ -97,6 +97,22 @@ world.tick(1)
 p = world.progress(player)
 assert(p.rebirths == 1 and p.levels == nil, "rebirth kept the levels")
 
+-- Extra pad: standing on it buys the item after the next one, which waits in p.ahead.
+local two = world.join(2)
+world.buy(two, 3)
+local t = world.progress(two)
+t.coins = 2 ^ 40
+local alt = t.count % 2 == 1
+world.stand(two, Vector3.new((if alt then 13 else 4) - 9, 0, if alt then 18 else 14)) -- ServerLevels.spot(count, 1)
+world.tick(1)
+local early = c.purchases[t.count + 2].id
+assert(t.ahead and t.ahead[early] and t.count == 3, "extra pad did not buy the early item")
+world.stand(two, world.away())
+world.tick(1)
+world.stand(two, world.padOf(two))
+world.tick(1)
+assert(t.count == 5 and t.ahead == nil, "main pad did not join the early item")
+
 -- RefundRecipes takes back the free start purchases, and with them their levels.
 local fs, serde = require("@lune/fs"), require("@lune/serde")
 local Upgrades = require("../src/server/Upgrades")

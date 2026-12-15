@@ -136,8 +136,10 @@ end
 function Factory.restore(plot: Model, p: any): Model
 	Factory.style(plot, p.rebirths)
 	local m = Factory.open(plot)
-	for i = 1, p.count do
-		Factory.build(m, i)
+	for i = 1, #config.purchases do
+		if i <= p.count or (p.ahead and p.ahead[config.purchases[i].id]) then
+			Factory.build(m, i)
+		end
 	end
 	return m
 end

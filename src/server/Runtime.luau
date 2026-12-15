@@ -96,6 +96,7 @@ local function refresh(player: Player, e: Entry)
 		e.model = m
 	end
 	Factory.offer(m, p.count, E.price(C, p, e.effects.priceMult))
+	Levels.pads(m, p, e.effects.priceMult)
 	Factory.pile(m, math.floor(p.pile))
 	Levels.sync(m, p, e.effects.priceMult)
 	Net.snapshot(player, e)
@@ -181,7 +182,10 @@ local function tickFactory(player: Player, e: Entry)
 	if e.session.state ~= "active" then
 		return
 	end
-	local pad, pile = inside(root.Position, m.Pad), inside(root.Position, m.Pile)
+	local index = Levels.padAt(m, p, function(target)
+		return inside(root.Position, target)
+	end)
+	local pad, pile = index ~= nil, inside(root.Position, m.Pile)
 	local buying, collecting = pad and not e.onPad, pile and not e.onPile
 	e.onPad, e.onPile = pad, pile
 	if collecting and time() >= e.nextCollect then
@@ -195,14 +199,14 @@ local function tickFactory(player: Player, e: Entry)
 		return
 	end
 	e.nextBuy = time() + S.cooldown
-	local item = C.purchases[p.count + 1]
+	local item = index and C.purchases[index]
 	if item then
-		local cost = E.price(C, p, e.effects.priceMult)
+		local cost = E.priceAt(C, p, index, e.effects.priceMult)
 		if not E.buy(C, p, item.id, e.effects.priceMult) then
 			return
 		end
 		analytics.purchase(player, p.count, item.id, cost, p.coins)
-		Factory.build(m, p.count)
+		Factory.build(m, index)
 	else
 		return
 	end

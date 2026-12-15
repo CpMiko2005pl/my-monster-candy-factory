@@ -123,4 +123,36 @@ if r.beltAt then
 	assert(L.belt(c, { count = r.beltAt, rebirths = 0 }) and L.belt(c, { count = 0, rebirths = 1 }))
 end
 assert(not L.belt(plain, { count = 24, rebirths = 3 }))
+
+-- Extra pads: the next item and `ahead` more are on sale; an early item waits in p.ahead.
+local a = E.new()
+a.coins = 1e12
+assert(E.buy(c, a, "strawberry_machine") and E.buy(c, a, "serving_window"))
+local offers = L.offers(c, a)
+assert(#offers == 1 + r.ahead and offers[1] == 3, "offers " .. #offers)
+assert(not E.buy(c, a, c.purchases[3 + r.ahead + 1].id), "bought past the window")
+local early = c.purchases[4]
+local cost = E.priceAt(c, a, 4)
+local coins = a.coins
+assert(E.buy(c, a, early.id) and a.count == 2 and a.ahead[early.id] == true and coins - a.coins == cost)
+assert(not E.buy(c, a, early.id), "bought the same item twice")
+assert(L.owned(c, a, 4) and L.cap(c, a, 4) == r.per and L.cap(c, 2, 4) == 1)
+assert(near(E.rate(c, a), (2 + 6) * 1.5), "early item not in income")
+assert(L.buy(c, a, early.id, -1) == r.per - 1, "early item levels")
+assert(E.valid(c, a))
+local held = a.ahead
+assert(
+	E.buy(c, a, "sugar_glazer") and a.count == 4 and a.ahead == nil and held[early.id],
+	"next item did not join the early one"
+)
+for _, bad in { { sugar_glazer = true }, { [early.id] = 1 }, { nope = true } } :: { any } do
+	local b = table.clone(a)
+	b.count = 2
+	b.ahead = bad
+	assert(not E.valid(c, b), "forged ahead accepted")
+end
+local done = E.new()
+done.count = #c.purchases
+done.ahead = nil
+assert(E.rebirth(c, done) and done.ahead == nil)
 print("levels: ok")
