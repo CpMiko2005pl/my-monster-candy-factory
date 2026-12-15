@@ -30,7 +30,7 @@ for i, kind in expected do
 	end
 	local paid = record(kind, 50000)
 	assert(paid == m.reward and p.coins == balance + paid and p.mission.index == i + 1 and p.mission.done == 0)
-	assert(paid == math.floor(m.rate * (if i % 5 == 0 then 40 else 20)))
+	assert(paid == math.floor(m.rate * (if i % 5 == 0 then M.giftSeconds else M.rewardSeconds)))
 end
 p.count = #c.purchases
 p.levels = {}

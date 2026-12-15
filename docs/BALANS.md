@@ -1,3 +1,32 @@
+# Akcja 15.12: poziomy, klikanie, niespodzianki i misje razem (Balans)
+`python tools/fullbalance.py` liczy teraz wszystko naraz, z prawdziwych plików: **klikanie** to port reguł serwera (`src/shared/Clicks` + `Service`: paczki, kubełek dotknięć, bank, kombo, Szał), mnożnik dochodu wychodzi z pomiaru (1 dotknięcie/s +11%, 2/s +24%, 3/s +37%, 4/s +50%, 10/s +70%); **niespodzianki** z budżetu i wypłat (`Surprises/Config`: zdarzenie co 20–40 s za 4–6 s dochodu, piniata co 180 s, razem najwyżej 19,4%, mnożnik = to × odsetek złapanych); **misje** są grane kartą po karcie (`Missions`: 10 kart wstępu, potem cykl 7 rodzajów, ten sam wybór z zastępstwem, limit 70 s, nagroda z chwili wyboru, co 5. większa, rebirth przelicza nagrodę). Cele sprawdzane przez skrypt (kod wyjścia 1, gdy któryś pada): rebirth aktywnego 30–40 min, zwykłego 40–55, w 10 min zakup lub poziom średnio co najwyżej 15 s (aktywni), czekanie najwyżej 150 s (+ wizyta zwykłego), misje najwyżej 15% wszystkich monet, najwyższa liczba po 50 rebirth najwyżej 1/3 z 2^53. `--set missions.reward=5`, `clicks.cap=0.3`, `surprises.share=0.15` sprawdzają propozycje.
+
+Gracze (założenia, nie dane): **zwykły** zagląda co 30 s, 1 dotknięcie/s, łapie 40% niespodzianek; **aktywny spokojny** 1,5 dotknięcia/s (łapie 60%); **aktywny klikający** 3 dotknięcia/s (łapie 85%; to on ma mieścić się w 30–40 min); **płacący** jak aktywny + przepustki 2x i VIP. 4 dotknięcia/s przez pół godziny to już maniak, stąd 3.
+
+## Wynik (5 ziaren, 15 przejść)
+| Gracz | klikanie × / niespodzianki × | 1. rebirth | zakupy + momenty poziomów w 10 min | najdłuższa przerwa | misje: udział monet (w 10 min) | misji w 10 min |
+| --- | --- | --- | --- | --- | --- | --- |
+| zwykły | 1,11 / 1,08 | 52,1 min | 7 + 12 (co 32 s) | 180 s (w tym wizyta 30 s) | 7,5% (3,3%) | 11 |
+| aktywny spokojny | 1,18 / 1,12 | 40,3 min | 10 + 64 (co 8 s) | 132 s | 12,0% (4,6%) | 20 |
+| aktywny klikający | 1,37 / 1,17 | 32,3 min | 11 + 68 (co 7,6 s) | 91 s | 13,4% (7,7%) | 29 |
+| aktywny + 3 znajomych | 1,37 / 1,17 | 26,6 min | 12 + 73 | 70 s | 14,6% (7,5%) | 28 |
+| płacący (bez paczek) | 1,37 / 1,17 | 18,6 min | 15 + 97 | 33 s | 13,7% (4,4%) | 31 |
+
+Przejścia 2–15: aktywny klikający 15–27 min, zwykły 28–42 min. Płacący szybszy od aktywnego 1,74× (1. przejście) i 1,47× (15 przejść), cel najwyżej 2,5×. Po 50 rebirth przejście aktywnego 18 min, najdłuższe czekanie 50 s, najwyższy dochód 7e10/s. Największa liczba (najgorszy przypadek: dochód pod nieobecność ze wszystkimi premiami naraz) 2,6e15 = 29% z 2^53; najdroższy pojedynczy poziom 2e10, a najdroższy zakup 8e12 (po 16 rebirth). Nagroda misji to średnio 5% ceny następnego zakupu (gdy pada, da się ją od razu przeliczyć na jedną rzecz).
+Bez poprawek (stare ceny, misje po 20/40 s dochodu) ten sam model dawał: aktywny klikający 20,8 min (za szybko), misje 32% wszystkich monet (dwa razy za dużo) i 4,0e15 = 45% z 2^53. Zwykły i aktywny nie dają się zbliżyć bardziej niż 1,6×: iloraz to klikanie plus niespodzianki plus czas na wizytach, więc oba cele naraz da się spełnić tylko w wąskim paśmie (aktywny 32 min, zwykły 52 min).
+
+## Co zmieniłem
+| Plik | Klucz | Było | Jest | Po co |
+| --- | --- | --- | --- | --- |
+| src/shared/Missions/init.luau | `rewardSeconds`, `giftSeconds` (nowe, dotąd wpisane w kodzie) | 20 / 40 s dochodu | 7 / 15 s | misje płaciły 32% wszystkich monet; teraz 12–15%, w pierwszych 10 min 3–8% |
+| src/shared/Purchases.json | ceny 24 zakupów i `level` | od 40 do 5,4e11 | od 140 do 6,9e11 (m.in. 2: 40→140, 4: 590→1900, 10: 8e5→1,2e6, 14: 8,3e7→1e8, 18: 4,4e9→2,6e9, 24: 5,4e11→6,9e11); poziomy wraz z cenami rzeczy | klikanie (+37%), niespodzianki (+17%) i misje razem dawały aktywnemu 20,8 min; ceny wcześniejsze drożej, środek i końcówka taniej, bo zwykły stał 210–300 s przed zakupami 16–19 i 24, a aktywny 70 s między 8. a 11. zakupem w pierwszych 10 min |
+| tests/missions.luau, tests/missions_events.luau | 20/40 wpisane w test | | czytają `rewardSeconds`/`giftSeconds` | nagrody są w konfiguracji |
+| tools/fullbalance.py | profile, klikanie, niespodzianki, misje, cele | | opis wyżej | |
+Ceny dobierał strojeniem na modelu (jednakowa skala, potem poprawki per zakup tak, by zwykły czekał najwyżej 180 s, a aktywny nie stał w pierwszych 10 min dłużej niż ok. 55 s), `tools/balance.py`, soak i testy Lune przechodzą.
+
+## Czego nie sprawdziłem
+Model to założenia o graczu: czy ktoś klika 3 razy na sekundę przez pół godziny, łapie 85% niespodzianek i kupuje poziomy tak mądrze jak model. Czasy kart misji (np. „złap niespodziankę”, „uruchom Szał”) są oszacowane, nie zmierzone. Wczesne ceny wzrosły (2. zakup 140 monet, ok. 40 s u aktywnego, ok. 76 s u zwykłego): nie widziałem tego w prawdziwej grze ani na telefonie. Jeśli ludzie nie znajdą poziomów, trzeba poprawić `level` najtańszych maszyn (Poziomy). Szał ×3 taśmy uznałem za sam wygląd (serwer płaci tylko z `Clicks.Logic.pay`).
+
 # Bilans z poziomami maszyn (15.12, Poziomy)
 Od 15.12 `fullbalance.py` liczy poziomy maszyn (mądry kupujący: poziom, który zwraca się w 1,5× czekania na płytkę + 20 s, do 5 poziomów na raz, co 4 s u aktywnego, wszystko przy wizycie u zwykłego), klikanie (aktywny ×1,3, zwykły ×1,05; serwer pozwala do +40%) i niespodzianki (aktywny ×1,15, zwykły ×1,05; serwer do +20%). To założenia o graczu, nie dane. Cel 30–40 min dotyczy teraz aktywnego gracza (docs/AKCJA.md), zwykły najwyżej 50 min. „Przerwa” to najdłuższy czas bez żadnego zakupu (płytka albo poziom).
 

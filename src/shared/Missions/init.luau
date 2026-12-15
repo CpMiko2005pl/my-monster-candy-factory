@@ -10,9 +10,12 @@ local easy = { 30, 1, 15, 1, 1, 45, 1, 2, 1, 25 }
 local timeout = 70
 local horizon = 60
 M.giftEvery = 5
+-- Reward in seconds of the player's income when the goal was picked; every giftEvery-th goal pays the gift.
+M.rewardSeconds = 7
+M.giftSeconds = 15
 
 local function reward(index: number, rate: number): number
-	return math.min(MAX, math.floor(rate * (if index % M.giftEvery == 0 then 40 else 20)))
+	return math.min(MAX, math.floor(rate * (if index % M.giftEvery == 0 then M.giftSeconds else M.rewardSeconds)))
 end
 
 local function available(c: any, p: any, kind: string, rate: number, need: number): boolean
