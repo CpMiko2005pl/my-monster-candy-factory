@@ -130,13 +130,14 @@ def click_extra(cc, pps, seconds=1800.0, rate=100.0):
     return coins / (rate * seconds)
 
 
-def surprise_extra(sc):
+def surprise_extra(sc, feed=None, fill=600.0):
     """Income share the server hands out through surprises when a player catches every one (budget and payout rules of
     src/server/Surprises): events every minGap..maxGap s pay `seconds` of income, limited to share - partyShare of the pile,
-    the piñata every `period` s limited to partyShare."""
+    the piñata every `period` s and the Gobbler feeding reward (Feed rewardSeconds once per belly) share partyShare."""
     kinds = [sc["seconds"][k] for k in sc["kinds"]]
     single = min(sc["share"] - sc["partyShare"], (sum(kinds) / len(kinds)) / ((sc["minGap"] + sc["maxGap"]) / 2))
-    party = min(sc["partyShare"], sc["seconds"]["Pinata"] / sc["period"])
+    feeding = feed["rewardSeconds"] / (feed["salesShare"] * fill) if feed else 0.0
+    party = min(sc["partyShare"], sc["seconds"]["Pinata"] / sc["period"] + feeding)
     return single + party
 
 
@@ -170,6 +171,7 @@ def load_config():
     return dict(
         purchases=data,
         feature=feature,
+        feed=luau_numbers(read("Feed", "Config.luau")),
         recipes=recipes,
         pets=dict(bonus=float(re.search(r"bonus = ([\d.]+)", pets).group(1)),
                   list=[(g, float(n)) for g, n in re.findall(r'pet\("\w+", "\w+", "(\w+)", (\d+),', pets)]),
@@ -191,7 +193,7 @@ def load_config():
 
 def derive(cfg):
     """Income factors of the profiles from the real click and surprise rules."""
-    full = surprise_extra(cfg["surprises"])
+    full = surprise_extra(cfg["surprises"], cfg.get("feed"), cfg["feature"]["fillSeconds"])
     cache = {}
     for st in PROFILES.values():
         pps = min(st["taps"], cfg["clicks"]["tapsPerSecond"])
@@ -351,6 +353,7 @@ class Player:
 
     def new_server(self):
         self.fill = self.rain_end = 0.0
+        self.feed_at = None
         self.next_order = None
         self.next_surprise = self.clock + self.cfg["surprises"]["first"]
         self.frenzy = dict(combo=0.0, until=0.0, cool=0.0, fevers=0, joined=self.clock)
@@ -577,10 +580,18 @@ class Player:
             # Peak income without the Gobbler rain: the biggest-number check multiplies the rain in once itself.
             self.max_rate = max(self.max_rate, rate / (self.f["rainMultiplier"] if t < self.rain_end else 1.0))
             if rate > 0:
-                self.fill += dt / self.fx["fillMult"]
-                if self.fill >= f["fillSeconds"] - 1e-9:
-                    self.fill = 0.0
-                    self.rain_end = max(t, self.rain_end) + f["rainSeconds"] + self.fx["rainSecondsAdd"]
+                # Gobbler (src/shared/Feed): sales fill the belly to salesShare, then the player walks to the plaza
+                # and feeds the rest by tapping; the full belly starts the rain.
+                fd = self.cfg["feed"]
+                self.fill = min(self.fill + dt / self.fx["fillMult"], fd["salesShare"] * f["fillSeconds"])
+                if self.fill >= fd["salesShare"] * f["fillSeconds"] - 1e-9:
+                    if self.feed_at is None:
+                        taps = (1 - fd["salesShare"]) * f["fillSeconds"] / fd["perTapSeconds"]
+                        speed = min(fd["maxTapsPerSecond"], max(2.0, st["taps"]))
+                        self.feed_at = t + st["visit"] / 2 + 3 * self.walk() + taps / speed
+                    if t >= self.feed_at:
+                        self.fill, self.feed_at = 0.0, None
+                        self.rain_end = max(t, self.rain_end) + f["rainSeconds"] + self.fx["rainSecondsAdd"]
             if self.machines and (self.next_order is None or t >= self.next_order):
                 if self.next_order is not None and self.rnd.random() < st["tips"]:
                     self.gain("tip", math.floor(rate * f["tipSeconds"] * self.fx["tipMult"]))

@@ -42,9 +42,9 @@ local function node(path: string): any
 			-- World and Holiday only decorate; the server must run without them.
 			if key == "FindFirstChild" then
 				return function(_, name)
-					return if path == "server" and name == "Clicks"
+					return if path == "server" and (name == "Clicks" or name == "Feed")
 						then {
-							path = "server/Clicks",
+							path = "server/" .. name,
 							IsA = function(_, class)
 								return class == "ModuleScript"
 							end,
@@ -300,6 +300,7 @@ function Harness.new()
 	local Runtime = load(node("server/Runtime"))
 	Runtime.start()
 	world.runtime = Runtime
+	world.workspace = workspace
 	world.config = cache["shared/Purchases"]
 	world.settings = load(node("shared/Settings"))
 	world.features = load(node("shared/FeatureConfig"))

@@ -532,6 +532,54 @@ local function stepChase()
 	end
 end
 
+-- Feeding the Gobbler (src/server/Feed): sales stop at 80%, then the bot walks to the plaza and taps the
+-- "Feed me!" button (packets every 0.25 s, at least 2 taps/s, at most what the server bucket takes) until it is full.
+local feeding: any = nil -- {phase: "go"|"feed"|"back", at: number}
+local feedAcc = 0
+local nextFeedLook = 0
+local function plazaTime(): number
+	local from: any = player.plot:GetPivot().Position
+	return math.clamp(Vector3.new(from.X, 0, from.Z).Magnitude / SPEED, 2, 10)
+end
+local function stepFeed(): boolean
+	local phase = w.workspace:GetAttribute("FeedPhase")
+	if not feeding then
+		if phase ~= "feed" or trip or chasing or now() < nextFeedLook then
+			return false
+		end
+		nextFeedLook = now() + range(5, 20)
+		if botName == "maluch" and not chance(0.5) then
+			return false
+		end
+		feeding = { phase = "go", at = now() + range(1, 4) + plazaTime() }
+		w.stand(player, w.away())
+		return true
+	end
+	if feeding.phase == "go" and now() >= feeding.at then
+		player.root.Position = Vector3.new(0, 3, 10)
+		feeding.phase = "feed"
+	elseif feeding.phase == "feed" then
+		if phase ~= "feed" then
+			w.stand(player, w.away())
+			feeding = { phase = "back", at = now() + plazaTime() }
+			readMessages()
+			missionCredit()
+			observe()
+			return true
+		end
+		feedAcc += math.clamp(tapsPerSecond(), 2, 5) * DT
+		local n = math.min(5, math.floor(feedAcc))
+		if n >= 1 then
+			feedAcc -= n
+			w.fire(player, "Feed", n)
+		end
+	elseif feeding.phase == "back" and now() >= feeding.at then
+		feeding = nil
+		return false
+	end
+	return true
+end
+
 local function stepServe()
 	if not pendingOrder or not pendingOrder.want or chasing or trip then
 		return
@@ -607,12 +655,16 @@ while now() < END do
 			presentUntil = absentUntil + range(20, 60)
 			trip = nil
 			chasing = false
+			feeding = nil
 			w.stand(player, w.away())
 		end
 		present = t >= absentUntil
 	end
 	if not present then
 		absentTotal += DT
+		continue
+	end
+	if stepFeed() then
 		continue
 	end
 	stepTrip()
