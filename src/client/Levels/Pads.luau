@@ -53,7 +53,7 @@ return function(gui: PlayerGui, m: Model, c: any, scope: any)
 		end
 		local view = camera.ViewportSize
 		local small = view.Y < 550 or view.X < 800
-		local w, h = if small then 116 else 158, if small then 42 else 54
+		local w, h = if small then 100 else 158, if small then 36 else 54
 		for k = 0, c.levels.ahead do
 			local part = if k == 0 then main else m:FindFirstChild("PadA" .. k)
 			local ui = labels[k]
@@ -75,7 +75,7 @@ return function(gui: PlayerGui, m: Model, c: any, scope: any)
 				continue
 			end
 			local top = camera:WorldToViewportPoint(part.Position + Vector3.new(0, if k == 0 then 6 else 3.2, 0))
-			local margin = if small and view.X >= 610 then 146 else 4
+			local margin = 4
 			local r = {
 				x = math.clamp(point.X, w / 2 + margin, view.X - w / 2 - margin),
 				y = math.clamp(
@@ -86,7 +86,11 @@ return function(gui: PlayerGui, m: Model, c: any, scope: any)
 				w = w,
 				h = h,
 			}
-			if point.Y > view.Y + h * 2 or point.Y < 0 or not Layout.place(used, r, view.Y) then
+			if
+				point.Y > view.Y + 12
+				or point.Y < 0
+				or not Layout.place(used, r, view.Y, view.X, if small then 245 else 200)
+			then
 				continue
 			end
 			if not ui then

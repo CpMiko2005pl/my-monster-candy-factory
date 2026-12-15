@@ -1,5 +1,20 @@
 --!strict
 local layout = require("../src/client/Levels/Layout")
+local hud = require("../src/client/Ui/Layout")
+for _, size in { { 705, 338 }, { 667, 320 }, { 1450, 764 } } do
+	local w, h = size[1], size[2]
+	local map = hud.compute(w, h - 58)
+	local used = layout.reserve(map, 0, 58)
+	for _, x in { 0.76, 0.5, 0.24 } do
+		local r = { x = x * w, y = h * 0.57, w = if map.phone then 100 else 158, h = if map.phone then 36 else 54 }
+		assert(layout.place(used, r, h, w, 245), "all three pad prices must fit")
+		for i = 1, #used - 1 do
+			assert(layout.free({ used[i] }, r))
+		end
+	end
+	local signs = layout.reserve(map, 0, 58)
+	assert(layout.place(signs, { x = w / 2, y = 160, w = 154, h = 68 }, h, w, 175))
+end
 for _, height in { 320, 338, 720, 1080 } do
 	for _, y in { 125, height / 2, height - 30 } do
 		local used = {}

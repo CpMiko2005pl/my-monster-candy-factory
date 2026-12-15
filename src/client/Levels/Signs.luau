@@ -16,6 +16,9 @@ local function tag(gui: ScreenGui, id: string, actions: any)
 	local board = A.box(gui, id, 0, 0, 158, 70, nil)
 	board.AnchorPoint = Vector2.new(0.5, 0.5)
 	board.Visible = false
+	local line = A.box(board, "Pointer", 0, 0, 0, 2, A.gold, 2)
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.ZIndex = 0
 	local base = A.box(board, "Sign", 4, 6, 150, 60, A.ink, 14)
 	A.stroke(base, A.cream, 2)
 	local buy, text = W.button(base, "Buy", A.mint, 17, function()
@@ -156,12 +159,27 @@ return function(gui: PlayerGui, m: Model, c: any, scope: any, actions: any)
 				local point, on = camera:WorldToViewportPoint(s.pos)
 				local x = point.X
 				local y = math.max(point.Y, if small then 157 else 150)
-				local r = { x = x, y = y, w = 156, h = 72 }
-				if on and x > 80 and x < view.X - 80 and y < view.Y - 40 and Layout.free(used, r) then
-					table.insert(used, r)
-					local hop = if s.row.ready then math.abs(math.sin(now * 3.5)) * 5 else 0
-					board.Position = offset(x, y - hop)
-					enabled = true
+				local r = { x = x, y = y, w = 154, h = 68 }
+				if
+					on
+					and x > 30
+					and x < view.X - 30
+					and y < view.Y - 30
+					and Layout.place(used, r, view.Y, view.X, if small then 175 else 124)
+				then
+					if math.abs(r.y - y) > 90 then
+						table.remove(used)
+					else
+						local hop = if s.row.ready then math.abs(math.sin(now * 3.5)) * 5 else 0
+						board.Position = offset(r.x, r.y - hop)
+						local delta = Vector2.new(x - r.x, point.Y - r.y + hop)
+						local line = board.Pointer
+						line.Visible = delta.Magnitude > 45
+						line.Size = offset(delta.Magnitude, 2)
+						line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+						line.Position = UDim2.new(0.5, delta.X / 2, 0.5, delta.Y / 2)
+						enabled = true
+					end
 				end
 			end
 			board.Visible = enabled

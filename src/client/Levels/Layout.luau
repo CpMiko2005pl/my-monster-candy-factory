@@ -9,15 +9,61 @@ function Layout.free(used: { Rect }, r: Rect)
 	end
 	return true
 end
-function Layout.place(used: { Rect }, r: Rect, height: number)
-	local y = r.y
-	for _, step in { 0, -1, 1, -2, 2 } do
-		r.y = y + step * (r.h + 8)
-		if r.y > r.h / 2 and r.y < height - r.h / 2 and Layout.free(used, r) then
-			table.insert(used, r)
-			return true
+function Layout.reserve(hud: any, x: number, y: number): { Rect }
+	local used = {}
+	local width = hud.jump.x + hud.jump.w
+	table.insert(used, { x = x + width / 2, y = y / 2, w = width, h = y })
+	for _, key in
+		{ "wallet", "goal", "menu", "mission", "pets", "quests", "center", "joystick", "jump", "combo", "upgrade" }
+	do
+		local zone = hud[key]
+		table.insert(used, { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h })
+	end
+	return used
+end
+
+-- Slide along obstacle edges to keep the tether short and the avatar visible.
+function Layout.place(used: { Rect }, r: Rect, height: number, width: number?, reach: number?)
+	local x, y = r.x, r.y
+	local limit = reach or 0
+	local best = math.huge
+	local bx, by = x, y
+	local function probe(cx: number, cy: number)
+		local cost = (cx - x) ^ 2 + (cy - y) ^ 2
+		if cost >= best or math.abs(cx - x) > limit or cy < r.h / 2 + 4 or cy > height - r.h / 2 - 4 then
+			return
+		end
+		if width and (cx < r.w / 2 + 4 or cx > width - r.w / 2 - 4) then
+			return
+		end
+		r.x, r.y = cx, cy
+		if Layout.free(used, r) then
+			bx, by, best = cx, cy, cost
 		end
 	end
-	return false
+	probe(x, y)
+	if best > 0 then
+		for _, o in used do
+			local dx, dy = (r.w + o.w) / 2 + 7, (r.h + o.h) / 2 + 8
+			if math.abs(o.x - x) > dx + limit then
+				continue
+			end
+			probe(x, o.y - dy)
+			probe(x, o.y + dy)
+			if limit > 0 then
+				for _, cx in { o.x - dx, o.x + dx } do
+					probe(cx, y)
+					probe(cx, o.y - dy)
+					probe(cx, o.y + dy)
+				end
+			end
+		end
+	end
+	r.x, r.y = bx, by
+	if best == math.huge then
+		return false
+	end
+	table.insert(used, r)
+	return true
 end
 return Layout
