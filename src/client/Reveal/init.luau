@@ -74,11 +74,13 @@ function Reveal.start(net: any, hud: Hud, targets: Targets): Handle
 		for key, on in want do
 			if on and not shown[key] then
 				shown[key] = true
-				fresh[key] = decided and not legacy
+				if decided and not legacy then
+					fresh[key] = true
+				end
 				changed = true
 				local target = targets[key]
 				if target then
-					target(true, fresh[key])
+					target(true, fresh[key] == true)
 				end
 			end
 		end

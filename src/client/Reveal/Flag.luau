@@ -22,8 +22,9 @@ function Flag.pop(button: GuiObject)
 	Tween:Create(s, TweenInfo.new(0.62, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
--- Adds the tag and the pop (no pop when quiet, for a button that is rebuilt). Returns a function that removes the tag; pressing the button does it as well.
-function Flag.mark(button: GuiButton, quiet: boolean?): () -> ()
+-- Adds the tag and the pop (no pop when quiet, for a button that is rebuilt). The tag sits on the top edge, or on the
+-- bottom edge for the launchers that have the menu or the wallet above them. Returns a function that removes the tag; pressing the button does it as well.
+function Flag.mark(button: GuiButton, quiet: boolean?, below: boolean?): () -> ()
 	if not quiet then
 		Flag.pop(button)
 	end
@@ -33,7 +34,7 @@ function Flag.mark(button: GuiButton, quiet: boolean?): () -> ()
 	end
 	local tag = A.box(button, "RevealTag", 0, 0, 0, 0, A.pink, 9)
 	tag.AnchorPoint = Vector2.new(0.5, 0.5)
-	tag.Position = UDim2.fromScale(0.5, 0)
+	tag.Position = UDim2.fromScale(0.5, if below then 1 else 0)
 	tag.Size = UDim2.new(1, 2, 0, 17)
 	tag.ZIndex = 20
 	A.stroke(tag, A.ink, 2)

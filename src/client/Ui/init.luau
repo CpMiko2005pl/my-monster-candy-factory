@@ -719,8 +719,10 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	-- Reveal: which menu buttons exist now; fresh ones announce themselves with a bounce and a "New!" tag.
 	function handle.setMenu(shown: { [string]: boolean }, fresh: { [string]: boolean })
 		shownKeys = table.clone(shown)
-		for key in fresh do
-			tagged[key] = true
+		for key, on in fresh do
+			if on then
+				tagged[key] = true
+			end
 		end
 		arrange(fresh, true)
 	end

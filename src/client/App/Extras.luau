@@ -102,7 +102,7 @@ return function(net: typeof(Network()), hud: any)
 		local holder = gui:FindFirstChild(gui_)
 		local b = if holder then holder:FindFirstChild(name, true) else nil
 		if fresh and b and b:IsA("GuiButton") then
-			Reveal.Flag.mark(b)
+			Reveal.Flag.mark(b, false, true)
 		end
 	end
 	scope.add(Reveal.start(net, hud, {

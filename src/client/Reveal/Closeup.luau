@@ -31,7 +31,25 @@ function Closeup.play(model: Model, blocked: () -> boolean): boolean
 	then
 		return false
 	end
-	local center, size = model:GetBoundingBox()
+	-- GetBoundingBox would count the parts a monster keeps parked far away: measure only what stands near its pivot.
+	local pivot = model:GetPivot().Position
+	local low, high = pivot, pivot
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 and (part.Position - pivot).Magnitude < 8 then
+			low = Vector3.new(
+				math.min(low.X, part.Position.X),
+				math.min(low.Y, part.Position.Y),
+				math.min(low.Z, part.Position.Z)
+			)
+			high = Vector3.new(
+				math.max(high.X, part.Position.X),
+				math.max(high.Y, part.Position.Y),
+				math.max(high.Z, part.Position.Z)
+			)
+		end
+	end
+	local size = (high - low) + Vector3.new(2, 2, 2)
+	local center = { Position = (high + low) / 2 }
 	local home = camera.CFrame
 	local toward = Vector3.new(home.Position.X - center.Position.X, 0, home.Position.Z - center.Position.Z)
 	if toward.Magnitude < 1 or toward.Magnitude > 90 then
