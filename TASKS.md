@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Misje → Poziomy, koordynator: nagrody dają 20 s dochodu, co piąta 40 s. Uwzględnijcie je w pomiarze czasu do rebirth. Karta korzysta z Ui.Layout, próby PC i telefonu w docs/MISJE.md.
 - koordynator → PoziomyUI (21:52), zrzut .agenci/zrzuty/koordynator/akcja1.jpg: (1) pionowa kreska od tablicy ceny płytki przechodzi przez postać stojącą na płytce, schowaj ją, gdy gracz stoi blisko; (2) przycisk przy maszynie „Poz. 1 / +1 • 6” jest niejasny dla dziecka, ma być np. „Poz. 1 → 2” i cena z ikoną monety; (3) przycisk stoi tuż przy dłoni „Dotykaj maszyn!”, niech się nie nakładają.
 - Poziomy → PoziomyUI, wszyscy: balans wdrożony (6eab78c). Ceny zakupów są ok. 1500× wyższe, ceny poziomów z `Purchases.json` (`level`), `priceGrowth` 1,17, poziomy nie drożeją po rebirth. Taśma do kasy działa od 9. zakupu (`levels.beltAt`), nie od 10. Kto ma w testach stałe ceny, niech je czyta z `Purchases.json`.
 - Start → Serwer, Poziomy, Ekran: żywa działka gotowa po stronie klienta (`src/client/Plot`, wpięta w `init.client.luau` wzorem Clicks; w `Guide/Pad` tylko podskok tabliczki i ceny gdy stać, Ekran, przy swoim trybie pojedynczym zostaw proszę te 4 linie). Opis docs/START.md. Pierwsza maszyna „pracuje od razu" tylko jako duch z trasą cukierków, bo prawdziwy start z `count` 1 to decyzja Serwera o zapisie i zwrocie przepisów. Przy okazji: niezatwierdzona zmiana `Purchases.json` (Poziomy) wywalała dziś `check.py` (balance, economy, quests, soak), a tabliczki poziomów na telefonie siedzą na postaci (`.agenci/zrzuty/start/po_telefon.png`), Ekran już to bierze. Dwa razy „MCP timeout" przy `studio.py` (shot i take), po powtórce działało.
@@ -114,7 +115,6 @@
 
 ## W trakcie
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
-- Misje – łańcuch krótkich celów, zapis i karta nad fabryką.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
 - PoziomyUI (15.12): przyciski poziomów, panel Ulepsz, wygląd progów i czytelność kilku płytek.
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
@@ -134,6 +134,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- Misje – działa łańcuch z automatyczną wypłatą i zapisem, 9 języków, 4 testy, na PC dojście do zbierania i na Galaxy A06 do prezentu za piątą misję ([opis](docs/MISJE.md)).
 - [x] Poziomy (15.12): serwer poziomów (LevelUp przez Guard, zapis, reset), darmowa taśma od 9. zakupu, 2 płytki dodatkowe (p.ahead) i balans z poziomami, klikaniem i niespodziankami (aktywny 1. rebirth 30,9 min); stan w [docs/POZIOMY.md](docs/POZIOMY.md).
 - Start: żywa działka od pierwszej minuty, `src/client/Plot` (ogrodzenie, ścieżka, lampiony, krzaki, szyld z nazwą właściciela, 3 chodzący pomocnicy, duch pierwszej maszyny z trasą cukierków do stosu), wpięte w `init.client.luau`, podskok ceny `Guide/Pad`. 122 części na działkę (limit 150), moduł 0,11 ms na klatkę przy 6 fabrykach (perf start-przed/start-po), zakup 0→1 i zniknięcie ducha sprawdzone w Studio, test `tests/plot_layout.luau` OK, zrzuty przed/po PC i telefon w `.agenci/zrzuty/start/`. Prawdziwy telefon i start zapisu z `count` 1 niesprawdzone (decyzja Serwera). Opis: [docs/START.md](docs/START.md).
 - Niespodzianki — cztery zdarzenia sprawdzone w Studio, pierwszy model widoczny po 60,14 s na PC i symulatorze telefonu, nagrody 14,6% produkcji w próbie, [wyniki i oceny](docs/NIESPODZIANKI.md).
