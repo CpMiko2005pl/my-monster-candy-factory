@@ -63,6 +63,28 @@ Bez nowych zasobów: wszystkie wzory składają się z 14 dźwięków konta Robl
 w `ASSETS.md` (sprawdzone `IsPublicDomain: true`, 2026-12-13). Różnice między zdarzeniami biorą się
 z wysokości (`speed`), głośności warstw i odstępów, nie z nowych plików.
 
-## Próba w Studio
+## Próba w Studio (15.12, okno przez `tools/studio.py`, skrypt `.agenci/dzwieki/verify2.luau`)
 
-(stan: do uzupełnienia po próbie — `Fx.test.sounds()` wypisuje `IsLoaded` i długość każdego dźwięku)
+Wczytanie: **14/14 dźwięków `IsReady = true` z długością > 0** (`Fx.test.sounds()`, w tym szum pracy
+przez próbne `Fx.work`). Długości: click 0,371 s, tick 0,133 s, denied 0,375 s, sweep 0,611 s,
+purchase 0,874 s, whoosh 1,102 s, stinger 1,472 s, notify 1,518 s, coin 1,661 s, aura 2,172 s,
+work 2,400 s, pop 2,704 s, hello 4,037 s, muzyka 95,475 s (zapętlona).
+Uwaga z pomiaru: `pop` ma długi ogon (2,7 s), ale przy szybkim klikaniu głos startuje od nowa,
+więc ogon jest ucinany i nie nakłada się w papkę — słychać to będzie dopiero u właściciela.
+
+Poziom szczytowy na szynie efektów (`AudioAnalyzer.PeakLevel`, cisza = 0,0000):
+dotknięcie 0,16, trafienie 0,19, koniec Szału 0,17, ulepszenia 0,30–0,32, pojawienie niespodzianki 0,34,
+pęknięcia 0,36–0,47, próg 0,56, start Szału 0,57, misja 0,65, co 5. misja 0,63, taśma 0,64.
+Czyli szybkie dźwięki są najcichsze, a ważne chwile najgłośniejsze; co 5. misja różni się od zwykłej
+dodatkowymi warstwami, nie samą głośnością. Muzyka na swojej szynie: 0,039 (cicho pod efektami).
+
+Muzyka i opcje zmierzone w tej samej próbie: po starcie Szału prędkość muzyki 1,2 i wzmocnienie 1,15,
+po końcu powrót do 1; szyny po `Fx.setMusic(0.3)` i `Fx.setEffects(0.5)` pokazały dokładnie 0,3 i 0,5,
+klik przy efektach 0,5 był słyszalny w mierniku (0,15), a przy 0 dał 0,0000.
+100 dotknięć w jednej klatce: 1 grający głos; 30 ulepszeń naraz: 2 głosy — ograniczniki działają.
+W próbie naliczono **2 foldery `FxAudio`**, bo skrypt wykonywany przez Studio ma własną kopię modułu `Fx`
+(obok tej z gry); w jednej kopii drugie `startAmbient` nie dokłada drugiego odtwarzacza
+(`playing = true`, jeden odtwarzacz na kopię). W prawdziwej grze klient ma jedną kopię modułu.
+
+Czego próba nie dowodzi: jak to brzmi. Ton, przyjemność i męczliwość po 20 minutach oceni tylko
+człowiek z głośnikiem; nikt z agentów tych dźwięków nie słyszał.

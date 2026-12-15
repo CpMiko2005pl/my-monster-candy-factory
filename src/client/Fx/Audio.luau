@@ -188,7 +188,7 @@ function Audio.report(): { { key: string, id: number, loaded: boolean, length: n
 		table.insert(rows, {
 			key = key,
 			id = def.id,
-			loaded = p ~= nil and (p :: any).IsLoaded == true,
+			loaded = p ~= nil and (p :: any).IsReady == true,
 			length = if p then p.TimeLength else 0,
 			playing = if p then p.IsPlaying else false,
 		})
