@@ -6,7 +6,7 @@ export type Gate = { id: string, upgrade: string, x: number }
 
 local Line = {}
 Line.gap = 2.75
-Line.minimum = 4 -- a lone machine fills every fourth slot
+Line.minimum = 2 -- a lone machine fills every second slot, so the first belts do not look empty
 Line.exit = 0.32 -- seconds of the hop from the belt to the window
 Line.turbo = 1.4
 
