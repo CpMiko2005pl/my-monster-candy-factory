@@ -51,27 +51,27 @@ Odrzucamy: jajka, skrzynki i wszelkie losowanie nagród (także darmowe „koło
 
 S = do kilku godzin jednego agenta, M = ok. dnia, L = kilka dni. ★ = **pięć szybkich na dziś w nocy**. Granice dla wszystkich: bez losowania za monety i Robuxy, bez skrzynek, bez nacisku na sklep, bez błysków całego ekranu i migania częściej niż 3 razy na sekundę, serwer liczy pieniądze, telefon w budżecie z AKCJA.md (razem 1,5 ms i 150 części na nowe rzeczy). Każda zmiana liczb: `python tools/fullbalance.py` musi przejść cele z BALANS.md.
 
-### ★ 1. Stos zbiera, gdy na nim stoisz (S, błąd)
+### ★ 1. Stos zbiera, gdy na nim stoisz (S, błąd) ✓ zrobione 16.12 (Szybkie, eca640c, test tests/pile_stand.luau, w Studio portfel rośnie co 0,5 s na stosie)
 - **Co:** w `src/server/Runtime.luau:189` zbieranie tylko przy wejściu (`pile and not e.onPile`). Zmiana: gdy gracz stoi na stosie, zbieraj co `S.cooldown` (np. co 0,5 s), nie tylko przy wejściu. Klient (`Guide/Pile`, `Fx.collect`) pokazuje lot monet przy każdej porcji, ale nie częściej niż co 0,5 s.
 - **Dlaczego:** to główny sposób gry przed taśmą (klikanie stojąc w miejscu), a dziś portfel stoi. Bezpośrednio „ciągle zbieram hajs”.
 - **Sprawdzenie:** test Lune w stylu `tests/levels_server.luau`: gracz na stosie 10 s, `Coins` rośnie co krok. Tester: „stań na stosie, klikaj minutę” daje wzrost portfela.
 
-### ★ 2. Album bez powtórek (S)
+### ★ 2. Album bez powtórek (S) ✓ zrobione 16.12 (Szybkie, a69e6e5, tests/album_order.luau)
 - **Co:** `src/server/Orders.luau:37` (`math.random(#species)`): smakosz bierze gatunek, którego gracz jeszcze nie ma, z najniższej niepełnej strony (kolejność `MonsterSpecies` lub losowo tylko wśród brakujących z tej strony). Pełny album: znów losowo. Bez zmiany nagród.
 - **Liczby:** pierwsza strona (+3%, pupil) po 6 smakoszach, czyli ok. **4,5 min** zamiast ok. 25 min; cały album po 24 smakoszach, ok. 18 min aktywnej gry zamiast kilku godzin. Pupile wpadają w 5., 9., 14., 18. minucie: strumień nowości w środku przejścia. Album daje najwyżej +12%, więc przejście skraca się o ok. 1 min (do potwierdzenia w `fullbalance.py`; model zakłada losowy gatunek, trzeba poprawić `self.album.add`).
 - **Sprawdzenie:** test, że 24 kolejne obsłużenia dają 24 różne gatunki i 4 pełne strony; `fullbalance.py` z nową regułą: aktywny klikający dalej 30–40 min.
 
-### ★ 3. Taśma do kasy od 5. zakupu (S)
+### ★ 3. Taśma do kasy od 5. zakupu (S) ✓ zrobione 16.12 (Szybkie, 76ba0db, w Studio taśma od 5. zakupu; baner i animacja: Szlif)
 - **Co:** `Purchases.json` → `levels.beltAt` 9 → **5**. Przy włączeniu `Juice.banner("Taśma do kasy działa!")` i krótka animacja taśmy od stosu do portfela (jeśli jeszcze jej nie ma).
 - **Liczby:** taśma u spokojnego w **3:38** (dziś 9:17), u klikającego 2:57, u zwykłego 5:40. Cel AKCJA.md „ok. 4 min”. Model nie liczy biegania po stos, więc czasy rebirth się nie zmieniają (sprawdzone `--set purchases.levels.beltAt=5`: 40,2 / 52,0 / 32,3 min, bez zmian).
 - **Sprawdzenie:** `tests/levels*.luau` i księga `tests/soak` z nowym progiem; Tester: od 5. zakupu `Coins` rośnie bez wchodzenia na stos.
 
-### ★ 4. Dotknięcie zawsze warte co najmniej 1 monetę (S)
+### ★ 4. Dotknięcie zawsze warte co najmniej 1 monetę (S) ✓ zrobione 16.12 (Szybkie, abdc081, w Studio 14 kliknięć = 14 monet przy 2/s)
 - **Co:** w `src/shared/Clicks/Config.luau` nowe `minTapCoins = 1` (w Szale 2) i `minCapCoins = 3` monety/s (w Szale 8). `Logic.value` = `max(rate × tapSeconds, minTapCoins)`, `Logic.refill` = `max(cap × rate, minCapCoins)`. Serwer dalej liczy wszystko w `Logic.pay`.
 - **Liczby:** przy 2/s dziecko klikające 4/s dostaje +3 monety/s, czyli dochód ×2,5 zamiast ×1,4; napis „+1” staje się prawdą. Przestaje mieć znaczenie, gdy `0,4 × dochód ≥ 3`, czyli od ok. 7,5/s (ok. 1. minuty). Okienko o ok. 20 s wcześniej. Bot 1000/s dostaje najwyżej 3 monety/s, czyli tyle co dziecko.
 - **Sprawdzenie:** przypadek w `tests/clicks_logic.luau` (dochód 2/s, 10 dotknięć = 10 monet, limit 3/s), test nadużyć `abuse_tap` bez zmian, `fullbalance.py` (port reguł w `click_extra`) bez spadku aktywnego poniżej 30 min.
 
-### ★ 5. Hojniejsze misje wstępu (S)
+### ★ 5. Hojniejsze misje wstępu (S) ✓ zrobione 16.12 (Szybkie, ef74579, w Studio misja 1 „+60”)
 - **Co:** w `src/shared/Missions/init.luau` nagroda kart 1–10 z tabeli `introSeconds = {30, 30, 25, 25, 20, 20, 15, 15, 15, 15}` sekund dochodu (dziś 7, co piąta 15); od 11. karty bez zmian (7 / 15). Nagroda dalej zależy tylko od numeru i stawki, więc `valid()` działa; zapisane karty w trakcie przeliczą się raz przez `make()` z tym samym numerem.
 - **Liczby:** misja 1 płaci **60 monet zamiast 14** (43% Okienka), misja 2 ok. 240 zamiast 56. Razem ok. 125 s dochodu ekstra w pierwszych ok. 5 minutach, czyli jeden zakup wcześniej. Udział misji w 10 minutach rośnie z ok. 5% do ok. 12%; w całym przejściu poniżej celu 15%.
 - **Sprawdzenie:** `tests/missions*.luau` czytają tabelę z konfiguracji; `fullbalance.py` (`load_missions`) z tabelą: misje ≤ 15% monet, aktywny 30–40 min.
@@ -89,13 +89,13 @@ S = do kilku godzin jednego agenta, M = ok. dnia, L = kilka dni. ★ = **pięć 
 - **Dlaczego:** mniej szumu na starcie i 5 małych „nowości” w pierwszych 10 minutach za darmo.
 - **Sprawdzenie:** zrzut pierwszej sekundy: najwyżej 6 elementów HUD; Tester: każdy przycisk pojawia się dokładnie raz.
 
-### 8. Smaki wcześniej: maszyna co drugi zakup na starcie (M)
+### 8. Smaki wcześniej: maszyna co drugi zakup na starcie (M) ✓ zrobione 16.12 (Szybkie, 1decf7c, stare zapisy: PurchaseOrder.migrate, tests/purchase_order.luau)
 - **Co:** kolejność w `Purchases.json` (pole `order`, ceny zostają przy pozycji): 1 truskawka, 2 okienko, 3 **limonka**, 4 lukrownica, 5 **chili**, 6 ściany, 7 posypka, 8 drugie okienko, 9 **napój**, 10 dach z neonem, dalej bez zmian. Wartości maszyn i ceny do przestrojenia w `fullbalance.py` (te same cele).
 - **Liczby (szacunek do potwierdzenia):** limonka ok. 1:20 zamiast 2:14, chili ok. **3:30** zamiast 6:19, napój ok. 7:30 zamiast 10:00. Najdłuższy czas bez nowego smaku w 10 min: ok. 2,5 min zamiast 4.
 - **Pliki i ryzyka:** `Purchases.json`, `Customers` (okienka przy zakupach 2, 8, 23), `FactoryArt` (miejsca brył), `Plot/Layout.keepOut`, `tests/soak`, przewodnik. Zapisy z Studio z `count` > 2 zmienią zawartość (przed premierą dopuszczalne).
 - **Sprawdzenie:** `check.py`, `fullbalance.py`, `tests/plot_layout.luau`, Tester: chili przed 4. minutą.
 
-### 9. Mniej minut bez niczego do kupienia: limit poziomów 5 → 6 (S, liczby)
+### 9. Mniej minut bez niczego do kupienia: limit poziomów 5 → 6 (S, liczby) ✓ zrobione 16.12 (Szybkie, 1decf7c, ceny dostrojone inaczej niż ×1,12, wynik w docs/BALANS.md)
 - **Co:** `levels.per` 5 → **6**, ceny zakupów 10–24 ×1,12 (żeby rebirth nie skrócił się za bardzo).
 - **Liczby z modelu (3 ziarna):** minuty bez żadnego zakupu i poziomu w 1. przejściu: spokojny 4,0 → **2,3**, zwykły 16,7 → **14,3**, klikający 1,7 → 0,7. Rebirth: spokojny 40,2 → 38,9 min, zwykły 52,0 → 51,7, klikający 32,3 → 31,9 (cele dalej spełnione). Samo `per = 7` bez zmiany cen skraca spokojnego do 33,6 min (za szybko).
 - **Sprawdzenie:** `fullbalance.py --set purchases.levels.per=6 --set purchases.10.price=…` (pełne ziarna), `tests/levels*.luau`, `Quests/Pace` i `balance.py` w `check.py`.
