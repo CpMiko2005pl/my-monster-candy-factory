@@ -7,6 +7,7 @@ Zliczane są też cele z [AKCJA.md](AKCJA.md): ile zakupów i ulepszeń wpada w 
 | Runda | Godzina | Commit | Ekran | Zakupy | Poziomy | Ocena |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 15.12 21:30 | 2d26e3d | komputer | 7 | 12 | 3 |
+| 2 | 15.12 22:34 | 443e744 | komputer | 3 | 15 | 4 |
 
 ## Runda 0 (bez Studio) — 15.12, przed pierwszą grą
 
@@ -24,3 +25,13 @@ Surowy wynik: `.agenci/tester/runda_1215_2130_pc.txt`, arkusz: `.agenci/zrzuty/t
 - **Znalezisko 2 (zgłoszone Testom):** `tools/e2e/steps.py` liczy dochód bez poziomów, więc po każdym `LevelUp` zgłasza fałszywy błąd (u mnie „dochód 120,4/s, z Purchases.json wychodzi 97,0/s”). Dochód gry jest dobry: ręcznie z wzoru `Levels.rate` wyszło 120,6/s. Dopóki e2e nie kupuje poziomów, błąd się nie pokaże, ale pierwsza próba z poziomami da czerwony wynik bez winy gry.
 - **Niesprawdzone:** kliknięcie myszą prosto w maszynę (automat umie klikać tylko przyciski ekranowe; w rundzie 2 klikam po współrzędnych ekranu), złapanie niespodzianki przez `Catch` (widziałem model, nie klikałem), taśma od 10. zakupu, telefon.
 - **Wygląd i nuda:** po pierwszej minucie fabryka żyje: cukierki na taśmie, potwory przy okienku, pasek kombo na dole, stos monet rośnie pod nogami. Pusto jest na starcie (różowa działka i brązowe wzgórze w tle) oraz między zakupami 5–7, gdy przy braku panelu poziomów jedyną czynnością było klikanie tej samej maszyny. Ocena **3/5**: dziecko ma co klikać, ale bez widocznych przycisków ulepszeń po dwóch minutach zaczyna się powtarzalność.
+
+## Runda 2 — 15.12 22:34, commit 443e744, komputer
+
+Surowy wynik: `.agenci/tester/runda_1215_2234_pc.txt`, arkusz: `.agenci/zrzuty/tester/arkusz_2234.jpg`. Wcześniejsze podejścia o 21:50, 21:58, 22:07, 22:16, 22:25 i 22:29 urywały się na błędach „MCP timeout” narzędzia Studio przy dużym obciążeniu komputera; to nie były błędy gry, a każde podejście zwalniało okno. Po zmianie automatu na minutowe kawałki gry w jednym wywołaniu runda przeszła do końca: jeden kawałek 65 s, drugi się nie zmieścił w oknie.
+
+- **Działało:** panel poziomów jest już w grze i działa prawdziwym przyciskiem: „↑ Ulepsz” na dole ekranu otwiera panel z +1/+10/MAX i cenami, klik w maszynę podniósł poziom (+1 zmierzone na serwerze). W 65 s kawałka: kombo 100 i Cukrowy Szał, 382 dotknięcia, truskawkowa maszyna doszła do poziomu 15, dochód 3 → 22/s. Karta misji na górze ekranu szła dalej sama: od klikania przez „Złap niespodziankę” do „Klikaj maszyny 0/75”. Piniata pojawiła się sama. Konsola czysta.
+- **Liczby AKCJI:** 3 zakupy i 15 poziomów w ok. 2,5 minuty gry, bo automat wydawał prawie wszystko na poziomy pierwszej maszyny. Ulepszenie średnio co ok. 10 s, cel spełniony. Na ekranie naraz są co najmniej 3 rzeczy: następny zakup, przycisk „Ulepsz”, karta misji i klikanie maszyn. Taśma do kasy dalej niesprawdzona: przy tym wydawaniu na poziomy do 9. zakupu daleko. Model Poziomów (`tools/balance.py`) przy mądrym kupowaniu daje 9. zakup w 4,8 minuty, ale dziecko klikające „Ulepsz” będzie zbierać kasę ręcznie dłużej.
+- **Wejście myszą:** syntetyczna mysz automatu ani razu w czterech rundach nie poruszyła kombo, a przycisk pada ButtonR2 dał kombo 11 w podejściu o 22:16. Wniosek: automat nie umie udawać myszy dla `UserInputService`, a ścieżka prawdziwego wejścia działa dla pada. Klik myszą i palcem dalej musi sprawdzić człowiek albo Klikanie własną próbą.
+- **Niespodzianka:** model był poza ekranem, gdy automat chciał kliknąć, więc `Catch` dalej niesprawdzone kliknięciem. Od rundy 3 automat podchodzi do modelu przed kliknięciem. Smakosz w tej rundzie nie dostał kliknięcia, bo między kawałkami zabrakło czasu okna; w podejściu o 21:50 przycisk „Podaj” był widoczny, ale klik trafiał w otwarty panel poziomów i nie dał monet. To zachowanie automatu: człowiek panel zamyka.
+- **Wygląd i nuda:** jest gęściej niż w rundzie 1: karta misji, żółty przycisk ulepszeń i potwór smakosza przy okienku. Taśma na zrzutach tej rundy wygląda pusto, bo przy 3 zakupach jedzie mało cukierków. Panel poziomów przy 2–3 rzeczach jest w większości pustą ciemną kartą. Ocena **4/5**: dziecko cały czas ma co nacisnąć, a liczby rosną szybko; brakuje mi tylko pełniejszej taśmy na początku.
