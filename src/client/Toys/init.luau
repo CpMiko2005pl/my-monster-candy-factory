@@ -41,6 +41,7 @@ function Toys.start(send: (string, ...any) -> ()): () -> ()
 	root.Parent = workspace
 	local built: { [string]: Built } = {} -- key "<plot index>/<kind>"
 	local announced: { [string]: boolean } = {}
+	local lastHint: (() -> ())? = nil -- one label at a time, the newest toy wins
 	local started = os.clock()
 	local connections: { RBXScriptConnection } = {}
 
@@ -96,7 +97,11 @@ function Toys.start(send: (string, ...any) -> ()): () -> ()
 						announced[kind] = true
 						Effects.announce(kind)
 						if handle.hintAt then
+							if lastHint then
+								lastHint()
+							end
 							entry.hide = Effects.hint(handle.hintAt, kind .. "Hint", Config.hintSeconds)
+							lastHint = entry.hide
 						end
 					elseif own then
 						announced[kind] = true

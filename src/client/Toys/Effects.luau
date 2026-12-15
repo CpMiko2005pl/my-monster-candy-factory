@@ -101,9 +101,10 @@ function Effects.hint(at: Vector3, key: string, seconds: number): () -> ()
 	board.Name = "ToyHint"
 	board.Adornee = anchor
 	board.AlwaysOnTop = false
-	board.Size = UDim2.fromOffset(220, 44)
+	-- part studs, part pixels: readable up close and far away, never a wall over a phone screen
+	board.Size = UDim2.new(4, 80, 0.8, 16)
 	board.StudsOffset = Vector3.zero
-	board.MaxDistance = 140
+	board.MaxDistance = 90
 	board.Parent = gui
 	local pill = Instance.new("TextLabel")
 	pill.Size = UDim2.fromScale(1, 1)
@@ -116,10 +117,10 @@ function Effects.hint(at: Vector3, key: string, seconds: number): () -> ()
 	pill.Font = Language.font(text)
 	pill.Parent = board
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 10)
-	pad.PaddingRight = UDim.new(0, 10)
-	pad.PaddingTop = UDim.new(0, 6)
-	pad.PaddingBottom = UDim.new(0, 6)
+	pad.PaddingLeft = UDim.new(0.06, 0)
+	pad.PaddingRight = UDim.new(0.06, 0)
+	pad.PaddingTop = UDim.new(0.14, 0)
+	pad.PaddingBottom = UDim.new(0.14, 0)
 	pad.Parent = pill
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
