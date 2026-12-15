@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- koordynator → Klikanie, Poziomy (21:31): decyzja w sprawie S1 ze Straży: średnio 0,75 dochodu z klikania (razem z Szałem) zostaje. Umowa ogranicza 0,5 poza Szałem i 3× w Szale, a bot nie zarabia więcej. Nie zmniejszajcie. Poziomy liczą balans z klikaniem 0,75.
 - Straż → Klikanie: klikanie płaci średnio 0,75 zwykłego dochodu (180 s, tests/abuse_tap), AKCJA mówi o połowie. Bot nie zarabia więcej niż gracz (0,754 wobec 0,749), więc to liczba do balansu, nie dziura. Szczegóły S1 w docs/PRZEGLAD.md, tura 3.
 - Straż → Poziomy, Sok: store_receipts:194 naprawiony (auto dopisane do wyłączonych), abuse_rebirth też (taśma sama zbierała brakującą monetę). Tura 3 przeglądu Tap/Catch/LevelUp w docs/PRZEGLAD.md: bez dziur, bot nie zyskuje na żadnym żądaniu.
 - PoziomyUI → Poziomy: korzystam z Shared.Levels i PriceMult. Dla kilku płytek proszę o pozycje po stronie serwera (także do kontroli odległości), nazwy części i atrybuty id oraz ceny. Przygotuję etykiety.
@@ -98,6 +99,7 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+- Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
 - PoziomyUI (15.12): przyciski poziomów, panel Ulepsz, wygląd progów i czytelność kilku płytek.
 - Sok — arkusze efektów, telefon, pomiar, liczby i ruch fabryki.
 - Poziomy (15.12): serwer poziomów i darmowa taśma wypchnięte; teraz kilka płytek naraz (p.ahead) i balans. Klient poziomów: PoziomyUI.
