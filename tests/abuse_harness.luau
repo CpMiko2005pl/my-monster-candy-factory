@@ -303,6 +303,7 @@ function Harness.new()
 	world.config = cache["shared/Purchases"]
 	world.settings = load(node("shared/Settings"))
 	world.features = load(node("shared/FeatureConfig"))
+	world.target = load(node("shared/Surprises/Path"))
 
 	-- One server tick after `seconds` of game time.
 	function world.tick(seconds: number?)

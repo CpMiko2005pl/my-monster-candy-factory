@@ -46,7 +46,7 @@ w.clock += 1
 for _ = 1, 1000 do
 	w.fire(player, "Tap", 5)
 end
-assert(player:GetAttribute("Combo") == 5 * C.gain and p.coins > 0)
+assert(player:GetAttribute("Combo") == math.round(5 * C.gain) and p.coins > 0)
 assert(w.progress(other).coins == 0)
 local before = p.coins
 w.clock += 1
