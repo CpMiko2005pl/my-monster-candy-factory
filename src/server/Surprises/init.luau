@@ -7,7 +7,10 @@ local Net = require(script.Parent.Net)
 local Service = {}
 local states: { [Player]: any } = {}
 local serial = 0
-local partyAt = time() + C.period
+local function clock(): number
+	return workspace:GetServerTimeNow()
+end
+local partyAt = clock() + C.period
 local party: any = nil
 
 local function event(kind: string, start: number, duration: number, origin: CFrame, hits: number)
@@ -24,11 +27,10 @@ local function event(kind: string, start: number, duration: number, origin: CFra
 end
 
 local function send(player: Player, v: any, phase: string, coins: number?)
-	local offset = workspace:GetServerTimeNow() - time()
 	Net.send(player, "Surprise", v.kind, v.id, {
 		phase = phase,
-		start = v.start + offset,
-		finish = v.finish + offset,
+		start = v.start,
+		finish = v.finish,
 		origin = v.origin,
 		side = v.side,
 		hits = v.hits,
@@ -38,7 +40,7 @@ end
 
 function Service.join(player: Player, e: any)
 	states[player] =
-		{ entry = e, due = time() + C.first, budget = 0, partyBudget = 0, rebirths = e.session.data.rebirths }
+		{ entry = e, due = clock() + C.first, budget = 0, partyBudget = 0, rebirths = e.session.data.rebirths }
 end
 
 -- Count only the increase inside Production.step, never collections, tips or purchases.
@@ -93,7 +95,8 @@ function Service.leave(player: Player)
 	states[player] = nil
 end
 
-function Service.tick(now: number)
+function Service.tick(_simulationTime: number)
+	local now = clock()
 	if party and now >= party.finish then
 		party.hits = 0
 		party = nil
@@ -155,7 +158,7 @@ end
 function Service.catch(player: Player, id: number)
 	local s = states[player]
 	local v = s and s.active
-	local now = time()
+	local now = clock()
 	if not v or v.id ~= id or now >= v.finish or now < v.start or v.hits <= 0 then
 		return
 	end
