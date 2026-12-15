@@ -19,7 +19,28 @@ end
 function Ledger.check(b: any, p: any)
 	sane(p)
 	for _, k in { "coins", "pile", "count", "rebirths" } do
-		assert(b[k] == p[k], k .. " mismatch expected " .. tostring(b[k]) .. " got " .. tostring(p[k]))
+		assert(
+			b[k] == p[k],
+			k
+				.. " mismatch expected "
+				.. tostring(b[k])
+				.. " got "
+				.. tostring(p[k])
+				.. " pile "
+				.. b.pile
+				.. "/"
+				.. p.pile
+				.. " count "
+				.. b.count
+				.. "/"
+				.. p.count
+		)
+	end
+	local mine, theirs = b.levels or {}, p.levels or {}
+	for _, t in { mine, theirs } do
+		for id in t do
+			assert(mine[id] == theirs[id], "level mismatch " .. id)
+		end
 	end
 	assert((p.rainCredits or 0) == b.rain, "rain balance")
 end
@@ -43,15 +64,24 @@ end
 -- The rate of a pack price and of the offline income: no rain, no friends.
 function Ledger.baseRate(w: any, a: any, p: any, count: number, rebirths: number): number
 	local fx = w.entries[a.player].effects
-	local base, mul = 0, 1
+	-- Level factors (docs/POZIOMY.md) written out here, so the book does not trust shared/Levels.
+	local c, levels = w.config, a.book.levels or {}
+	local base, mul, pool = 0, 1, 0
 	for i = 1, count do
-		local item = w.config.purchases[i]
+		local item = c.purchases[i]
+		local level = levels[item.id] or 1
+		local double = 1
+		for _, m in (if c.levels then c.levels.marks else {}) do
+			double *= if level >= m then 2 else 1
+		end
 		if item.kind == "machine" then
-			base += item.value
+			base += item.value * (if c.levels then (1 + c.levels.step * (level - 1)) * double else 1)
 		else
 			mul *= item.value
+			pool += if c.levels then c.levels.gateStep * (level - 1) * double else 0
 		end
 	end
+	mul *= 1 + pool
 	local modules = w.modules
 	local bonus = modules["shared/Features/Album"].multiplier(p.album) * modules["server/Pets"].multiplier(p)
 	return base
@@ -122,6 +152,7 @@ function Ledger.claim(w: any, a: any, name: string, arg: any, stats: any)
 	elseif name == "Rebirth" and b.count == #w.config.purchases then
 		b.rebirths += 1
 		b.coins, b.pile, b.count = 0, 0, fx.startCount
+		b.levels = nil
 		stats.rebirths += 1
 	end
 	local pet = p.pets.chosen
@@ -139,8 +170,64 @@ function Ledger.claim(w: any, a: any, name: string, arg: any, stats: any)
 	Ledger.check(b, p)
 end
 
+-- LevelUp(id, amount): the price of each level is worked out here from Purchases.json.
+function Ledger.level(w: any, a: any, id: string, amount: number, stats: any)
+	local b, player = a.book, a.player
+	local c = w.config
+	local index = 0
+	for i, item in c.purchases do
+		if item.id == id then
+			index = i
+		end
+	end
+	local r = c.levels
+	if r and index >= 1 and index <= b.count then
+		local cap = math.clamp(r.per * (b.count - index + 1), r.per, r.max)
+		local levels = table.clone(b.levels or {})
+		local level = levels[id] or 1
+		local growth = c.rebirth.priceGrowth ^ math.min(b.rebirths, c.rebirth.rebirthCap or math.huge)
+		local n = 0
+		while (amount == -1 or n < amount) and level < cap do
+			local cost = math.ceil(
+				math.ceil(c.purchases[index].level * r.growth ^ (level - 1) * growth)
+					* w.entries[player].effects.priceMult
+			)
+			if cost > b.coins then
+				break
+			end
+			b.coins -= cost
+			level += 1
+			n += 1
+		end
+		if n > 0 then
+			levels[id] = level
+			b.levels = levels
+			stats.levels = (stats.levels or 0) + n
+		end
+	end
+	w.fire(player, "LevelUp", id, amount)
+	Ledger.check(b, w.progress(player))
+end
+
+-- The free belt: from `beltAt` purchases (or any rebirth) each server tick moves the whole pile to the wallet.
+function Ledger.belt(w: any, a: any, stats: any)
+	local b, r = a.book, w.config.levels
+	if r and r.beltAt and (b.count >= r.beltAt or b.rebirths > 0) then
+		local amount = math.floor(b.pile)
+		if amount > 0 then
+			b.coins += amount
+			b.pile -= amount
+			stats.belt = (stats.belt or 0) + 1
+		end
+	end
+end
+
 function Ledger.pad(w: any, a: any, buy: boolean, stats: any)
 	local b, player = a.book, a.player
+	-- The server tick below runs the belt before it looks at the pad or the pile.
+	if w.clock >= w.entries[player].nextAuto then
+		Ledger.belt(w, a, stats)
+	end
 	if buy then
 		local item = w.config.purchases[b.count + 1]
 		if item then
@@ -166,7 +253,9 @@ function Ledger.pad(w: any, a: any, buy: boolean, stats: any)
 		stats.collections += 1
 		w.stand(player, w.pile())
 	end
+	a.padding = true -- its belt already ran above, in the order the server uses
 	w.tick(0)
+	a.padding = nil
 	Ledger.check(b, w.progress(player))
 	w.stand(player, w.away())
 end

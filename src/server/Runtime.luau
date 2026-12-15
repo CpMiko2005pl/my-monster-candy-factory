@@ -157,7 +157,7 @@ local function tickFactory(player: Player, e: Entry)
 	if e.day ~= math.floor(os.time() / F.daySeconds) then
 		Net.snapshot(player, e)
 	end
-	if e.auto and time() >= e.nextAuto and e.session.state == "active" and collect(player, p) then
+	if (e.auto or Levels.belt(p)) and time() >= e.nextAuto and e.session.state == "active" and collect(player, p) then
 		e.nextAuto = time() + S.autoInterval
 		player:SetAttribute("Coins", p.coins)
 	end

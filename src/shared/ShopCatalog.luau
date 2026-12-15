@@ -3,7 +3,8 @@ export type Item = { id: string, robloxId: number, price: number, pass: boolean,
 -- enabled = false takes a product off sale: not shown, no quote, no receipt accepted. The code stays.
 local items: { Item } = {
 	{ id = "boots", robloxId = 0, price = 79, pass = true },
-	{ id = "auto", robloxId = 0, price = 149, pass = true },
+	-- Off sale: every player gets the belt to the wallet for free (Levels.belt).
+	{ id = "auto", robloxId = 0, price = 149, pass = true, enabled = false },
 	{ id = "double", robloxId = 0, price = 199, pass = true },
 	{ id = "vip", robloxId = 0, price = 249, pass = true },
 	{ id = "haunted", robloxId = 0, price = 299, pass = true },

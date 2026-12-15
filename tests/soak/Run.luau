@@ -50,8 +50,29 @@ local stats: any = {
 	suspended = 0,
 }
 local db = Store.new(stats)
-local worlds = { World.new(db, 1), World.new(db, 2) }
 local users: any = {}
+-- Every server tick may run the free belt for every player of that server, so the book follows each tick.
+local function make(slot: number)
+	local w = World.new(db, slot)
+	local tick = w.tick
+	w.tick = function(seconds: number?)
+		local due = {}
+		for _, a in users do
+			local e = a.player and w.entries[a.player]
+			if e and e.model and not e.leaving and e.session.state == "active" and not a.padding then
+				due[a] = w.clock + (seconds or 0.1) >= e.nextAuto
+			end
+		end
+		tick(seconds)
+		for a, ready in due do
+			if ready and a.player then
+				Ledger.belt(w, a, stats)
+			end
+		end
+	end
+	return w
+end
+local worlds = { make(1), make(2) }
 local retired = setmetatable({}, { __mode = "k" })
 local function size(t: any)
 	local n = 0
@@ -131,7 +152,7 @@ local function crash(slot: number)
 		end
 	end
 	table.clear(worlds[slot].sent)
-	worlds[slot] = World.new(db, slot)
+	worlds[slot] = make(slot)
 	stats.crashes += 1
 end
 local function act(a: any, r: number, n: number)
@@ -162,8 +183,13 @@ local function act(a: any, r: number, n: number)
 		else
 			Ledger.pad(w, a, true, stats)
 		end
-	elseif r <= 46 then
+	elseif r <= 40 then
 		Ledger.pad(w, a, false, stats)
+	elseif r <= 46 then
+		if b.count > 0 then
+			local item = w.config.purchases[1 + n % b.count]
+			Ledger.level(w, a, item.id, ({ 1, 10, -1 })[1 + r % 3], stats)
+		end
 	elseif r <= 54 then
 		claim("ClaimQuest", 1 + n % 3)
 	elseif r <= 59 then

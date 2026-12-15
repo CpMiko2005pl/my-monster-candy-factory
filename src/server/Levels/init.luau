@@ -37,4 +37,9 @@ function ServerLevels.up(player: any, e: any, id: string, amount: number, c: any
 	return bought
 end
 
+-- The free belt to the wallet: income is collected for the player, like the old auto pass.
+function ServerLevels.belt(p: any, c: any?): boolean
+	return Levels.belt(config(c), p)
+end
+
 return ServerLevels
