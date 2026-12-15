@@ -1,0 +1,164 @@
+"""Five child bots playing 45 minutes each on the real server in Lune (tests/kids/Run.luau).
+
+  python tools/kids.py                     5 bots x 10 seeds x 45 min, table to stdout
+  python tools/kids.py --write             also refresh the generated tables in docs/DZIECI.md
+  python tools/kids.py --seeds 3 --minutes 10 --bots klikacz,maluch   quicker, rougher
+
+Raw timelines (one row per bot/seed/30 s of game time) land in tests/kids/timeline.csv.
+Exit code 1 when any single run fails or a bot makes no progress at all.
+"""
+import argparse
+import csv
+import json
+import os
+import statistics
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+ROOT = Path(__file__).resolve().parents[1]
+BIN = Path(os.getenv("ROBLOX_TOOLS", ROOT.parent / "narzedzia" / "bin"))
+LUNE = BIN / ("lune.exe" if os.name == "nt" else "lune")
+BOTS = ["klikacz", "ulepszacz", "zbieracz", "roztargniony", "maluch"]
+PHASES = [(0, 300, "0-5 min"), (300, 600, "5-10 min"), (600, 1200, "10-20 min"), (1200, 10**9, "20-45 min")]
+
+
+def run_one(task):
+    bot, seed, minutes = task
+    cmd = [str(LUNE), "run", "tests/kids/Run.luau", bot, str(seed), str(minutes)]
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        raise SystemExit(f"FAIL {bot} seed={seed}: {r.stdout[-500:]} {r.stderr[-500:]}")
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def med(values):
+    return statistics.median(values) if values else None
+
+
+def fmt_min(seconds):
+    if seconds is None:
+        return "—"
+    return f"{seconds / 60:.1f} min".replace(".", ",")
+
+
+def phase_stats(runs):
+    """Per phase: median over seeds of (worst seconds-since-new-thing, median affordable things)."""
+    out = []
+    for lo, hi, _ in PHASES:
+        worst, afford = [], []
+        for run in runs:
+            rows = [r for r in run["timeline"] if lo <= r["t"] < hi]
+            if rows:
+                worst.append(max(r["sinceNovel"] for r in rows))
+                afford.append(statistics.median(r["afford"] for r in rows))
+        out.append((med(worst), med(afford)))
+    return out
+
+
+def summarize(runs):
+    belts = [r["beltAt"] for r in runs if r["beltAt"] >= 0]
+    rebirths = [r["rebirthAt"] for r in runs if r["rebirthAt"] >= 0]
+    late = [r for run in runs for r in run["timeline"] if r["t"] >= 180]
+    three = sum(1 for r in late if r["afford"] >= 3) / len(late) if late else 0
+    return dict(
+        belt=(med(belts), len(belts)),
+        rebirth=(med(rebirths), len(rebirths)),
+        count=med([r["finalCount"] for r in runs]),
+        levels=med([r["finalLevels"] for r in runs]),
+        max_gap=med([r["maxGap"] for r in runs]),
+        worst_gap=max(r["maxGap"] for r in runs),
+        over30=med([r["gapsOver30"] for r in runs]),
+        stuck=med([r["maxStuck"] for r in runs]),
+        worst_stuck=max(r["maxStuck"] for r in runs),
+        stuck_runs=sum(1 for r in runs if r["maxStuck"] > 120),
+        three=three,
+        novelties=med([r["novelties"] for r in runs]),
+        phases=phase_stats(runs),
+    )
+
+
+def tables(summaries, seeds, minutes):
+    lines = [
+        f"| Bot | taśma do kasy | 1. rebirth | zakupy/poziomy po {minutes} min | najdłuższa nuda (mediana / najgorsze ziarno) | nud >30 s | najdłużej nic nie stać (mediana / najgorzej) | od 3. minuty ≥3 rzeczy w zasięgu |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for bot in BOTS:
+        if bot not in summaries:
+            continue
+        s = summaries[bot]
+        belt = fmt_min(s["belt"][0]) + (f" ({s['belt'][1]}/{seeds})" if s["belt"][1] < seeds else "")
+        reb = fmt_min(s["rebirth"][0]) + (f" ({s['rebirth'][1]}/{seeds})" if s["rebirth"][1] < seeds else "")
+        lines.append(
+            f"| {bot} | {belt} | {reb} | {s['count']:.0f} / {s['levels']:.0f} | "
+            f"{s['max_gap']:.0f} s / {s['worst_gap']:.0f} s | {s['over30']:.0f} | "
+            f"{s['stuck']:.0f} s / {s['worst_stuck']:.0f} s | {s['three'] * 100:.0f}% próbek |"
+        )
+    lines += [
+        "",
+        "Najgorsza przerwa bez nowej rzeczy w fazie gry (mediana ziaren, s) i typowa liczba rzeczy w zasięgu portfela:",
+        "",
+        "| Bot | " + " | ".join(name for _, _, name in PHASES) + " |",
+        "| --- | " + " | ".join("---" for _ in PHASES) + " |",
+    ]
+    for bot in BOTS:
+        if bot not in summaries:
+            continue
+        cells = []
+        for worst, afford in summaries[bot]["phases"]:
+            cells.append("—" if worst is None else f"{worst:.0f} s / {afford:.0f}")
+        lines.append(f"| {bot} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seeds", type=int, default=10)
+    parser.add_argument("--minutes", type=int, default=45)
+    parser.add_argument("--bots", default=",".join(BOTS))
+    parser.add_argument("--jobs", type=int, default=min(6, os.cpu_count() or 1))
+    parser.add_argument("--write", action="store_true", help="refresh generated tables in docs/DZIECI.md")
+    args = parser.parse_args()
+    bots = [b for b in args.bots.split(",") if b in BOTS]
+    tasks = [(bot, seed, args.minutes) for bot in bots for seed in range(1, args.seeds + 1)]
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        results = list(pool.map(run_one, tasks))
+
+    out_csv = ROOT / "tests" / "kids" / "timeline.csv"
+    fields = ["bot", "seed", "t", "coins", "pile", "income", "count", "levels", "afford", "sinceNovel", "belt", "rebirths", "mission"]
+    with open(out_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        for run in results:
+            for row in run["timeline"]:
+                w.writerow({"bot": run["bot"], "seed": run["seed"], **{k: row[k] for k in fields[2:]}})
+
+    summaries = {}
+    for bot in bots:
+        runs = [r for r in results if r["bot"] == bot]
+        if any(r["finalCount"] == 0 for r in runs):
+            raise SystemExit(f"FAIL {bot}: a seed never bought the free first machine")
+        summaries[bot] = summarize(runs)
+        s = summaries[bot]
+        print(
+            f"{bot}: belt={fmt_min(s['belt'][0])} rebirth={fmt_min(s['rebirth'][0])} "
+            f"maxGap={s['max_gap']:.0f}s stuck={s['stuck']:.0f}s stuckRuns={s['stuck_runs']} "
+            f"novelties={s['novelties']:.0f}"
+        )
+    text = tables(summaries, args.seeds, args.minutes)
+    print()
+    print(text)
+    print(f"\ntimelines: {out_csv} ({len(results)} runs)")
+    if args.write:
+        doc = ROOT / "docs" / "DZIECI.md"
+        body = doc.read_text(encoding="utf-8")
+        lo = body.index("<!-- KIDS:START -->") + len("<!-- KIDS:START -->")
+        hi = body.index("<!-- KIDS:END -->")
+        doc.write_text(body[:lo] + "\n" + text + "\n" + body[hi:], encoding="utf-8")
+        print(f"tables written to {doc}")
+
+
+if __name__ == "__main__":
+    main()
