@@ -170,21 +170,16 @@ return function(anchor: BasePart, info: Info): Handle
 		dots[i] = Kit.part(model, "Dot", V(0.85, 0.85, 0.85), Kit.cream, ball)
 	end
 	local overlapsSurprise, watcher = watchSurprise()
-	local boardAnchor = Kit.part(model, "Board", V(0.2, 0.2, 0.2), Kit.cream)
-	boardAnchor.Transparency = 1
-	local board = Instance.new("BillboardGui")
-	board.Name = "Label"
-	local gui = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("CandyUI")
+	local board = Instance.new("ScreenGui")
+	board.Name = "GuideOffer"
+	board.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	board.ResetOnSpawn = false
+	board.AutoLocalize = false
+	board.Parent = game:GetService("Players").LocalPlayer.PlayerGui
 	local size = Vector2.zero
 	local map = Layout.compute(0, 0)
-	board.MaxDistance = 55 -- with the arrow tip 6 studs above the label, the gap holds out to here
-	board.LightInfluence = 0
-	-- A sideways offset can place the price behind scenery closer than the anchor.
-	board.AlwaysOnTop = true
-	board.Adornee = boardAnchor
-	board.Parent = boardAnchor
 	local panel = Instance.new("Frame")
-	panel.Size = UDim2.fromScale(1, 1)
+	panel.Visible = false
 	panel.BackgroundColor3 = Kit.navy
 	panel.BorderSizePixel = 0
 	panel.Parent = board
@@ -225,6 +220,7 @@ return function(anchor: BasePart, info: Info): Handle
 
 	local function step(dt: number, now: number)
 		if not anchor.Parent then
+			panel.Visible = false
 			model.Parent = nil
 			return
 		end
@@ -278,15 +274,20 @@ return function(anchor: BasePart, info: Info): Handle
 		end
 		-- When the player can pay, the label hops and the price swells (about one hop per second).
 		local hop = if affordable then math.abs(math.sin(now * 3.6)) else 0
-		boardAnchor.CFrame = base * CFrame.new(0, 7.0 + 0.2 * math.sin(now * 2.2) + 0.3 * hop, 0)
+		local origin = anchor.Position + V(0, 7.0 + 0.2 * math.sin(now * 2.2) + 0.3 * hop, 0)
 		local camera = workspace.CurrentCamera
-		if camera and board.Enabled then
-			local safe = if gui and gui:IsA("ScreenGui") then gui.AbsoluteSize else camera.ViewportSize
+		-- Levels/Pads owns all captions whenever more than one offer is available.
+		if
+			camera
+			and not anchor.Parent:FindFirstChild("PadA1")
+			and (camera.CFrame.Position - origin).Magnitude <= 55
+		then
+			local safe = board.AbsoluteSize
 			if safe ~= size then
 				size = safe
 				map = Layout.compute(size.X, size.Y)
 			end
-			local point = camera:WorldToScreenPoint(boardAnchor.Position)
+			local point = camera:WorldToScreenPoint(origin)
 			local r = if point.Z > 0 then Layout.offer(map, point.X, point.Y) else nil
 			if r and overlapsSurprise(camera, r) then
 				-- Near the centre both shoulders are close enough to the same pad.
@@ -297,9 +298,11 @@ return function(anchor: BasePart, info: Info): Handle
 			end
 			panel.Visible = r ~= nil
 			if r then
-				board.Size = UDim2.fromOffset(r.w, r.h)
-				board.SizeOffset = Vector2.new((r.x + r.w / 2 - point.X) / r.w, (point.Y - r.y - r.h / 2) / r.h)
+				panel.Size = UDim2.fromOffset(r.w, r.h)
+				panel.Position = UDim2.fromOffset(r.x, r.y)
 			end
+		else
+			panel.Visible = false
 		end
 		priceLabel.Position = UDim2.fromScale(0, 0.52 - 0.025 * hop)
 		priceLabel.Size = UDim2.fromScale(1, 0.48 + 0.05 * hop)
@@ -328,6 +331,7 @@ return function(anchor: BasePart, info: Info): Handle
 		end,
 		destroy = function()
 			watcher:Disconnect()
+			board:Destroy()
 			Kit.remove(step)
 			model:Destroy()
 		end,
