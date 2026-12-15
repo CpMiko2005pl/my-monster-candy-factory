@@ -8,6 +8,7 @@ Zliczane są też cele z [AKCJA.md](AKCJA.md): ile zakupów i ulepszeń wpada w 
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 15.12 21:30 | 2d26e3d | komputer | 7 | 12 | 3 |
 | 2 | 15.12 22:34 | 443e744 | komputer | 3 | 15 | 4 |
+| 3 | 15.12 22:55 | cb4695e | telefon (Galaxy A06) | 3 | 13 | 4 |
 
 ## Runda 0 (bez Studio) — 15.12, przed pierwszą grą
 
@@ -35,3 +36,14 @@ Surowy wynik: `.agenci/tester/runda_1215_2234_pc.txt`, arkusz: `.agenci/zrzuty/t
 - **Wejście myszą:** syntetyczna mysz automatu ani razu w czterech rundach nie poruszyła kombo, a przycisk pada ButtonR2 dał kombo 11 w podejściu o 22:16. Wniosek: automat nie umie udawać myszy dla `UserInputService`, a ścieżka prawdziwego wejścia działa dla pada. Klik myszą i palcem dalej musi sprawdzić człowiek albo Klikanie własną próbą.
 - **Niespodzianka:** model był poza ekranem, gdy automat chciał kliknąć, więc `Catch` dalej niesprawdzone kliknięciem. Od rundy 3 automat podchodzi do modelu przed kliknięciem. Smakosz w tej rundzie nie dostał kliknięcia, bo między kawałkami zabrakło czasu okna; w podejściu o 21:50 przycisk „Podaj” był widoczny, ale klik trafiał w otwarty panel poziomów i nie dał monet. To zachowanie automatu: człowiek panel zamyka.
 - **Wygląd i nuda:** jest gęściej niż w rundzie 1: karta misji, żółty przycisk ulepszeń i potwór smakosza przy okienku. Taśma na zrzutach tej rundy wygląda pusto, bo przy 3 zakupach jedzie mało cukierków. Panel poziomów przy 2–3 rzeczach jest w większości pustą ciemną kartą. Ocena **4/5**: dziecko cały czas ma co nacisnąć, a liczby rosną szybko; brakuje mi tylko pełniejszej taśmy na początku.
+
+## Runda 3 — 15.12 22:55, commit cb4695e, telefon (symulator Galaxy A06 800×360)
+
+Surowy wynik: `.agenci/tester/runda_1215_2255_tel.txt`, arkusz: `.agenci/zrzuty/tester/arkusz_2255_tel.jpg`.
+
+- **Start rundy potknął się o stary błąd narzędzia:** `tools/e2e/luau/device.luau` dalej ustawia orientację przed urządzeniem i cała próba na telefonie kończy się błędem „orientation can only be set on mobile”. Ten błąd zgłaszali już Towarzysze i Klient2; `e2e.py phone` nie może przez to wystartować. Użyłem własnej kopii z dobrą kolejnością (najpierw urządzenie) i runda poszła. Zgłoszone Testom jeszcze raz z dzisiejszym dowodem.
+- **Działało:** wejście od pustego profilu, zakup pieszo, kombo 100 i Cukrowy Szał, 362 dotknięcia w kawałku 60 s, panel poziomów prawdziwym przyciskiem (+1), karta misji szła dalej, konsola czysta. Na górze ekranu było widać prowadzenie do złotego smakosza.
+- **Układ na telefonie (ze zrzutów):** licznik monet, karta misji i menu nie nakładają się; napis niespodzianki siedzi nad kartą misji i jest czytelny. Pasek kombo kończy się przed przyciskiem skoku, „↑ Ulepsz” stoi obok niego, nie pod nim, a joystick ma wolny lewy dół. Panel poziomów mieści się w szerokości, przyciski są duże, a nieaktywny zakup jest wyszarzony. Rozmiarów w pikselach nie mierzyłem w tej rundzie; od tego jest krok `layout` w e2e, który ruszy po naprawie urządzenia.
+- **Misja „Złap niespodziankę” sama zmieniła się w „Klikaj maszyny”.** To nie błąd: w `src/shared/Missions` misja inna niż klikanie i zbieranie po 70 s bez ukończenia zamienia się na prostszą. Dobrze dla dziecka, bo karta nie wisi w nieskończoność na celu, którego nie umie zrobić.
+- **Do sprawdzenia w rundzie 4:** zamykanie panelu poziomów klikiem w X (na ostatnim zrzucie tej rundy panel był dalej otwarty po moim kliku; automat od teraz to sprawdza i zgłasza osobno), złapanie niespodzianki po podejściu do modelu, smakosz między kawałkami.
+- **Liczby:** 3 zakupy i 13 poziomów, dochód do 20,7/s. Ocena **4/5**: na małym ekranie wszystko ważne widać i da się trafić palcem, a gra dalej daje co chwilę coś do naciśnięcia.
