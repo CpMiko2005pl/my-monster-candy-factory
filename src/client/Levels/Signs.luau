@@ -26,6 +26,11 @@ local function tag(gui: ScreenGui, id: string, actions: any)
 	end, true)
 	buy.Size = offset(94, 48)
 	buy.Position = offset(4, 4)
+	local coin = A.box(buy, "Coin", 5, 23, 21, 21, nil)
+	A.icon(coin, "coins", 0, 0, 21)
+	local price = W.text(buy, 17)
+	price.Position = offset(26, 22)
+	price.Size = offset(64, 22)
 	local mode, amount = W.button(base, "Mode", A.gold, 16, actions.cycle)
 	mode.Size = offset(44, 48)
 	mode.Position = offset(102, 4)
@@ -38,11 +43,17 @@ local function tag(gui: ScreenGui, id: string, actions: any)
 		buy.Interactable = row.ready
 		base.UIStroke.Color = if row.ready then A.gold else W.grey
 		W.set(amount, if n == -1 then "MAX" else "+" .. n)
-		local cost = if row.n > 0
-			then "+" .. row.n .. " • " .. short(row.price)
-			elseif row.fraction == 1 then "MAX"
-			else t("lvLocked")
-		W.set(text, t("lvShort") .. " " .. row.level .. "\n" .. cost)
+		local level = t("lvShort") .. " " .. row.level
+		coin.Visible = row.n > 0
+		price.Visible = coin.Visible
+		if coin.Visible then
+			text.Size = offset(86, 20)
+			W.set(text, level .. " → " .. (row.level + row.n))
+			W.set(price, short(row.price))
+		else
+			text.Size = offset(86, 44)
+			W.set(text, level .. "\n" .. (if row.fraction == 1 then "MAX" else t("lvLocked")))
+		end
 		fill.Size = UDim2.fromScale(row.fraction, 1)
 	end
 	return board, update
@@ -131,6 +142,15 @@ return function(layer: ScreenGui, m: Model, c: any, scope: any, actions: any)
 	end
 	local function step(camera: Camera, used: any, hidden: boolean)
 		local now = os.clock()
+		local hint = layer.Parent and layer.Parent:FindFirstChild("TapHint")
+		if hint and hint:IsA("ScreenGui") and hint.Enabled then
+			local hand = hint:FindFirstChildOfClass("Frame")
+			if hand then
+				local size = hand.AbsoluteSize
+				local center = hand.AbsolutePosition - layer.AbsolutePosition + size / 2
+				table.insert(used, { x = center.X, y = center.Y, w = size.X, h = size.Y + 12 })
+			end
+		end
 		local view = camera.ViewportSize
 		local small = view.Y < 550 or view.X < 800
 		for _, s in signs do

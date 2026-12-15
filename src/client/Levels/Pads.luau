@@ -1,5 +1,7 @@
 --!strict
 local client = script.Parent.Parent
+local player = game:GetService("Players").LocalPlayer
+local settings = require(game:GetService("ReplicatedStorage").Shared.Settings)
 local A = require(client.Ui.Art)
 local W = require(script.Parent.Widgets)
 local Layout = require(script.Parent.Layout)
@@ -106,7 +108,8 @@ return function(gui: PlayerGui, m: Model, c: any, scope: any)
 			ui.price.TextColor3 = color
 			ui.frame.UIStroke.Color = color
 			local d = Vector2.new(point.X - r.x, point.Y - r.y)
-			ui.line.Visible = true
+			local root = player.Character and player.Character.PrimaryPart
+			ui.line.Visible = root ~= nil and (root.Position - part.Position).Magnitude > settings.padRadius + 4
 			ui.line.Size = offset(d.Magnitude, 2)
 			ui.line.Rotation = math.deg(math.atan2(d.Y, d.X))
 			ui.line.Position = offset(r.x + d.X / 2, r.y + d.Y / 2)
