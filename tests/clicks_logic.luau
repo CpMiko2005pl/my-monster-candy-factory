@@ -95,4 +95,26 @@ assert(Logic.pitch(Logic.step(0)) == 1 and Logic.pitch(Logic.step(Config.comboMa
 
 -- A tap is worth a fixed share of income.
 assert(Logic.value(100, false) == 10 and Logic.value(100, true) == 25 and Logic.value(-5, false) == 0)
+-- A young factory: a tap is still worth a whole coin (two in a Frenzy).
+assert(Logic.value(2, false) == Config.minTapCoins and Logic.value(2, true) == Config.feverMinTapCoins)
+assert(Logic.value(0, false) == 0, "no income, no coins")
+
+-- At 2 coins/s, 10 taps two per second pay 10 coins.
+local low = Logic.new(0)
+local paid = 0
+for i = 1, 10 do
+	Logic.refill(low, i * 0.5, 0.5, 2)
+	paid += Logic.pay(low, i * 0.5, Logic.accept(low, 1), 2)
+end
+assert(paid == 10 * Config.minTapCoins, `10 taps at income 2/s paid {paid}`)
+
+-- However fast, the floor pays at most minCapCoins per second (plus the bank) outside a Frenzy.
+local flood = Logic.new(0)
+paid = 0
+for i = 1, 100 do
+	Logic.refill(flood, i * 0.1, 0.1, 2)
+	paid += Logic.pay(flood, i * 0.1, Logic.accept(flood, 5), 2)
+end
+assert(paid <= Config.minCapCoins * 10 + Config.bank * 2, `the floor paid {paid} in 10 s`)
+assert(paid >= Config.minCapCoins * 10 - 2, `the floor paid only {paid} in 10 s`)
 print("clicks logic ok")

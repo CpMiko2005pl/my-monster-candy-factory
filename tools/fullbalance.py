@@ -64,10 +64,14 @@ def luau_numbers(text):
     return {k: float(v) for k, v in re.findall(r"(\w+) = (-?[\d.]+)", text)}
 
 
-def click_extra(cc, pps, seconds=1800.0):
-    """Extra income share (of a steady income) that tapping `pps` times per second pays: a port of
-    src/shared/Clicks/Logic.luau + src/server/Clicks/Service.luau (packets, token bucket, bank, combo, Frenzy)."""
-    rate, packets = 100.0, min(cc["sendPerSecond"], pps)
+def click_extra(cc, pps, seconds=1800.0, rate=100.0):
+    """Extra income share (of a steady income `rate`) that tapping `pps` times per second pays: a port of
+    src/shared/Clicks/Logic.luau + src/server/Clicks/Service.luau (packets, token bucket, bank, coin floors, combo,
+    Frenzy). With a tiny `rate`, share x rate is what the coin floors alone pay per second."""
+    packets = min(cc["sendPerSecond"], pps)
+
+    def floored(seconds_, coins):
+        return max(seconds_, cc.get(coins, 0.0) / rate)
     dt, per, carry_n = 1.0 / packets, pps / packets, 0.0
     s = dict(combo=0.0, at=0.0, last=-1e9, until=0.0, cool=0.0, fevers=0, tokens=cc["burst"], bank=cc["bank"] * 0.5, carry=0.0)
     now = coins = 0.0
@@ -97,12 +101,15 @@ def click_extra(cc, pps, seconds=1800.0):
         last = now
         settle(now)
         s["tokens"] = min(cc["burst"], s["tokens"] + gap * cc["tapsPerSecond"])
-        s["bank"] = min(cc["bank"], s["bank"] + gap * (cc["feverCap"] if now < s["until"] else cc["cap"]))
+        hot = now < s["until"]
+        size = max(cc["bank"], cc.get("feverMinTapCoins", 0.0) / rate)
+        cap = floored(cc["feverCap"], "feverMinCapCoins") if hot else floored(cc["cap"], "minCapCoins")
+        s["bank"] = min(size, s["bank"] + gap * cap)
         k = max(0, min(n, int(cc["maxPerPacket"]), int(s["tokens"])))
         s["tokens"] -= k
         if k == 0:
             continue
-        each = cc["feverTapSeconds"] if now < s["until"] else cc["tapSeconds"]
+        each = floored(cc["feverTapSeconds"], "feverMinTapCoins") if now < s["until"] else floored(cc["tapSeconds"], "minTapCoins")
         sec = min(k * each, s["bank"])
         s["bank"] -= sec
         s["carry"] += sec * rate
@@ -188,8 +195,9 @@ def derive(cfg):
     for st in PROFILES.values():
         pps = min(st["taps"], cfg["clicks"]["tapsPerSecond"])
         if pps not in cache:
-            cache[pps] = 1.0 + click_extra(cfg["clicks"], pps)
-        st["click"] = cache[pps]
+            tiny = 0.01
+            cache[pps] = (1.0 + click_extra(cfg["clicks"], pps), click_extra(cfg["clicks"], pps, rate=tiny) * tiny)
+        st["click"], st["click_floor"] = cache[pps]
         st["surprise"] = 1.0 + full * st["catch"]
 
 
@@ -480,7 +488,12 @@ class Player:
         }
 
     def rate(self, t, online=True):
-        return self.raw() * math.prod(self.parts(t, online).values())
+        parts = self.parts(t, online)
+        total = self.raw() * math.prod(parts.values())
+        if online and total > 0 and self.style.get("click_floor"):
+            # Coin floors of clicking (Clicks/Config minTapCoins, minCapCoins): never less than they pay alone.
+            total = max(total, total / parts["clicks"] + self.style["click_floor"])
+        return total
 
     def walk(self):
         return self.style["walk"] / (self.passes["speed"] * self.fx["walkSpeed"] / self.cfg["benefits"]["base"])

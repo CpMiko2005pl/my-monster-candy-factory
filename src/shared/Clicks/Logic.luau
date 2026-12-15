@@ -103,16 +103,35 @@ function Logic.pitch(step: number): number
 	return 2 ^ (Config.scale[math.clamp(step, 1, #Config.scale)] / 12)
 end
 
+-- Seconds of income one tap is worth, raised so that it is never less than the coin floor.
+local function tapSeconds(rate: number, fever: boolean): number
+	local seconds = if fever then Config.feverTapSeconds else Config.tapSeconds
+	local floor = if fever then Config.feverMinTapCoins else Config.minTapCoins
+	return if rate > 0 then math.max(seconds, floor / rate) else seconds
+end
+
+-- Seconds of income the clicks may pay per second, raised to the coin floor.
+local function capSeconds(rate: number, fever: boolean): number
+	local seconds = if fever then Config.feverCap else Config.cap
+	local floor = if fever then Config.feverMinCapCoins else Config.minCapCoins
+	return if rate > 0 then math.max(seconds, floor / rate) else seconds
+end
+
 -- Coins one tap is worth right now (not yet limited by the bank).
 function Logic.value(rate: number, fever: boolean): number
-	return math.max(rate, 0) * (if fever then Config.feverTapSeconds else Config.tapSeconds)
+	rate = math.max(rate, 0)
+	return rate * tapSeconds(rate, fever)
 end
 
 -- Server side, on every packet: the tap bucket and the money bank fill up with the time since the previous packet.
-function Logic.refill(s: State, now: number, dt: number)
+-- `rate` is the normal income per second, needed for the coin floors (without it only the income shares count).
+function Logic.refill(s: State, now: number, dt: number, rate: number?)
 	dt = math.max(dt, 0)
 	s.tokens = math.min(Config.burst, s.tokens + dt * Config.tapsPerSecond)
-	s.bank = math.min(Config.bank, s.bank + dt * (if now < s.feverUntil then Config.feverCap else Config.cap))
+	local r = math.max(rate or 0, 0)
+	-- The bank always holds at least one Frenzy tap, however small the income.
+	local size = if r > 0 then math.max(Config.bank, Config.feverMinTapCoins / r) else Config.bank
+	s.bank = math.min(size, s.bank + dt * capSeconds(r, now < s.feverUntil))
 end
 
 -- Server side: how many of `n` requested taps count.
@@ -124,7 +143,7 @@ end
 
 -- Server side: whole coins paid for `k` taps, taken out of the bank of income-seconds.
 function Logic.pay(s: State, now: number, k: number, rate: number): number
-	local each = if now < s.feverUntil then Config.feverTapSeconds else Config.tapSeconds
+	local each = tapSeconds(math.max(rate, 0), now < s.feverUntil)
 	local seconds = math.min(k * each, s.bank)
 	s.bank -= seconds
 	s.carry += seconds * math.max(rate, 0)

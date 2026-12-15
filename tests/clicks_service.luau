@@ -81,6 +81,46 @@ assert(long.coins <= 0.9 * rate * 600, `the fast clicker added {long.coins / (ra
 assert(longTime <= 600 * 0.25, `Frenzy ran {longTime} s of 600`)
 assert(long.service.state(long.player).fevers >= 8, "a Frenzy still comes about once a minute")
 
+-- A young factory (2 coins/s): the coin floors. A child tapping 4 a second gets minCapCoins per second, and the bot
+-- or the fat packets get no more than the child.
+do
+	local low = 2
+	local function lowRun(packetsPerSecond: number, perPacket: number, seconds: number)
+		local w = world(low)
+		local calm, feverTime = 0, 0
+		for _ = 1, seconds * packetsPerSecond do
+			w.clock += 1 / packetsPerSecond
+			local st = w.service.state(w.player) :: any
+			local inFever = st and w.clock < st.feverUntil
+			local paid = w.service.tap(w.player, perPacket)
+			if inFever then
+				feverTime += 1 / packetsPerSecond
+			else
+				calm += paid
+			end
+		end
+		return w.coins, calm, feverTime
+	end
+	local kid, kidCalm, kidFever = lowRun(4, 1, 60)
+	local botLow = lowRun(1000, 1, 60)
+	local fatLow = lowRun(4, 1000, 60)
+	local ceil = Config.minCapCoins * (60 - kidFever) + Config.feverMinCapCoins * (kidFever + 1) + 4 * Config.bank * low
+	assert(kid <= ceil, `child at income 2 earned {kid}, ceiling {ceil}`)
+	assert(kidCalm >= 0.9 * Config.minCapCoins * (60 - kidFever) - 2, `child calm {kidCalm} in {60 - kidFever} s`)
+	assert(botLow <= kid * 1.1 + 2 * Config.feverMinTapCoins, `bot at income 2 earned {botLow}, child {kid}`)
+	assert(
+		fatLow <= kid * 1.1 + 2 * Config.feverMinTapCoins,
+		`packets of 1000 at income 2 earned {fatLow}, child {kid}`
+	)
+	-- A calm child, 1.5 taps a second, gets exactly one coin per tap.
+	local w = world(low)
+	for _ = 1, 30 do
+		w.clock += 2 / 3
+		w.service.tap(w.player, 1)
+	end
+	assert(w.coins >= 29 and w.coins <= 30, `30 calm taps paid {w.coins}`)
+end
+
 -- Frenzy pays, but capped at 2x income for its 10 s (plus the bank).
 local f = world(rate)
 local before = f.coins

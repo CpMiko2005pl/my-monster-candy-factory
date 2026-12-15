@@ -56,13 +56,14 @@ function Service.new(deps: Deps)
 		local dt = math.max(now - lastTap[player], 0)
 		lastTap[player] = now
 		Logic.settle(s, now)
-		Logic.refill(s, now, dt)
+		local rate = deps.rate(player)
+		Logic.refill(s, now, dt, rate)
 		local k = Logic.accept(s, math.floor(count))
 		if k == 0 then
 			return 0
 		end
 		-- The Frenzy rate applies to taps that arrive while it runs, the one that starts it pays the normal rate.
-		local coins = Logic.pay(s, now, k, deps.rate(player))
+		local coins = Logic.pay(s, now, k, rate)
 		local started = Logic.tap(s, now, k)
 		if script then
 			require(script.Parent.Parent.Missions).tap(player, k, started)
