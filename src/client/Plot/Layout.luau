@@ -92,7 +92,7 @@ end
 -- The gate a spawning player walks through: the spawn stands at local (-2, 31), so the gap is at x=-2.
 -- The east side stays open: customers walk to the serving windows there and must not cross a fence.
 Layout.gate = { x = -2, halfWidth = 3.4, z = 21.4 }
-Layout.sign = { x = -13, z = 20.4 }
+Layout.sign = { x = -14, z = 20.4 }
 
 local function fence(list: { Piece })
 	local halfX, halfZ = 30.4, Layout.gate.z
@@ -185,11 +185,11 @@ function Layout.pieces(): { Piece }
 	bush(list, 28, -20.2, PURPLE, GOLD)
 	-- name sign beside the gate (west), face towards the spawn: over the gate it would cover
 	-- the buy pad label in the first view, on a phone completely
-	for _, dx in { -3.2, 3.2 } do
+	for _, dx in { -3.8, 3.8 } do
 		piece(list, "SignPost", "block", Layout.sign.x + dx, 2.2, Layout.sign.z, 0.55, 4.4, 0.55, PINK)
 	end
-	piece(list, "SignBoard", "block", Layout.sign.x, 4.4, Layout.sign.z, 8.5, 1.9, 0.45, NAVY)
-	piece(list, "SignCandy", "ball", Layout.sign.x, 5.75, Layout.sign.z, 1.3, 1.3, 1.3, GOLD, true)
+	piece(list, "SignBoard", "block", Layout.sign.x, 4.4, Layout.sign.z, 10, 2.2, 0.45, NAVY)
+	piece(list, "SignCandy", "ball", Layout.sign.x, 5.95, Layout.sign.z, 1.3, 1.3, 1.3, GOLD, true)
 	return list
 end
 
