@@ -29,12 +29,10 @@ function Missions.record(player: Player, e: any, event: string, amount: number?)
 	update(player, e.session.data, e.rate, event, amount or 1)
 end
 
--- Called after Logic.accept and before Clicks publishes this packet's new FeverUntil.
-function Missions.tap(player: Player, n: number, active: boolean)
+function Missions.tap(player: Player, n: number, started: boolean)
 	local p = require(script.Parent.Runtime).progress(player)
 	if p and p.mission then
-		local start = active and (player:GetAttribute("FeverUntil") or 0) == 0
-		local fever = start and p.mission.kind == "fever"
+		local fever = started and p.mission.kind == "fever"
 		update(player, p, player:GetAttribute("Income") or 0, if fever then "fever" else "tap", if fever then 1 else n)
 	end
 end

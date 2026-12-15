@@ -11,8 +11,7 @@ local A = require(client.Ui.Art)
 local Format = require(shared.Format)
 local Chain = require(shared.Missions)
 local text = require(shared.Missions.Text)
-local slot = client.Ui:FindFirstChild("Layout")
-local Layout = if slot then require(slot) else nil
+local Layout = require(client.Ui.Layout)
 local Missions = {}
 
 local function label(parent: Frame, color: Color3, size: number)
@@ -88,13 +87,8 @@ function Missions.start()
 	A.icon(coin, "coins", 0, 0, 18)
 	local function place()
 		local s = gui.AbsoluteSize
-		local w = math.clamp(s.X - 540, 145, 320)
-		local h = 52
-		local x, y = math.max(194, (s.X - w) / 2), 8
-		if Layout then
-			local r = Layout.compute(s.X, s.Y).mission
-			x, y, w, h = r.x, r.y, r.w, r.h
-		end
+		local r = Layout.compute(s.X, s.Y).mission
+		local x, y, w, h = r.x, r.y, r.w, r.h
 		root.Size = UDim2.fromOffset(w, h)
 		root.Position = UDim2.fromOffset(x, y)
 		mascot.Visible = w >= 196
