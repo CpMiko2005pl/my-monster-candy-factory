@@ -189,8 +189,8 @@ assert(
 	shop.process(receipt("off-small", 8)) and s.data.coins > coins,
 	"the pending receipt was lost after the pack came back"
 )
--- The real catalog keeps both packs off for the launch.
+-- The real catalog keeps both packs and the auto pass (free for everyone now) off for the launch.
 for _, item in catalog do
-	assert((item.enabled == false) == (item.id == "small" or item.id == "large"), item.id)
+	assert((item.enabled == false) == (item.id == "small" or item.id == "large" or item.id == "auto"), item.id)
 end
 print("store_receipts: packs off sale ok")

@@ -58,3 +58,24 @@ Brak błędów blokujących premierę. Wszystkie testy `tests/*.luau` przechodz�
 - **P7. Szybki start + zwrot receptur.** `Upgrades.rebirth` (`Upgrades.luau:~30`) ustawia `p.count = startCount` (do 9 darmowych zakupów), a `RefundRecipes` raz na dobę oddaje wszystkie punkty bez cofania `count`. Gracz kupuje „Szybki start”, robi rebirth, zwraca receptury i kupuje zarobek lub zniżkę na tym samym przejściu: raz na dobę ma obie premie. Właściciel: Serwer. Propozycja: zwrot dozwolony tylko przy `p.count == 0` albo cofnij `count` do 0 przy zwrocie „start”.
 - **P8. `maxUsed = 200` w kodach nie blokuje gry** (poprawka do tury 1): `Profile.valid` nie sprawdza `codes`, a `Redeem.load` przy złym stanie zaczyna od pustego. Skutek jest odwrotny: po 201 użytych kodach lub uszkodzeniu stan wraca do pustego i kody można zrealizować ponownie, a sam `Goals.claim` odpowiada `locked`. Przy obecnych trzech kodach nieosiągalne. Właściciel: Zadania/Serwer. Propozycja: `maxUsed` nie mniejsze niż liczba kodów w `List`, najlepiej sprawdzane testem.
 - **P9. Zdarzenie `Quests` leci przy każdym zbiorze** (`Goals.record` -> `send`), przy `auto` raz na sekundę na gracza; mały koszt, do ograniczenia do zmian postępu.
+
+## Tura 3 (Straż, 15.12): żądania z planu Akcja — Tap, Catch, LevelUp
+
+Stan: kody po commitach 4985185 (Klikanie) i 327a754 (Poziomy z taśmą), testy 4cd0f5c i 6f44c54. Żadne z trzech żądań nie tworzy monet ani nie dubluje nagrody. Wszystko sprawdzone na prawdziwym serwerze w Lune (`tests/abuse_harness.luau`), nie w Studio.
+
+**Sprawdzone i w porządku** (dla każdego z Tap, Catch i LevelUp): limit częstości przez Guard (zły pakiet też zużywa limit), zła liczba argumentów, także końcowe `nil`, NaN, `±math.huge`, `2^53`, liczby ujemne, ułamki, teksty i tabele zamiast liczb; cudza działka i cudze id (Catch), niekupiona rzecz i nieznane id (LevelUp); martwa postać; pozycja NaN, `1e6` i tuż poza promieniem łapania; podwójne zgłoszenie (Catch po pęknięciu, drugi MAX na limicie, 1000 Tap naraz); gracz w trakcie wczytywania i w trakcie końcowego zapisu (pożar w `Session.update` przez `onUpdate`) oraz po wyjściu. Serwer sam liczy kwoty: Tap z atrybutu `Income`, przez kubełek 10/s i bank dochodu; Catch z budżetu liczonego tylko z przyrostu stosu w `Production.step` (darmowa taśma zbiera stos po kroku, więc budżetu nie rusza); LevelUp ze wzoru w `Shared.Levels`, z limitem zależnym od liczby zakupów. `Production.step` wołane z `LevelUp` jest oparte o upływ czasu, więc spam nie przyśpiesza produkcji.
+
+**Bot wobec najszybszego uczciwego gracza** (te same testy, liczby z wydruków):
+|- Tap: bot 1000 żądań/s po 5 wobec gracza 4/s po 3, 180 s: 0,754 wobec 0,749 zwykłego dochodu (bot szybszy o ok. 0,7%).
+|- Catch: bot 1000 prób na trafienie wobec 1: równe 2,911 monet/s, co do poziomu.
+|- LevelUp: bot 1000 MAX na rzecz wobec 1: te same poziomy za te same monety (reszta portfela równa), bot jest tylko szybszy w klikaniu panelu.
+
+**S1. Klikanie płaci średnio ok. 0,75 zwykłego dochodu** — przy `cap` 0,4 poza Szałem częste Szały (10 s przy `feverCap` 2) podnoszą średnią z 180 s do 0,749. To nie dziura (bot nie zarabia więcej), ale AKCJA.md mówi „najwyżej połowa zwykłego dochodu", więc liczba jest do decyzji właściciela modułu. Właściciel: Klikanie (`src/shared/Clicks/Config.luau`).
+
+**S2. Żądania w trakcie autozapisu znikają po cichu (jak P6)** — przy stanie `saving` `Runtime.progress` daje `nil`, więc Tap i LevelUp z tego okna (ułamek sekundy co 55 s) po prostu przepadają. Bez utraty i bez dublowania monet; panel poziomów pokazuje stan z atrybutów `Lv_<id>`, więc sam się zgadza przy następnym odczycie. Drobne. Właściciel: Serwer/Klikanie, tylko gdyby gracze zgłaszali „nie działające" kliknięcia.
+
+**S3. Wczesna wypłata piniaty przy wyjściu** — `Surprises.leave`: gracz, który choć raz trafił wspólną piniatę i wychodzi, dostaje od razu pełną wypłatę z własnego `partyBudget`, bez czekania na pęknięcie. Kwota jest ta sama, co przy pęknięciu (limit 5% własnej produkcji i 8 s dochodu), ponowne wejście zeruje budżet, więc nie da się tak farmić. Do potwierdzenia, że tak miało być. Właściciel: Niespodzianki.
+
+**Uwagi bez zmian:** LevelUp działa z `requestRadius` 240, czyli praktycznie z całej mapy — celowe dla panelu „Ulepsz", bo wydaje tylko własne monety właściciela żywej, aktywnej sesji (Tap ma węższy `serveRadius` 48 od commita fb62557). Test `abuse_rebirth` przestał pasować do darmowej taśmy (sam zbierał brakującą monetę); poprawiony w 6f44c54. Test `store_receipts:194` nie znał wyłączonej przepustki `auto`; dopisana w tym samym kroku co ta tura.
+
+**Nie sprawdzono:** Studio i prawdziwy DataStore (zgodnie z zadaniem), wspólna piniata trafiana przez dwóch graczy na żywo, zgodność przewidywanego kombo u klienta z serwerem przy utraconych pakietach Tap.
