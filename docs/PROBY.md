@@ -9,6 +9,7 @@ Zliczane są też cele z [AKCJA.md](AKCJA.md): ile zakupów i ulepszeń wpada w 
 | 1 | 15.12 21:30 | 2d26e3d | komputer | 7 | 12 | 3 |
 | 2 | 15.12 22:34 | 443e744 | komputer | 3 | 15 | 4 |
 | 3 | 15.12 22:55 | cb4695e | telefon (Galaxy A06) | 3 | 13 | 4 |
+| 4 | 15.12 23:21 | a8622c6 | komputer | 3 | 11 | 4 |
 
 ## Runda 0 (bez Studio) — 15.12, przed pierwszą grą
 
@@ -47,3 +48,12 @@ Surowy wynik: `.agenci/tester/runda_1215_2255_tel.txt`, arkusz: `.agenci/zrzuty/
 - **Misja „Złap niespodziankę” sama zmieniła się w „Klikaj maszyny”.** To nie błąd: w `src/shared/Missions` misja inna niż klikanie i zbieranie po 70 s bez ukończenia zamienia się na prostszą. Dobrze dla dziecka, bo karta nie wisi w nieskończoność na celu, którego nie umie zrobić.
 - **Do sprawdzenia w rundzie 4:** zamykanie panelu poziomów klikiem w X (na ostatnim zrzucie tej rundy panel był dalej otwarty po moim kliku; automat od teraz to sprawdza i zgłasza osobno), złapanie niespodzianki po podejściu do modelu, smakosz między kawałkami.
 - **Liczby:** 3 zakupy i 13 poziomów, dochód do 20,7/s. Ocena **4/5**: na małym ekranie wszystko ważne widać i da się trafić palcem, a gra dalej daje co chwilę coś do naciśnięcia.
+
+## Runda 4 — 15.12 23:21, commit a8622c6, komputer
+
+Surowy wynik: `.agenci/tester/runda_1215_2321_pc.txt`, arkusz: `.agenci/zrzuty/tester/arkusz_2321.jpg`. Pierwsza runda z oboma kawałkami gry po 60 s. Błąd urządzenia z rundy 3 jest już naprawiony w repo (2d9becf).
+
+- **Działało wszystko, co runda ruszyła:** wejście od pustego profilu, zakup pieszo, panel poziomów przyciskiem (+1) i jego zamykanie klikiem w X (sprawdzone: po kliku nie ma przycisków panelu, więc otwarty panel na ostatnim zrzucie rundy 3 był winą mojego automatu, nie gry), smakosz obsłużony prawdziwym „Podaj” (+245) i misja smakosza od razu przeszła dalej na „Ulepsz maszyny”, kombo 98–99 i Szał w obu kawałkach, konsola czysta.
+- **Liczby:** 3 zakupy i 11 poziomów w 120 s samej gry, na końcu 1397 monet przy cenie następnej maszyny ok. 1,9 tys. To jest zgodne z nowym modelem Balansu (zwykły gracz 7 zakupów i 12 poziomów w 10 minut, pierwszy rebirth 52 min; aktywny klikający 32 min), ale po przestrojeniu cen fabryka rośnie wolniej niż w rundzie 1, gdzie w podobnym czasie było 7 zakupów. Poziomów dalej wpada dużo, więc „co chwilę coś do kupienia” trzyma się na ulepszeniach, nie na nowych maszynach.
+- **Dalej niesprawdzone:** złapanie niespodzianki kliknięciem (w tej rundzie żadna nie była w zasięgu między kawałkami, choć prowadzenie do złotego smakosza było widać), taśma od 9. zakupu (przy tym tempie automat w 5-minutowym oknie do niej nie dochodzi), klik myszą i palcem w maszynę.
+- **Wygląd:** karty misji zmieniają się czytelnie, smakosz z napisem „Podaj” stoi przy okienku, pasek kombo i przycisk ulepszeń są zawsze pod ręką. Przy 3 zakupach fabryka wygląda jednak chudo: jedna maszyna, okienko i prawie pusta taśma, a za nią gołe wzgórze. Ocena **4/5** za tempo naciskania, z tą samą uwagą o pustej taśmie na początku.
