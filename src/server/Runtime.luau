@@ -186,9 +186,10 @@ local function tickFactory(player: Player, e: Entry)
 		return inside(root.Position, target)
 	end)
 	local pad, pile = index ~= nil, inside(root.Position, m.Pile)
-	local buying, collecting = pad and not e.onPad, pile and not e.onPile
+	-- The pile keeps paying out while the player stands on it, one portion per cooldown.
+	local buying = pad and not e.onPad
 	e.onPad, e.onPile = pad, pile
-	if collecting and time() >= e.nextCollect then
+	if pile and time() >= e.nextCollect then
 		e.nextCollect = time() + S.cooldown
 		if collect(player, p) then
 			refresh(player, e)
