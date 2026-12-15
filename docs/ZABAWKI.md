@@ -49,3 +49,6 @@ Uzupełniane po każdej zabawce.
 ### 3. Słodki ogródek (działa)
 - W Studio (PC, prawdziwe zakupy do 19. przez płytki): przebiegnięcie przez 5 krzaczków po kolei, każdy wypłacił dokładnie 0,5 s dochodu (dochód 141 966/s → +70 983 na krzaczek, w pozostałych krzaczkach widać jeszcze dochód z taśmy za 0,8 s). Zerwane krzaczki mają małe cukierki, które rosną z powrotem przez 90 s. Zrzut: `.agenci/zrzuty/zabawki/garden_pc.png`.
 - Serwer: `tests/abuse_toys.luau` (22 rodzaje złych pakietów, cudza i daleka pozycja, NaN, zakup niekupiony i kupiony z płytki naprzód, brak dochodu, bot 1000 pakietów/s przez 10 min): bot zarabia 0,6% dochodu, idealne dziecko 4,9%.
+
+### 2. Pomocnicy do przytulenia (działa, sprawdzone tylko liczbowo)
+- W Studio (PC, zakupy do 22.): podejście do pomocnika odpala przytulenie bez błędów w konsoli; serduszka, pierścień i wiwat potworów są z pul `Fx`/`Juice`, więc 0 nowych części. Na zrzucie `.agenci/zrzuty/zabawki/all_pc.png` widać napis „Przytul mnie!” nad pomocnikiem; samej chwili przytulenia nie sfotografowałem.
