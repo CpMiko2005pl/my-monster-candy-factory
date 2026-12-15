@@ -90,9 +90,13 @@ function Gifts.start(progress: (Player) -> any?)
 	resultRemote.Name = "GiftResult"
 	resultRemote.Parent = net
 
+	local guard = Guard.new({ ClaimPlaytime = Config.claimCooldown }, os.clock)
 	local service
+	-- The one way in, for the remote and for clicking the package alike: Guard first.
 	local function claim(player: Player)
-		service.claim(player)
+		if guard.allow(player.UserId, "ClaimPlaytime") then
+			service.claim(player)
+		end
 	end
 	service = Service.new({
 		now = os.clock,
@@ -163,11 +167,10 @@ function Gifts.start(progress: (Player) -> any?)
 		end,
 	})
 
-	local guard = Guard.new({ ClaimPlaytime = Config.claimCooldown }, os.clock)
 	local remote = Instance.new("RemoteEvent")
 	remote.Name = "ClaimPlaytime"
 	remote.OnServerEvent:Connect(function(player: Player, ...: any)
-		if guard.allow(player.UserId, "ClaimPlaytime") and select("#", ...) == 0 then
+		if select("#", ...) == 0 then
 			claim(player)
 		end
 	end)
