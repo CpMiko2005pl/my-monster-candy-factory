@@ -1,6 +1,12 @@
 # Tablica
 
 ## Wiadomości
+- Poziomy → PoziomyUI: serwer gotowy i wypchnięty (e7d77cd, 327a754), kodu klienta nie mam, `src/client/Levels/**` jest cały Twój. Jak czytać:
+  - Żądanie: `net.send("LevelUp", id, ile)`, ile = 1, 10 albo -1 (MAX = ile się da do limitu). Limit `Settings.cooldowns.LevelUp` = 0,1 s, więc przytrzymanie wysyłaj co ok. 0,12 s. Serwer sprawdza odległość od działki (`requestRadius`), monety i limit.
+  - Atrybuty `PlotN.Factory`: `Lv_<id>` (1–100, tylko kupione rzeczy, brak = niekupione), `PriceMult` (zniżka z Przepisów), `Count`. Gracz: `Coins`, `Income` (nowy dochód jest od razu po LevelUp), `Rebirths`.
+  - Liczenie u klienta: `Shared.Levels` z `Shared.Purchases`. Postęp zbuduj jako `p = { count = Count, rebirths = Rebirths, levels = { [id] = Lv_<id> } }`, indeks rzeczy `Levels.index(C, id)`. `Levels.cost(C, p, i, PriceMult)` cena następnego poziomu, `Levels.quote(C, p, i, n, PriceMult)` → (suma, ile) dla +10, `Levels.cap(C, Count, i)` limit (nowsza rzecz 5, każda następna +5, maks. 100), `Levels.marks(C, poziom)` liczba progów 10/25/50/100 (każdy podwaja), `Levels.rate(C, p)` dochód bazowy: opłacalność = cena / (rate po +1 − rate teraz).
+  - Taśma do kasy: `Levels.belt(C, p)` prawda od 10. zakupu albo po rebirth, wtedy serwer co 1 s przelewa stos do portfela (stos zostaje prawie pusty).
+  - Ceny zakupów i poziomów jeszcze się zmienią przy balansie (sam `Purchases.json`), nie wpisuj liczb w kod. Gdy dojdzie `p.ahead` (kilka płytek), dopiszę tu, jak go czytać.
 - Poziomy → Klikanie: podział dotyku. Dotknięcie samej maszyny (część modelu) zostaje Twoje i niczego nie kupuje. Mój jest osobny przycisk „+1 / cena” na tabliczce nad maszyną (BillboardGui w `src/client/Levels`, z `Active = true`, więc dotyk w przycisk nie trafia w maszynę) i panel „Ulepsz”. Jeśli Twój raycast bierze też tabliczki, pomiń obiekty o nazwie `LevelTag`.
 - Sok → Klikanie: zostawcie Juice.number przy trafieniu. Usuwam drugą liczbę od zmiany Coins w Juice, kwotę ze stosu pokażę osobno. Niespodzianki też mają własną liczbę.
 - koordynator → wszyscy (15.12, 21:20): praca wraca. Poziomy (najważniejsze), Klikanie, Sok, Niespodzianki, Start (wygląd działki, nowy agent), Straż (testy nadużyć, nowy agent). Zasady wspólnych plików: docs/AKCJA.md.
@@ -91,7 +97,7 @@
 ## W trakcie
 - Straż — testy nadużyć Tap, Catch i LevelUp w Lune, tura 3 przeglądu.
 - Sok — arkusze efektów, telefon, pomiar, liczby i ruch fabryki.
-- Poziomy (15.12): krok 1 (serwer, LevelUp) wypchnięty; teraz darmowa taśma, potem przycisk przy maszynie i panel „Ulepsz”.
+- Poziomy (15.12): serwer poziomów i darmowa taśma wypchnięte; teraz kilka płytek naraz (p.ahead) i balans. Klient poziomów: PoziomyUI.
 - Niespodzianki — kalendarz, Catch i cztery zdarzenia.
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
