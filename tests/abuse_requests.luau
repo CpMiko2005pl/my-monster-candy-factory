@@ -17,6 +17,7 @@ local function state(): string
 		settings = p.settings,
 		gift = p.gift,
 		album = p.album,
+		levels = p.levels,
 	})
 end
 
@@ -77,6 +78,18 @@ for _, name in { "ServeGourmet", "Like" } do
 	end
 end
 fire("Like", 7)
+fire("LevelUp")
+fire("LevelUp", "strawberry_machine")
+fire("LevelUp", "strawberry_machine", 1, 1)
+for _, value in hostile do
+	fire("LevelUp", value, 1)
+	if value ~= 1 and value ~= -1 then
+		fire("LevelUp", "strawberry_machine", value)
+	end
+end
+for _, id in { "golden_chimney", "STRAWBERRY_MACHINE", "strawberry_machine ", "levels" } do
+	fire("LevelUp", id, -1)
+end
 fire("SetSetting")
 fire("SetSetting", "music")
 fire("SetSetting", "music", false, false)

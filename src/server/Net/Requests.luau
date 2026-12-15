@@ -32,6 +32,8 @@ function Requests.valid(name: string, ...: any): boolean
 				((a == "music" or a == "effects") and type(b) == "boolean")
 				or (a == "language" and Locales.isSupported(b))
 			)
+	elseif name == "LevelUp" then
+		return count == 2 and Guard.text(a, 40) and (b == 1 or b == 10 or b == -1)
 	elseif name == "Like" or name == "ServeGourmet" then
 		return count == 1 and Guard.id(a) and (name ~= "Like" or a <= S.plots)
 	end

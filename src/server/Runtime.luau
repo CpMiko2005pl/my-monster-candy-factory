@@ -23,6 +23,7 @@ local Daily = require(shared.Quests.Daily)
 local Surprises = require(script.Parent.Surprises)
 local Net = require(script.Parent.Net)
 local Factory = require(script.Parent.Factory)
+local Levels = require(script.Parent.Levels)
 
 local update: Session.Store = Session.memory()
 if not RunService:IsStudio() then
@@ -96,6 +97,7 @@ local function refresh(player: Player, e: Entry)
 	end
 	Factory.offer(m, p.count, E.price(C, p, e.effects.priceMult))
 	Factory.pile(m, math.floor(p.pile))
+	Levels.sync(m, p, e.effects.priceMult)
 	Net.snapshot(player, e)
 end
 

@@ -30,3 +30,7 @@ Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek wida�
 ## Klikanie (Klikanie, docs/KLIKANIE.md)
 - Klient → serwer `Tap`(liczba 1-5), najwyżej 4 razy na sekundę. Serwer uznaje najwyżej 10 dotknięć na sekundę na gracza, liczy zysk z klikania i dopisuje go do `Coins`. Zdarzenie tworzy `Clicks.start` w `ReplicatedStorage.Net` po `Net.start`, limit w `src/server/Clicks`, nie w `Settings.cooldowns`.
 - `Player`: `Combo` (0-100, liczba całkowita), `FeverUntil` (czas serwera `GetServerTimeNow`, 0 gdy nie ma Cukrowego Szału).
+
+## Poziomy maszyn (Poziomy, docs/POZIOMY.md)
+- Klient → serwer `LevelUp`(id, ile), ile to 1, 10 albo -1 (ile się da). Limit w `Settings.cooldowns.LevelUp`. Serwer pobiera monety, ustawia `Coins` i `Lv_<id>`, dochód (`Income`) zmienia się w następnym kroku serwera. Bez `Snapshot`.
+- `PlotN.Factory`: `Lv_<id>` (poziom 1–100 każdej kupionej rzeczy, brak = nie kupiona), `PriceMult` (zniżka z Przepisów). Ceny i limity liczy klient z `Shared.Levels` i `Purchases.json` (`levels`, pole `level` przy zakupie).

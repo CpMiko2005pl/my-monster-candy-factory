@@ -1,7 +1,15 @@
 --!strict
+local Levels = if script then require(script.Parent.Levels) else require("./Levels")
 local Economy = {}
 local MAX_INTEGER = 2 ^ 53 - 1
-export type Progress = { version: number, coins: number, count: number, rebirths: number, pile: number }
+export type Progress = {
+	version: number,
+	coins: number,
+	count: number,
+	rebirths: number,
+	pile: number,
+	levels: { [string]: number }?,
+}
 export type Config = {
 	rebirth: { incomeBonus: number, priceGrowth: number, rebirthCap: number? },
 	purchases: { { id: string, kind: string, value: number, price: number } },
@@ -21,7 +29,11 @@ function Economy.valid(c: Config, p: any): boolean
 			return false
 		end
 	end
-	return p.count % 1 == 0 and p.count <= #c.purchases and p.rebirths % 1 == 0 and p.coins % 1 == 0
+	return p.count % 1 == 0
+		and p.count <= #c.purchases
+		and p.rebirths % 1 == 0
+		and p.coins % 1 == 0
+		and Levels.valid(c, p.levels)
 end
 
 -- Rebirths past the cap are still counted (Golden Recipes, badges) but stop raising income and prices.
@@ -30,16 +42,7 @@ function Economy.effective(c: Config, rebirths: number): number
 end
 
 function Economy.rate(c: Config, p: Progress): number
-	local base, mul = 0, 1
-	for i = 1, p.count do
-		local item = c.purchases[i]
-		if item.kind == "machine" then
-			base += item.value
-		else
-			mul *= item.value
-		end
-	end
-	return base * mul * (1 + c.rebirth.incomeBonus * Economy.effective(c, p.rebirths))
+	return Levels.rate(c, p) * (1 + c.rebirth.incomeBonus * Economy.effective(c, p.rebirths))
 end
 
 function Economy.accrue(p: Progress, rate: number, seconds: number)
@@ -80,6 +83,7 @@ function Economy.rebirth(c: Config, p: Progress): boolean
 		return false
 	end
 	p.coins, p.pile, p.count = 0, 0, 0
+	p.levels = nil
 	p.rebirths += 1
 	return true
 end

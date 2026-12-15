@@ -18,6 +18,7 @@ return table.freeze({
 		Quote = 2,
 		ClientReady = 5,
 		Like = 0.5,
+		LevelUp = 0.1,
 	},
 	styleMilestones = { 1, 3, 5 },
 	benefits = { double = 2, vip = 1.1, speed = 24 },

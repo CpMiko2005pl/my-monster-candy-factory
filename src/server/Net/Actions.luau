@@ -11,6 +11,7 @@ local Orders = require(server.Orders)
 local Profile = require(server.Profile)
 local Factory = require(server.Factory)
 local Upgrades = require(server.Upgrades)
+local Levels = require(server.Levels)
 local Commerce = require(server.Commerce)
 local analytics = require(server.Services).analytics
 local Net = require(script.Parent)
@@ -76,6 +77,9 @@ return function(entries: any, progress: any, inside: any, step: () -> (), refres
 				end
 				refresh(player, e)
 			end
+		elseif name == "LevelUp" then
+			step()
+			Levels.up(player, e, a, b)
 		elseif name == "ClaimQuest" or name == "RedeemCode" then
 			if Goals.claim(player, e, name, a) then
 				refresh(player, e)
