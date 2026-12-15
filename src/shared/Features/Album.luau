@@ -28,6 +28,20 @@ function Album.serve(s: State, id: any): State
 	return if mask == s.mask then s else { mask = mask }
 end
 
+-- Indices into the species list still missing on the lowest unfinished page; empty when the album is full.
+function Album.missing(s: State): { number }
+	local open, page = {}, math.huge
+	for i, monster in species.list do
+		if bit32.band(s.mask, bits[monster.id]) == 0 and monster.page <= page then
+			if monster.page < page then
+				open, page = {}, monster.page
+			end
+			table.insert(open, i)
+		end
+	end
+	return open
+end
+
 function Album.multiplier(s: State): number
 	local pages = 0
 	for start = 0, C.speciesCount - 1, C.pageSize do

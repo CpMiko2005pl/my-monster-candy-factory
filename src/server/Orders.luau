@@ -34,7 +34,9 @@ function Orders.tick(player: Player, e: any, now: number)
 	end
 	if order.flavor ~= "" then
 		analytics.order(player, "offered")
-		e.species = math.random(#species)
+		-- A new face first: the gourmet is a species the album still lacks, page by page.
+		local open = Album.missing(e.session.data.album or Album.new())
+		e.species = if #open > 0 then open[math.random(#open)] else math.random(#species)
 		Net.send(player, "GourmetOrder", {
 			id = order.id,
 			species = e.species,
