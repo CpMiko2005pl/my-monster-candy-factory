@@ -22,3 +22,7 @@ Opóźniony autozapis oddaje sterowanie do próby żądania w trakcie zapisu. Br
 - W1, ziarno 1, `src/server/Runtime.luau:232–237`. Wejście, ClaimGift +10, wyjście przy trzech błędach zapisu, po 181 s saldo 0. Naprawa Serwera c43067d.
 - W2, ziarno 1, `src/server/Store/Receipts.luau:56–61`. Wejście, ClaimGift +10, paragon rain przy trzech błędach zapisu, wyjście, po 181 s saldo 0. Naprawa Serwera d6c90e2.
 Obie regresje przechodzą w `tests/soak/Outage.luau`. Nie sprawdzono niedostępności dłuższej niż cała dzierżawa.
+
+## 15.12: „duplicate tip” w księdze (ziarna 33, 53, 116)
+Przyczyna po stronie serwera, nie księgi. `Net/Actions.luau` `rebuild()` (rebirth i zwrot przepisów) tworzył `Orders.new()`, więc numer zlecenia smakosza wracał do 0, a `Gourmet.tick` przy `nextAt == 0` też zerował `id`. Dwa różne zlecenia w jednej sesji dostawały ten sam numer (np. `tip62/3/1`), a spóźnione „Podaj” ze starym numerem pasowało do nowego zlecenia. Podwójnej wypłaty za jedno zlecenie nie było.
+Poprawka: `rebuild()` zachowuje `id` (`fresh.id = e.order.id`), `Gourmet.tick` w gałęzi `nextAt == 0` też (`id = s.id`). Test: koniec `tests/abuse_gourmet.luau` (po rebirthu numer zlecenia musi być większy; bez poprawki pada). Ziarna 33, 53, 116 i `tools/check.py` przechodzą. Pełnego soaku 200 ziaren nie uruchamiałem.

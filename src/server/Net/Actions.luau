@@ -49,7 +49,10 @@ return function(entries: any, progress: any, inside: any, step: () -> (), refres
 			if e.order.flavor ~= "" then
 				Net.send(player, "GourmetResult", e.order.id, false, 0)
 			end
-			e.order = Orders.new()
+			-- Order ids stay unique for the session: a stale request must not match a fresh order.
+			local fresh = Orders.new()
+			fresh.id = e.order.id
+			e.order = fresh
 			m:Destroy()
 			e.model = Factory.restore(e.plot, p)
 		end

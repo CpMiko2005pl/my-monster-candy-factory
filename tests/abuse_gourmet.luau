@@ -59,4 +59,29 @@ world.clock += 1
 world.stand(other, world.away())
 world.fire(other, "ServeGourmet", order.id)
 assert(world.progress(other).coins == 0, "a player was paid for somebody else's order")
+-- A rebirth rebuilds the factory but must not restart the order ids: an old request must never match a new order
+-- (the soak ledger found two tips with the id 1 in one session).
+local again = Harness.new()
+local solo = again.join(1)
+local total = #again.config.purchases
+again.buy(solo, total)
+local function next_id(): number
+	local had = #again.messages(solo, "GourmetOrder")
+	for _ = 1, 400 do
+		again.stand(solo, again.away())
+		again.tick(1)
+		local orders = again.messages(solo, "GourmetOrder")
+		if #orders > had then
+			return orders[#orders][1].id
+		end
+	end
+	error("no gourmet order within 400 s")
+end
+local before = next_id()
+again.clock += 5
+again.stand(solo, again.padOf(solo))
+again.fire(solo, "Rebirth")
+assert(again.progress(solo).rebirths == 1, "the test could not rebirth")
+again.buy(solo, 1)
+assert(next_id() > before, "order id restarted after a rebirth")
 print("abuse_gourmet: tips only for a live order")

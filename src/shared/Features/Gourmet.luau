@@ -45,7 +45,7 @@ function Gourmet.tick(s: State, now: number, delayRoll: number, flavorRoll: numb
 	end
 	local delay = C.orderMin + math.floor(delayRoll * (C.orderMax - C.orderMin + 1))
 	if s.nextAt == 0 then
-		return { id = 0, nextAt = now + delay, opened = 0, expires = 0, flavor = "" }
+		return { id = s.id, nextAt = now + delay, opened = 0, expires = 0, flavor = "" }
 	end
 	local index = 1 + math.floor(flavorRoll * math.min(unlocked, #C.flavors))
 	return {
