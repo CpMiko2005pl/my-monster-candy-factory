@@ -11,6 +11,8 @@ local catalog = require(shared:WaitForChild("SoundCatalog"))
 local Language = require(script.Parent.Language)
 local Quality = require(script.Parent.Quality)
 local Loop = require(script.Parent.Fx.Loop)
+local Ambient = require(script.Ambient)
+local Motion = require(script.Motion)
 local Layout = require(script.Layout)
 local Pace = require(script.Pace)
 local Pool = require(script.Pool)
@@ -36,7 +38,7 @@ local bannerToken = 0
 local bumpScale: UIScale? = nil
 local bumpAge = 1
 local started = false
-local stopFlag = false
+local generation = 0
 local lastBanner = -1e9
 local lastShake = -1e9
 local allowEncourage = Pace.gap(8)
@@ -476,7 +478,12 @@ end
 
 local function monstersOf(plot: Instance): { Model }
 	local list = {}
-	for _, d in plot:GetDescendants() do
+	local factory = plot:FindFirstChild("Factory")
+	local customers = factory and factory:FindFirstChild("Customers")
+	if not customers then
+		return list
+	end
+	for _, d in customers:GetDescendants() do
 		if d:IsA("Model") and string.sub(d.Name, 1, 8) == "Monster_" then
 			table.insert(list, d)
 		end
@@ -610,7 +617,7 @@ local function lively(plot: Model)
 		end
 		stage.confetti(at, math.max(4, math.floor(14 * share())), 6, palette, 1.3)
 	elseif pick == 3 then
-		Juice.cheer(plot) -- a monster does a funny little dance
+		Juice.cheer(plot)
 	else
 		-- the sign glows for a moment (slowly: well under three times a second)
 		local sign = factory:FindFirstChild("Sign", true)
@@ -640,27 +647,45 @@ function Juice.setEffects(on: boolean)
 	effectsOn = on == true
 end
 
--- Starts the watchers and the background life. Returns the function that stops them.
+local function background(id: number)
+	local plot: Model? = nil
+	local beat = 0
+	local nextGum = now() + 4
+	local nextSurprise = now() + rng:NextNumber(8, 14)
+	while generation == id do
+		task.wait(Motion.gap(Quality.level))
+		if generation ~= id or not effectsOn then
+			continue
+		end
+		if not plot or not plot.Parent or plot:GetAttribute("Owner") ~= player.UserId then
+			plot = ownPlot()
+		end
+		local factory = plot and plot:FindFirstChild("Factory")
+		local camera = workspace.CurrentCamera
+		if not plot or not factory or not camera then
+			continue
+		end
+		beat += 1
+		Ambient.boil(factory, camera, beat)
+		local t = now()
+		if t >= nextGum then
+			nextGum = t + (if Ambient.blow(factory, camera) then rng:NextNumber(4, 6) else 1)
+		end
+		if t >= nextSurprise and Quality.level > 1 then
+			lively(plot)
+			nextSurprise = t + rng:NextNumber(20, 40)
+		end
+	end
+end
+
 function Juice.start(): () -> ()
 	if started then
 		return Juice.stop
 	end
 	started = true
-	stopFlag = false
+	generation += 1
 	ensure()
-	task.spawn(function()
-		task.wait(rng:NextNumber(8, 14))
-		while not stopFlag do
-			local plot = ownPlot()
-			if plot and effectsOn and Quality.level > 1 then
-				local ok, err = pcall(lively, plot)
-				if not ok then
-					warn("Juice ambient failed: " .. tostring(err))
-				end
-			end
-			task.wait(rng:NextNumber(20, 40))
-		end
-	end)
+	task.spawn(background, generation)
 	return Juice.stop
 end
 
@@ -669,7 +694,7 @@ function Juice.stop()
 		return
 	end
 	started = false
-	stopFlag = true
+	generation += 1
 	Loop.cancelAll()
 	if labelPool then
 		labelPool.drain()
