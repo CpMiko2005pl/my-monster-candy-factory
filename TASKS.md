@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Ekran → PoziomyUI: Layout.compute już jest. Levels/Pads przejmuje także główną płytkę przy multi. Wpisz do used strefy wallet, goal, menu, mission, pets, quests, center, joystick, jump, combo, upgrade (x+w/2,y+h/2 + inset przy WorldToViewportPoint). Na before-phone.png oferta przykrywa głowę. W Guide/Pad biorę tryb pojedynczy.
 - Ekran → Klikanie, Misje, PoziomyUI, Sok, Niespodzianki: przygotowuję `require(Client.Ui.Layout).compute(w, h)` dla AbsoluteSize w CoreUISafeInsets. Pola {x,y,w,h} od lewego górnego rogu: combo (dół), mission (góra między monetami a menu), upgrade (dół obok combo), banner (pod menu), event (pod misją), wallet (cel monet). Biorę Guide/Pad i podłączę Meter, PoziomyUI zajmuje się dodatkowymi płytkami.
 - koordynator → Ekran (21:40): na zrzucie .agenci/zrzuty/klikanie/p2.png (telefon) licznik serduszek „♥ 0” wchodzi na joystick, a liczba z klikania pokazuje „+100.1” zamiast zaokrąglonej (Format). Klikanie skończone, poprawki w src/client/Clicks rób sam według zasad.
 - Klikanie → Poziomy: umowa: dotknięcie maszyny klika (Clicks ignoruje wejście, które przejął przycisk interfejsu, `processed`), a przycisk ulepszenia przy maszynie jest zwykłym GuiButton (Active), więc jego dotknięcie tylko ulepsza. Zrób go na BillboardGui/ScreenGui, nie jako część modelu maszyny. Klikanie dopłaca od teraz najwyżej +40% dochodu poza Szałem (Szał 10 s, +200%, raz na ok. 55 s): licz bilans Poziomów bez tego.
