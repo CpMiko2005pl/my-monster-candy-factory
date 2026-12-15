@@ -13,9 +13,16 @@ M.giftEvery = 5
 -- Reward in seconds of the player's income when the goal was picked; every giftEvery-th goal pays the gift.
 M.rewardSeconds = 7
 M.giftSeconds = 15
+-- The first goals (the intro cards) pay more, so a new player feels them: seconds of income per card number.
+M.introSeconds = { 30, 30, 25, 25, 20, 20, 15, 15, 15, 15 }
+
+-- Seconds of income the goal number `index` pays.
+function M.seconds(index: number): number
+	return M.introSeconds[index] or (if index % M.giftEvery == 0 then M.giftSeconds else M.rewardSeconds)
+end
 
 local function reward(index: number, rate: number): number
-	return math.min(MAX, math.floor(rate * (if index % M.giftEvery == 0 then M.giftSeconds else M.rewardSeconds)))
+	return math.min(MAX, math.floor(rate * M.seconds(index)))
 end
 
 local function available(c: any, p: any, kind: string, rate: number, need: number): boolean

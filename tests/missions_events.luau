@@ -15,7 +15,7 @@ p.mission = {
 	goal = 1,
 	elapsed = 0,
 	rate = rate,
-	reward = math.floor(chain.giftSeconds * rate),
+	reward = math.floor(chain.seconds(5) * rate),
 }
 w.tick(clock + config.first - w.clock)
 local event = w.messages(player, "Surprise")[1]
@@ -27,7 +27,7 @@ for i = 1, event[3].hits do
 	w.fire(player, "Catch", event[2])
 end
 w.tick(0.1)
-assert(p.mission.index == 6 and p.coins >= math.floor(chain.giftSeconds * rate))
+assert(p.mission.index == 6 and p.coins >= math.floor(chain.seconds(5) * rate))
 local balance = p.coins
 w.clock += 1
 w.fire(player, "Catch", event[2])

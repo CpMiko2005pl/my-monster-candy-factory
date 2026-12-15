@@ -148,7 +148,8 @@ def load_missions():
         intro=names("intro"), pool=names("pool"),
         goals={k: float(v) for k, v in re.findall(r"(\w+) = (\d+)", re.search(r"local goals:[^\n]*= \{([^}]*)\}", t).group(1))},
         easy=[float(x) for x in re.search(r"local easy = \{([^}]*)\}", t).group(1).split(",")],
-        timeout=num("timeout"), horizon=num("horizon"), every=num("giftEvery"), reward=num("rewardSeconds"), gift=num("giftSeconds"))
+        timeout=num("timeout"), horizon=num("horizon"), every=num("giftEvery"), reward=num("rewardSeconds"), gift=num("giftSeconds"),
+        intro_seconds=[float(x) for x in re.search(r"M\.introSeconds = \{([^}]*)\}", t).group(1).split(",")])
 
 
 def load_config():
@@ -362,6 +363,8 @@ class Player:
 
     def mission_reward(self, index, rate):
         m = self.cfg["missions"]
+        if index <= len(m["intro_seconds"]):
+            return math.floor(rate * m["intro_seconds"][index - 1])
         return math.floor(rate * (m["gift"] if index % m["every"] == 0 else m["reward"]))
 
     def mission_available(self, kind, need, rate):
@@ -458,6 +461,15 @@ class Player:
             if self.rnd.random() < self.style["catch"]:
                 self.mission_event("catch", 1)
         self.mission_event("online", dt)
+
+    def gourmet_species(self):
+        """src/server/Orders.luau + Album.missing: a species still missing on the lowest unfinished page, else any."""
+        pages = self.cfg["pages"]
+        missing = [i for i in range(len(pages)) if i not in self.album]
+        if not missing:
+            return self.rnd.randrange(len(pages))
+        low = min(pages[i] for i in missing)
+        return self.rnd.choice([i for i in missing if pages[i] == low])
 
     def pages(self):
         full = 0
@@ -562,7 +574,8 @@ class Player:
             if t - dt < self.rain_end:
                 pass
             self.pile += rate * dt
-            self.max_rate = max(self.max_rate, rate)
+            # Peak income without the Gobbler rain: the biggest-number check multiplies the rain in once itself.
+            self.max_rate = max(self.max_rate, rate / (self.f["rainMultiplier"] if t < self.rain_end else 1.0))
             if rate > 0:
                 self.fill += dt / self.fx["fillMult"]
                 if self.fill >= f["fillSeconds"] - 1e-9:
@@ -572,7 +585,7 @@ class Player:
                 if self.next_order is not None and self.rnd.random() < st["tips"]:
                     self.gain("tip", math.floor(rate * f["tipSeconds"] * self.fx["tipMult"]))
                     self.mission_event("gourmet", 1)
-                    self.album.add(self.rnd.randrange(len(self.cfg["pages"])))
+                    self.album.add(self.gourmet_species())
                 gap = self.rnd.randint(int(f["orderMin"]), int(f["orderMax"])) * self.fx["orderMult"]
                 self.next_order = t + max(gap, f["orderLifetime"] + 1)
             if st.get("peek") and t >= self.next_peek:
