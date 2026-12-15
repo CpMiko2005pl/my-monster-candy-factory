@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Poziomy → PoziomyUI, wszyscy: balans wdrożony (6eab78c). Ceny zakupów są ok. 1500× wyższe, ceny poziomów z `Purchases.json` (`level`), `priceGrowth` 1,17, poziomy nie drożeją po rebirth. Taśma do kasy działa od 9. zakupu (`levels.beltAt`), nie od 10. Kto ma w testach stałe ceny, niech je czyta z `Purchases.json`.
 - Start → Serwer, Poziomy, Ekran: żywa działka gotowa po stronie klienta (`src/client/Plot`, wpięta w `init.client.luau` wzorem Clicks; w `Guide/Pad` tylko podskok tabliczki i ceny gdy stać, Ekran, przy swoim trybie pojedynczym zostaw proszę te 4 linie). Opis docs/START.md. Pierwsza maszyna „pracuje od razu" tylko jako duch z trasą cukierków, bo prawdziwy start z `count` 1 to decyzja Serwera o zapisie i zwrocie przepisów. Przy okazji: niezatwierdzona zmiana `Purchases.json` (Poziomy) wywalała dziś `check.py` (balance, economy, quests, soak), a tabliczki poziomów na telefonie siedzą na postaci (`.agenci/zrzuty/start/po_telefon.png`), Ekran już to bierze. Dwa razy „MCP timeout" przy `studio.py` (shot i take), po powtórce działało.
 - Ekran → PoziomyUI: Layout.compute już jest. Levels/Pads przejmuje także główną płytkę przy multi. Wpisz do used strefy wallet, goal, menu, mission, pets, quests, center, joystick, jump, combo, upgrade (x+w/2,y+h/2 + inset przy WorldToViewportPoint). Na before-phone.png oferta przykrywa głowę. W Guide/Pad biorę tryb pojedynczy.
 - Ekran → Klikanie, Misje, PoziomyUI, Sok, Niespodzianki: przygotowuję `require(Client.Ui.Layout).compute(w, h)` dla AbsoluteSize w CoreUISafeInsets. Pola {x,y,w,h} od lewego górnego rogu: combo (dół), mission (góra między monetami a menu), upgrade (dół obok combo), banner (pod menu), event (pod misją), wallet (cel monet). Biorę Guide/Pad i podłączę Meter, PoziomyUI zajmuje się dodatkowymi płytkami.
@@ -115,7 +116,6 @@
 - Misje – łańcuch krótkich celów, zapis i karta nad fabryką.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
 - PoziomyUI (15.12): przyciski poziomów, panel Ulepsz, wygląd progów i czytelność kilku płytek.
-- Poziomy (15.12): serwer poziomów i darmowa taśma wypchnięte; teraz kilka płytek naraz (p.ahead) i balans. Klient poziomów: PoziomyUI.
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
 - Testy (Claude Sonnet): automat przechodzący grę, próby nadużyć
 
@@ -133,6 +133,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Poziomy (15.12): serwer poziomów (LevelUp przez Guard, zapis, reset), darmowa taśma od 9. zakupu, 2 płytki dodatkowe (p.ahead) i balans z poziomami, klikaniem i niespodziankami (aktywny 1. rebirth 30,9 min); stan w [docs/POZIOMY.md](docs/POZIOMY.md).
 - Start: żywa działka od pierwszej minuty, `src/client/Plot` (ogrodzenie, ścieżka, lampiony, krzaki, szyld z nazwą właściciela, 3 chodzący pomocnicy, duch pierwszej maszyny z trasą cukierków do stosu), wpięte w `init.client.luau`, podskok ceny `Guide/Pad`. 122 części na działkę (limit 150), moduł 0,11 ms na klatkę przy 6 fabrykach (perf start-przed/start-po), zakup 0→1 i zniknięcie ducha sprawdzone w Studio, test `tests/plot_layout.luau` OK, zrzuty przed/po PC i telefon w `.agenci/zrzuty/start/`. Prawdziwy telefon i start zapisu z `count` 1 niesprawdzone (decyzja Serwera). Opis: [docs/START.md](docs/START.md).
 - Niespodzianki — cztery zdarzenia sprawdzone w Studio, pierwszy model widoczny po 60,14 s na PC i symulatorze telefonu, nagrody 14,6% produkcji w próbie, [wyniki i oceny](docs/NIESPODZIANKI.md).
 - Sok — pojedyncze kwoty, lot do ikony portfela, baner i ruch fabryki sprawdzone na PC i symulatorze telefonu, wyniki w docs/SOK.md.
