@@ -86,6 +86,31 @@ local function finish(player: Player, s: any, v: any)
 	send(player, v, if v.hits == 0 then "burst" else "end", coins)
 end
 
+-- Pays one helper of the Glutton from the same party budget as the pinata, capped by the caller.
+function Service.payParty(player: Player, cap: number): number
+	local s = states[player]
+	if not s or not (cap > 0 and cap < math.huge) then
+		return 0
+	end
+	local e = s.entry
+	local p = e.session.data
+	if
+		e.session.state == "closed"
+		or e.session.expires <= os.time()
+		or e.plot:GetAttribute("Owner") ~= player.UserId
+	then
+		return 0
+	end
+	local coins = math.floor(math.min(s.partyBudget, cap, C.maxCoins - p.coins))
+	if coins <= 0 then
+		return 0
+	end
+	s.partyBudget -= coins
+	p.coins += coins
+	player:SetAttribute("Coins", p.coins)
+	return coins
+end
+
 function Service.leave(player: Player)
 	local s = states[player]
 	if s and s.active and s.active == party and s.hit then

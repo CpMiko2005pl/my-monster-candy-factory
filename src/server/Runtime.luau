@@ -388,6 +388,9 @@ function Runtime.start()
 	workspace:SetAttribute("Hunger", 0)
 	workspace:SetAttribute("RainUntil", 0)
 	workspace:SetAttribute("RainBy", "")
+	workspace:SetAttribute("FeedPhase", "fill")
+	workspace:SetAttribute("FeedHelpers", "")
+	workspace:SetAttribute("FeedCatchUntil", 0)
 	services.start()
 	Social.start(Runtime.progress)
 	Commerce.start(entries, production, step, refresh, function()
@@ -416,6 +419,10 @@ function Runtime.start()
 	local brag = script.Parent:FindFirstChild("Brag")
 	if brag and brag:IsA("ModuleScript") then
 		require(brag).start(Runtime.progress)
+	end
+	local feed = script.Parent:FindFirstChild("Feed")
+	if feed and feed:IsA("ModuleScript") then
+		require(feed).start(Runtime.progress, production, production.announceRain)
 	end
 	for i = 1, S.plots do
 		local plot = Factory.plot(i)

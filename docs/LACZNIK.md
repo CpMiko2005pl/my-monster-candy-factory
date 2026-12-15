@@ -39,6 +39,11 @@ Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek wida�
 - `Player`: `Brag` (tekst tabliczki „★ rebirthy · zakupy/24", z „◆" za pełny album), ustawia serwer z zapisu.
 - Serwer → wszyscy `Brag`(rodzaj, nazwa wyświetlana) przy pierwszej Galaktyce, rebirth i pełnym albumie, najwyżej raz na 20 s. Żadnych żądań od klienta, nigdy o zakupach za Robuxy.
 
+## Karmienie Głodomora (Głodomór, docs/GLODOMOR.md)
+- Sprzedaż napełnia brzuch tylko do 80% (`Hunger` ≤ 0,8), ostatnie 20% karmią gracze na placu. `Workspace`: `FeedPhase` ("fill" | "feed" | "catch"), `FeedHelpers` (nazwy pomocników po przecinku, kolejność pierwszej pomocy), `FeedCatchUntil` (`GetServerTimeNow`, 0 poza łapaniem).
+- Klient → serwer `Feed`(liczba 1-5) i `FeedCatch`(id 1-12), zdarzenia tworzy `Feed.start` w `ReplicatedStorage.Net` po `Net.start`, limity Guard w `src/server/Feed`. Serwer sprawdza sesję, życie i odległość od środka placu (≤33 study) oraz do miejsca cukierka.
+- Pełny brzuch: dotychczasowy deszcz 2× na 2 min dla całego serwera, `Notice "rain"` z nazwami pomocników i 25 s łapania cukierków na placu. Każdy pomocnik łapie nagrodę raz: tyle samo sekund własnego dochodu (30 s) z budżetu `partyShare`, bez względu na liczbę wrzuconych cukierków. Serwer → klient `FeedReward`(monety).
+
 ## Poziomy maszyn (Poziomy, docs/POZIOMY.md)
 - Klient → serwer `LevelUp`(id, ile), ile to 1, 10 albo -1 (ile się da). Limit w `Settings.cooldowns.LevelUp`. Serwer pobiera monety, ustawia `Coins` i `Lv_<id>`, dochód (`Income`) zmienia się w następnym kroku serwera. Bez `Snapshot`.
 - `PlotN.Factory`: `Lv_<id>` (poziom 1–100 każdej kupionej rzeczy, brak = nie kupiona), `PriceMult` (zniżka z Przepisów). Ceny i limity liczy klient z `Shared.Levels` i `Purchases.json` (`levels`, pole `level` przy zakupie).

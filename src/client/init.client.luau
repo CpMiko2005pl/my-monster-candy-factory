@@ -38,6 +38,10 @@ local brag = script:FindFirstChild("Brag") -- overhead tags and kind announcemen
 if brag and brag:IsA("ModuleScript") then
 	scope.add(require(brag).start())
 end
+local feed = script:FindFirstChild("Feed") -- feeding the Great Glutton together, see docs/GLODOMOR.md
+if feed and feed:IsA("ModuleScript") then
+	scope.add(require(feed).start(net.send, net.on))
+end
 scope.add(require(app:WaitForChild("World"))(interface.hud).destroy)
 local function ready()
 	if loading and player:GetAttribute("Ready") then

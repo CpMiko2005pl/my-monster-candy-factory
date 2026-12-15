@@ -4,6 +4,7 @@ local E = if shared then require(shared.Economy) else require("../shared/Economy
 local F = if shared then require(shared.FeatureConfig) else require("../shared/FeatureConfig")
 local Album = if shared then require(shared.Features.Album) else require("../shared/Features/Album")
 local Gobbler = if shared then require(shared.Features.Gobbler) else require("../shared/Features/Gobbler")
+local FeedConfig = if shared then require(shared.Feed.Config) else require("../shared/Feed/Config")
 local LiveConfig = if script then require(script.Parent.LiveConfig) else require("./LiveConfig")
 local Pets = if script then require(script.Parent.Pets) else require("./Pets/Logic")
 local Production = {}
@@ -51,7 +52,10 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 					total += current
 				end
 			end
-			local nextState, full = Gobbler.feed(g, stop, sales, total)
+			-- Sales fill only the first salesShare of the belly; players feed the rest (Feed.feedTap).
+			local room = F.fillSeconds * FeedConfig.salesShare - g.fill
+			local capped = if total > 0 and room > 0 then math.min(sales, room * total) else 0
+			local nextState, full = Gobbler.feed(g, stop, capped, total)
 			g = extend(nextState, stop)
 			last = stop
 			if full then
@@ -69,6 +73,22 @@ function Production.new(c: any, entries: any, start: number, announce: (string) 
 			step(now)
 			g = extend(Gobbler.rain(g, now), now)
 			announce(by)
+		end,
+		announceRain = announce,
+		-- One feeding portion from players. Returns (fill 0..1, just became full); the caller
+		-- announces the rain with the helpers' names through announceRain.
+		feedTap = function(amount: number, now: number): (number, boolean)
+			step(now)
+			if not (amount > 0 and amount < math.huge) then
+				return g.fill / F.fillSeconds, false
+			end
+			local fill = g.fill + amount
+			if fill < F.fillSeconds then
+				g = { fill = fill, rainEnd = g.rainEnd }
+				return fill / F.fillSeconds, false
+			end
+			g = extend(Gobbler.rain({ fill = 0, rainEnd = g.rainEnd }, now), now)
+			return 0, true
 		end,
 	}
 end
