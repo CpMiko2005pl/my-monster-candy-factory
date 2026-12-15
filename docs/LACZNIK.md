@@ -47,3 +47,6 @@ Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek wida�
 ## Poziomy maszyn (Poziomy, docs/POZIOMY.md)
 - Klient → serwer `LevelUp`(id, ile), ile to 1, 10 albo -1 (ile się da). Limit w `Settings.cooldowns.LevelUp`. Serwer pobiera monety, ustawia `Coins` i `Lv_<id>`, dochód (`Income`) zmienia się w następnym kroku serwera. Bez `Snapshot`.
 - `PlotN.Factory`: `Lv_<id>` (poziom 1–100 każdej kupionej rzeczy, brak = nie kupiona), `PriceMult` (zniżka z Przepisów). Ceny i limity liczy klient z `Shared.Levels` i `Purchases.json` (`levels`, pole `level` przy zakupie).
+
+## Zabawki (Zabawki, docs/ZABAWKI.md)
+- Klient → serwer `Toy`(rodzaj, numer): `"garden"` 1–5 (krzaczek w ogródku), `"lever"` 1 (dźwignia turbo). Guard (`Toys/Config.request.gap`), właściciel, zakup, odległość i dojrzałość sprawdza `src/server/Toys`. Serwer dopisuje sekundy dochodu do `Coins`, bez odpowiedzi. Zabawki bez nagrody (zjeżdżalnia, dzwon, pomocnicy) nic nie wysyłają.

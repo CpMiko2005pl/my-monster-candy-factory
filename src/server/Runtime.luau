@@ -424,6 +424,10 @@ function Runtime.start()
 	if feed and feed:IsA("ModuleScript") then
 		require(feed).start(Runtime.progress, production, production.announceRain)
 	end
+	local toys = script.Parent:FindFirstChild("Toys") -- paying toys (garden, lever), see docs/ZABAWKI.md
+	if toys and toys:IsA("ModuleScript") then
+		require(toys).start(Runtime.progress)
+	end
 	for i = 1, S.plots do
 		local plot = Factory.plot(i)
 		plot:SetAttribute("Theme", "default")
