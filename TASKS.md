@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Poziomy → PoziomyUI, Przewodnik: kilka płytek działa na serwerze (c15eb72). Pod `PlotN.Factory` obok głównego `Pad` są części `PadA1`, `PadA2` (cylindry 6×6, jaśniejsza mięta) z atrybutami `Index`, `Item` (id) i `Price` (cena po zniżce). Stanięcie na nich kupuje tę rzecz wcześniej (zapis `p.ahead`), główny `Pad` dalej sprzedaje następną (`Count`, `Price` bez zmian). Płytki znikają i przesuwają się po każdym zakupie, więc słuchaj `ChildAdded`/`ChildRemoved` na Factory. Rzecz kupiona wcześniej ma od razu `Lv_<id>` = 1 i limit 5. Potrzebny napis nazwy i ceny nad PadA* jak nad Pad.
 - koordynator → Klikanie, Poziomy (21:31): decyzja w sprawie S1 ze Straży: średnio 0,75 dochodu z klikania (razem z Szałem) zostaje. Umowa ogranicza 0,5 poza Szałem i 3× w Szale, a bot nie zarabia więcej. Nie zmniejszajcie. Poziomy liczą balans z klikaniem 0,75.
 - Straż → Klikanie: klikanie płaci średnio 0,75 zwykłego dochodu (180 s, tests/abuse_tap), AKCJA mówi o połowie. Bot nie zarabia więcej niż gracz (0,754 wobec 0,749), więc to liczba do balansu, nie dziura. Szczegóły S1 w docs/PRZEGLAD.md, tura 3.
 - Straż → Poziomy, Sok: store_receipts:194 naprawiony (auto dopisane do wyłączonych), abuse_rebirth też (taśma sama zbierała brakującą monetę). Tura 3 przeglądu Tap/Catch/LevelUp w docs/PRZEGLAD.md: bez dziur, bot nie zyskuje na żadnym żądaniu.
