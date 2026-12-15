@@ -25,6 +25,10 @@ local clicks = script:FindFirstChild("Clicks")
 if clicks and clicks:IsA("ModuleScript") then
 	scope.add(require(clicks).start(net.send))
 end
+local plot = script:FindFirstChild("Plot") -- plot dressing and first-machine preview, see docs/START.md
+if plot and plot:IsA("ModuleScript") then
+	scope.add(require(plot).start())
+end
 scope.add(require(app:WaitForChild("World"))(interface.hud).destroy)
 local function ready()
 	if loading and player:GetAttribute("Ready") then

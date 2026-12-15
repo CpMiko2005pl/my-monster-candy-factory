@@ -248,7 +248,11 @@ return function(anchor: BasePart, info: Info): Handle
 				item.part.Material = Enum.Material.SmoothPlastic
 			end
 		end
-		boardAnchor.CFrame = base * CFrame.new(0, 7.0 + 0.2 * math.sin(now * 2.2), 0)
+		-- When the player can pay, the label hops and the price swells (about one hop per second).
+		local hop = if affordable then math.abs(math.sin(now * 3.6)) else 0
+		boardAnchor.CFrame = base * CFrame.new(0, 7.0 + 0.2 * math.sin(now * 2.2) + 0.3 * hop, 0)
+		priceLabel.Position = UDim2.fromScale(0, 0.52 - 0.025 * hop)
+		priceLabel.Size = UDim2.fromScale(1, 0.48 + 0.05 * hop)
 		priceLabel.TextColor3 = if affordable then Kit.mint else Kit.gold
 		stroke.Color = if affordable then Kit.mint else Kit.cream
 	end
