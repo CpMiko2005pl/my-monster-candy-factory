@@ -11,6 +11,7 @@ local catalog = require(shared:WaitForChild("SoundCatalog"))
 local Language = require(script.Parent.Language)
 local Quality = require(script.Parent.Quality)
 local Loop = require(script.Parent.Fx.Loop)
+local Layout = require(script.Layout)
 local Pace = require(script.Pace)
 local Pool = require(script.Pool)
 local Text = require(script.Text)
@@ -18,7 +19,7 @@ local Text = require(script.Text)
 local Juice = {}
 local player = Players.LocalPlayer
 local rng = Random.new()
-local mobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local mobile = UserInputService.TouchEnabled
 local limits = catalog.limits[if mobile then "mobile" else "desktop"]
 local gold = Color3.fromHex("FFCA44")
 local palette =
@@ -90,6 +91,7 @@ local function ensure(): ScreenGui
 	dotPool = dotPool
 		or Pool.new(function()
 			local f = Instance.new("Frame")
+			f.Name = "FlyingCoin"
 			f.AnchorPoint = Vector2.new(0.5, 0.5)
 			f.Size = UDim2.fromOffset(if mobile then 18 else 22, if mobile then 18 else 22)
 			f.BackgroundColor3 = gold
@@ -103,6 +105,14 @@ local function ensure(): ScreenGui
 			stroke.Thickness = 2
 			stroke.Color = Color3.fromHex("B97A16")
 			stroke.Parent = f
+			local stamp = Instance.new("Frame")
+			stamp.AnchorPoint = Vector2.new(0.5, 0.5)
+			stamp.Position = UDim2.fromScale(0.5, 0.5)
+			stamp.Size = UDim2.fromScale(0.4, 0.4)
+			stamp.BackgroundColor3 = Color3.fromHex("FFF1DC")
+			stamp.BorderSizePixel = 0
+			stamp.Rotation = 45
+			stamp.Parent = f
 			return f
 		end, function(f)
 			f.Visible = false
@@ -149,8 +159,9 @@ local function walletPoint(): Vector2
 	local wallet = walletFrame()
 	local g = ensure()
 	if wallet then
-		local s = wallet.AbsoluteSize.Y / 56
-		return wallet.AbsolutePosition + Vector2.new(28, 28) * s - g.AbsolutePosition
+		local icon = wallet:FindFirstChild("Icon")
+		local goal = if icon and icon:IsA("GuiObject") then icon else wallet
+		return goal.AbsolutePosition + goal.AbsoluteSize * 0.5 - g.AbsolutePosition
 	end
 	return Vector2.new(60, 40)
 end
@@ -217,13 +228,17 @@ function Juice.number(at: any, text: string, color: Color3?)
 	label.Text = text
 	label.Font = Language.font(text)
 	label.TextColor3 = color or gold
-	label.Position = UDim2.fromOffset(p.X - g.AbsolutePosition.X, p.Y - g.AbsolutePosition.Y)
+	local x, y = Layout.label(g.AbsoluteSize.X, g.AbsoluteSize.Y, p.X, p.Y, mobile)
+	label.Position = UDim2.fromOffset(x, y)
 	label.Parent = g
 	label.Visible = true
 	local scale = label:FindFirstChildOfClass("UIScale") :: UIScale
 	local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
 	local life = 1.05
 	local age = 0
+	label.TextTransparency = 0
+	stroke.Transparency = 0
+	scale.Scale = 0.05
 	local base = label.Position
 	local drift = rng:NextNumber(-16, 16)
 	Loop.add({
@@ -231,7 +246,7 @@ function Juice.number(at: any, text: string, color: Color3?)
 			age += dt
 			local u = math.min(age / life, 1)
 			scale.Scale = (1 - math.exp(-10 * u) * math.cos(16 * u)) * (if u < 0.15 then 1.25 else 1)
-			label.Position = base + UDim2.fromOffset(drift * u, -70 * (1 - (1 - u) ^ 2))
+			label.Position = base + UDim2.fromOffset(drift * u, (if mobile then -32 else -70) * (1 - (1 - u) ^ 2))
 			local fade = if u > 0.65 then (u - 0.65) / 0.35 else 0
 			label.TextTransparency = fade
 			stroke.Transparency = fade
@@ -266,7 +281,10 @@ function Juice.coins(from: any, count: number?, onArrive: ((number) -> ())?)
 		table.insert(flying, {
 			dot = dot,
 			start = p + Vector2.new(rng:NextNumber(-18, 18), rng:NextNumber(-12, 12)),
-			ctrl = (p + target) / 2 + Vector2.new(side * 120, -rng:NextNumber(80, 170)),
+			ctrl = Vector2.new(
+				math.clamp((p.X + target.X) * 0.5 + side * 120, 12, math.max(12, g.AbsoluteSize.X - 12)),
+				Layout.arc(p.Y, target.Y, rng:NextNumber(80, 170), if mobile then g.AbsoluteSize.Y else nil)
+			),
 			delay = (i - 1) * 0.05,
 			duration = rng:NextNumber(0.55, 0.8),
 		})
@@ -284,6 +302,7 @@ function Juice.coins(from: any, count: number?, onArrive: ((number) -> ())?)
 	Loop.add({
 		step = function(dt)
 			age += dt
+			target = walletPoint()
 			for i = #flying, 1, -1 do
 				local c = flying[i]
 				local u = (age - c.delay) / c.duration
@@ -328,7 +347,7 @@ function Juice.banner(text: string, color: Color3?)
 		box = Instance.new("Frame")
 		local b = box :: Frame
 		b.AnchorPoint = Vector2.new(0.5, 0.5)
-		b.Position = UDim2.fromScale(0.5, 0.82)
+		b.Name = "Banner"
 		b.Size = UDim2.fromOffset(280, if mobile then 36 else 46)
 		b.BackgroundColor3 = Color3.fromHex("2A1840")
 		b.BackgroundTransparency = 0.12
@@ -365,8 +384,20 @@ function Juice.banner(text: string, color: Color3?)
 	label.Text = text
 	label.Font = Language.font(text)
 	label.TextColor3 = color or Color3.fromHex("FFF1DC")
-	local wide = math.clamp(#text * (if mobile then 15 else 19) + 50, 150, 420)
-	b.Size = UDim2.fromOffset(wide, if mobile then 36 else 46)
+	local wide, height, bottom = Layout.banner(g.AbsoluteSize.X, g.AbsoluteSize.Y, utf8.len(text) or #text, mobile)
+	local function place()
+		local clicks = player.PlayerGui:FindFirstChild("ClicksGui")
+		local meter = clicks and clicks:FindFirstChild("Meter")
+		local gap = bottom
+		if meter and meter:IsA("GuiObject") and meter.Visible then
+			gap = math.max(gap, g.AbsoluteSize.Y + g.AbsolutePosition.Y - meter.AbsolutePosition.Y + height * 0.6 + 8)
+		end
+		b.Position = UDim2.new(0.5, 0, 1, -gap)
+	end
+	place()
+	b.Size = UDim2.fromOffset(wide, height)
+	scale.Scale = 0.05
+	label.TextTransparency = 0
 	b.Visible = true
 	bannerToken += 1
 	local token = bannerToken
@@ -384,6 +415,7 @@ function Juice.banner(text: string, color: Color3?)
 			end
 			age += dt
 			local u = math.min(age / life, 1)
+			place()
 			local pop = if u < 0.18 then u / 0.18 else 1
 			scale.Scale = math.max(1 - math.exp(-9 * pop) * math.cos(13 * pop), 0.05)
 				* (if u > 0.82 then 1 - (u - 0.82) / 0.18 * 0.2 else 1)
