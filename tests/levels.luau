@@ -36,7 +36,7 @@ p.levels = { strawberry_machine = 3 }
 assert(L.cost(c, p, 1) == math.ceil(c.purchases[1].level * r.growth ^ 2))
 assert(L.cost(c, p, 1, 0.5) == math.ceil(math.ceil(c.purchases[1].level * r.growth ^ 2) * 0.5))
 p.rebirths = 2
-assert(L.cost(c, p, 1) == math.ceil(c.purchases[1].level * r.growth ^ 2 * c.rebirth.priceGrowth ^ 2))
+assert(L.cost(c, p, 1) == math.ceil(c.purchases[1].level * r.growth ^ 2), "rebirth changed a level price")
 p.rebirths = 0
 p.levels = nil
 

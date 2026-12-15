@@ -24,18 +24,22 @@ SHARED = os.path.join(ROOT, "src", "shared")
 MAX_INT = 2.0**53 - 1
 # Seed noise of a 5-run average is about 0.5 min and the casual player looks at the pads only every `visit` seconds,
 # so the payer's shortest run may be 0.5 min under the floor and the casual player's wait one visit over the limit.
-# Targets (minutes): first rebirth of the casual player, shortest run at all, free player's longest wait, payer speed-up.
+# Targets (minutes): first rebirth of the active player (casual at most CASUAL_HIGH), shortest run at all, free player's longest wait, payer speed-up.
 FIRST_LOW, FIRST_HIGH, RUN_FLOOR, STAND_STILL, PAYER_MAX = 30.0, 40.0, 8.0, 240.0, 2.5
+CASUAL_HIGH = 50.0
 
+# click / surprise: average income share from tapping (server cap 40%, Frenzy up to 3x for 12 s) and from
+# surprises (server cap 20%) while the player is online. Assumed behaviour, not data. level_gap: seconds per
+# level buying moment (one machine, up to 5 levels); the casual player buys everything worth it at each visit.
 PROFILES = {
-    "casual": dict(name="zwykly", visit=30, walk=8, tips=0.5, strat="rowny"),
-    "active": dict(name="aktywny", visit=0, walk=5, tips=1.0, strat="szybki"),
-    "friends": dict(name="aktywny+3 znajomych", visit=0, walk=5, tips=1.0, strat="szybki", friends=3),
-    "payer": dict(name="placacy (wszystko)", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain", "small", "large")),
-    "payer_np": dict(name="placacy bez paczek", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain",)),
+    "casual": dict(name="zwykly", visit=30, walk=8, tips=0.5, strat="rowny", click=1.05, surprise=1.05, level_gap=30, level_items=99),
+    "active": dict(name="aktywny", visit=0, walk=5, tips=1.0, strat="szybki", click=1.3, surprise=1.15, level_gap=4, level_items=1),
+    "friends": dict(name="aktywny+3 znajomych", visit=0, walk=5, tips=1.0, strat="szybki", friends=3, click=1.3, surprise=1.15, level_gap=4, level_items=1),
+    "payer": dict(name="placacy (wszystko)", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain", "small", "large"), click=1.3, surprise=1.15, level_gap=4, level_items=1),
+    "payer_np": dict(name="placacy bez paczek", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain",), click=1.3, surprise=1.15, level_gap=4, level_items=1),
     # Opens the shop right after each rebirth and buys both packs: shows what the saved quote floor is worth.
-    "payer_start": dict(name="placacy: paczki od razu", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, start_shop=("small", "large")),
-    "daily": dict(name="raz dziennie 20 min", visit=0, walk=5, tips=1.0, strat="szybki", sessions=14, length=1200),
+    "payer_start": dict(name="placacy: paczki od razu", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, start_shop=("small", "large"), click=1.3, surprise=1.15, level_gap=4, level_items=1),
+    "daily": dict(name="raz dziennie 20 min", visit=0, walk=5, tips=1.0, strat="szybki", sessions=14, length=1200, click=1.3, surprise=1.15, level_gap=4, level_items=1),
 }
 
 
@@ -111,6 +115,9 @@ class Player:
             "szybki (po kolei)" if self.style["strat"] == "szybki" else "rowny (wszystko po trochu)"
         ][:2]
         self.levels, self.free, self.done = {}, 0, 0
+        self.lv_rules = cfg["purchases"].get("levels")
+        self.lv = [1] * len(self.items)
+        self.level_moments = []
         self.album = set()
         self.quotes = {"small": 0.0, "large": 0.0}
         self.coins = self.pile = 0.0
@@ -122,8 +129,8 @@ class Player:
         self.fx = recipes_sim.effects(self.rec, self.levels, 0)
         self.fresh()
         self.new_server()
-        self.last_event = 0.0
-        self.gap = 0.0
+        self.last_event = self.last_pad = 0.0
+        self.gap = self.padgap = 0.0
         self.bought_in_run = set()
         b = cfg["benefits"]
         self.passes = dict(income=b["double"] * b["vip"], speed=b["speed"]) if self.style.get("passes") else dict(income=1.0, speed=b["base"])
@@ -132,11 +139,89 @@ class Player:
     # --- state helpers ---
     def fresh(self):
         n = int(self.fx["startCount"])
-        got = self.items[:n]
         self.count = n
-        self.base = sum(p["value"] for p in got if p["kind"] == "machine")
-        self.mult = math.prod(p["value"] for p in got if p["kind"] != "machine")
-        self.machines = sum(1 for p in got if p["kind"] == "machine")
+        self.lv = [1] * len(self.items)
+        self.machines = sum(1 for p in self.items[:n] if p["kind"] == "machine")
+        self.recount()
+
+    # --- machine levels (src/shared/Levels) ---
+    def marks(self, level):
+        return sum(level >= m for m in self.lv_rules["marks"]) if self.lv_rules else 0
+
+    def factor(self, i, level):
+        r = self.lv_rules
+        if not r:
+            return 1.0 if self.items[i]["kind"] == "machine" else 0.0
+        if self.items[i]["kind"] == "machine":
+            return (1 + r["step"] * (level - 1)) * 2 ** self.marks(level)
+        return r["gateStep"] * (level - 1) * 2 ** self.marks(level)
+
+    def recount(self):
+        got = range(self.count)
+        self.base = sum(self.items[i]["value"] * self.factor(i, self.lv[i]) for i in got if self.items[i]["kind"] == "machine")
+        self.mult = math.prod(self.items[i]["value"] for i in got if self.items[i]["kind"] != "machine")
+        self.pool = sum(self.factor(i, self.lv[i]) for i in got if self.items[i]["kind"] != "machine")
+
+    def raw(self, base=None, pool=None):
+        return (self.base if base is None else base) * self.mult * (1 + (self.pool if pool is None else pool))
+
+    def cap(self, i):
+        r = self.lv_rules
+        return max(r["per"], min(r["max"], r["per"] * (self.count - i))) if r and i < self.count else 1
+
+    def level_cost(self, i, level):
+        g = self.lv_rules["growth"] ** (level - 1)
+        return math.ceil(math.ceil(self.items[i]["level"] * g) * self.fx["priceMult"])
+
+    def gain_of(self, i, levels):
+        """Raw income added by `levels` more levels of item i."""
+        L = self.lv[i]
+        d = self.factor(i, L + levels) - self.factor(i, L)
+        if self.items[i]["kind"] == "machine":
+            return self.raw(base=self.base + self.items[i]["value"] * d) - self.raw()
+        return self.raw(pool=self.pool + d) - self.raw()
+
+    def level_options(self, coins):
+        """(payback s per raw coin, index, price of +1) of every level that fits under the cap."""
+        out = []
+        for i in range(self.count):
+            L, cap = self.lv[i], self.cap(i)
+            if L >= cap:
+                continue
+            k = self.level_cost(i, L)
+            g = self.gain_of(i, 1)
+            pay = k / g if g > 0 else math.inf
+            nxt = [m for m in self.lv_rules["marks"] if m > L]
+            if nxt and nxt[0] - L <= 6 and nxt[0] <= cap:
+                total = sum(self.level_cost(i, L + j) for j in range(nxt[0] - L))
+                pay = min(pay, total / self.gain_of(i, nxt[0] - L))
+            out.append((pay, i, k))
+        return out
+
+    def buy_levels(self, t, rate, coins_needed):
+        """Smart buyer: a level is worth it when it pays back within 1.5x the wait for the next pad plus 20 s."""
+        if not self.lv_rules or rate <= 0:
+            return False
+        scale = rate / self.raw()
+        wait = max(0.0, coins_needed - self.coins) / rate
+        bought = 0
+        for _ in range(self.style["level_items"]):
+            opts = [o for o in self.level_options(self.coins) if o[2] <= self.coins and o[0] / scale <= 1.5 * wait + 20]
+            if not opts:
+                break
+            _, i, _ = min(opts)
+            n = 0
+            while n < 5 and self.lv[i] < self.cap(i) and self.level_cost(i, self.lv[i]) <= self.coins:
+                self.coins -= self.level_cost(i, self.lv[i])
+                self.lv[i] += 1
+                n += 1
+            self.recount()
+            bought += n
+        if bought:
+            self.level_moments.append((self.clock, self.done))
+            self.gap = max(self.gap, self.clock - self.last_event)
+            self.last_event = self.clock
+        return bought > 0
 
     def new_server(self):
         self.fill = self.rain_end = 0.0
@@ -166,10 +251,12 @@ class Player:
             "passes": self.passes["income"],
             "friends": 1 + s["friendBonus"] * min(self.friends, s["friendCap"]) if online else 1.0,
             "rain": self.f["rainMultiplier"] if (online and t < self.rain_end) else 1.0,
+            "clicks": self.style.get("click", 1.0) if online else 1.0,
+            "surprises": self.style.get("surprise", 1.0) if online else 1.0,
         }
 
     def rate(self, t, online=True):
-        return self.base * self.mult * math.prod(self.parts(t, online).values())
+        return self.raw() * math.prod(self.parts(t, online).values())
 
     def walk(self):
         return self.style["walk"] / (self.passes["speed"] * self.fx["walkSpeed"] / self.cfg["benefits"]["base"])
@@ -188,6 +275,8 @@ class Player:
         self.events.append((self.clock, self.done, number))
         self.gap = max(self.gap, self.clock - self.last_event)
         self.last_event = self.clock
+        self.padgap = max(self.padgap, self.clock - self.last_pad)
+        self.last_pad = self.clock
 
     # --- shop ---
     def open_shop(self, rate):
@@ -225,7 +314,7 @@ class Player:
         session_start = self.clock
         quest_at = session_start + 600
         self.next_peek = session_start
-        self.last_event = self.clock
+        self.last_event = self.last_pad = self.clock
         while self.clock < end and len(self.runs) < runs:
             dt = self.step_size()
             self.clock += dt
@@ -281,18 +370,22 @@ class Player:
             else:
                 p = self.items[self.count]
                 cost = self.price(p)
+                levelled = False
                 if self.coins >= cost:
                     self.coins -= cost
                     self.count += 1
                     if p["kind"] == "machine":
-                        self.base += p["value"]
                         self.machines += 1
-                    else:
-                        self.mult *= p["value"]
+                    self.recount()
                     self.mark(self.count)
                     bought = True
-                elif rate > 0 and (cost - self.coins) / rate > 60:
-                    self.shop(t, rate)
+                else:
+                    levelled = self.buy_levels(t, rate, cost)
+                    if not levelled and rate > 0 and (cost - self.coins) / rate > 60:
+                        self.shop(t, rate)
+                if levelled:
+                    ready = t + max(st["level_gap"], dt)
+                    continue
             ready = t + (self.walk() if bought else max(st["visit"], dt))
         return self.clock - session_start
 
@@ -330,36 +423,19 @@ def fmt_shares(parts):
 
 
 def late(cfg, rebirth):
-    """Run length (min) and longest wait (s) of an active player at `rebirth`, recipes spent in the best order, no sim."""
-    rec, f, r = cfg["recipes"], cfg["feature"], cfg["purchases"]["rebirth"]
+    """Run length (min), longest wait (s) and top income of an active player at `rebirth`, recipes spent in the
+    best order: one simulated run (machine levels make the old closed formula useless)."""
+    rec = cfg["recipes"]
     levels, free = {}, 0
     order, mode = recipes_sim.strategies(rec)["szybki (po kolei)"][:2]
     for n in range(1, rebirth + 1):
         free = recipes_sim.spend(rec, levels, free + recipes_sim.grant(rec, n), order, mode)
-    fx = recipes_sim.effects(rec, levels, rebirth)
-    cycle = f["fillSeconds"] * fx["fillMult"]
-    length = f["rainSeconds"] + fx["rainSecondsAdd"]
-    rain = 1 + (f["rainMultiplier"] - 1) * min(1.0, length / cycle)
-    order_gap = (f["orderMin"] + f["orderMax"]) / 2 * fx["orderMult"]
-    tips = 1 + f["tipSeconds"] * fx["tipMult"] / order_gap
-    extra = fx["incomeMult"] * rain * tips * (1 + cfg["pets"]["bonus"] * len(cfg["pets"]["list"])) * (1 + f["pageBonus"] * 4)
-    add, mul, cash, clock, worst = 0.0, 1.0, 0.0, 0.0, 0.0
-    scale = min(rebirth, r.get("rebirthCap", math.inf))
-    for i, p in enumerate(cfg["purchases"]["purchases"]):
-        rate = add * mul * (1 + r["incomeBonus"] * scale) * extra
-        grown = r["priceGrowth"] ** scale
-        price = math.ceil(p["price"] * grown * fx["priceMult"]) if i >= fx["startCount"] else 0
-        if rate and i >= fx["startCount"]:
-            gap = max(5.0, (price - cash) / rate)
-        else:
-            gap = 0.0
-        cash = max(0.0, cash + rate * gap - price)
-        clock, worst = clock + gap, max(worst, gap)
-        if p["kind"] == "machine":
-            add += p["value"]
-        else:
-            mul *= p["value"]
-    return clock / 60, worst, add * mul * (1 + r["incomeBonus"] * scale) * extra, fx
+    p = Player(cfg, "active", rebirth)
+    p.levels, p.done = levels, rebirth
+    p.fx = recipes_sim.effects(rec, levels, rebirth)
+    p.fresh()
+    p.session(24 * 3600, 1)
+    return (p.runs[0] if p.runs else math.inf), p.gap, p.max_rate, p.fx
 
 
 def main():
@@ -399,16 +475,18 @@ def main():
     print("raz dziennie: %.1f rebirth w 14 dni, zakupow po 14 dniach: %.0f" % (
         sum(s.done for s in daily) / len(daily), sum(len(s.events) for s in daily) / len(daily)))
 
-    print("\n%-22s %9s %9s %10s %10s  udzial premii w najwiekszym mnozniku (log)" % ("gracz", "1.rebirth", "zakupy/10m", "przerwa s", "max mnozn."))
+    print("\nzakupy/10m = zakupy fabryki + momenty kupowania poziomow w pierwszych 10 min gry")
+    print("%-22s %9s %9s %10s %10s  udzial premii w najwiekszym mnozniku (log)" % ("gracz", "1.rebirth", "zakupy/10m", "przerwa s", "max mnozn."))
     summary = {}
     for kind, sims in results.items():
         first = [s.runs[0] for s in sims if s.runs]
         ten = sum(sum(1 for e in s.events if e[0] <= 600) for s in sims) / len(sims)
+        lv10 = sum(sum(1 for e in s.level_moments if e[0] <= 600) for s in sims) / len(sims)
         gap = max(s.gap for s in sims)
         best = max(sims, key=lambda s: s.peak[0])
-        summary[kind] = dict(first=sum(first) / len(first) if first else math.inf, gap=gap, ten=ten, peak=best.peak[0])
-        print("%-22s %8s %9.0f %10.0f %10.1f  %s" % (
-            PROFILES[kind]["name"], "%.1f" % summary[kind]["first"] if first else "-", ten, gap, best.peak[0], fmt_shares(best.peak[1])))
+        summary[kind] = dict(first=sum(first) / len(first) if first else math.inf, gap=gap, ten=ten, peak=best.peak[0], lv10=lv10)
+        print("%-22s %8s %5.0f+%-4.0f %10.0f %10.1f  %s" % (
+            PROFILES[kind]["name"], "%.1f" % summary[kind]["first"] if first else "-", ten, lv10, gap, best.peak[0], fmt_shares(best.peak[1])))
 
     print("\nZrodla monet (udzial wszystkich zarobionych monet, srednia):")
     for kind, sims in results.items():
@@ -424,7 +502,7 @@ def main():
     worstfirst = [min(s.runs[1:]) for s in pay if len(s.runs) > 1]
     print("\nPaczki: najwieksza wyplata %.3g monet (%.1fx cena calej fabryki w przejsciu 2)" % (
         maxpack, maxpack / (sum(p["price"] for p in cfg["purchases"]["purchases"]) * cfg["purchases"]["rebirth"]["priceGrowth"])))
-    print("\nDaleko: dlugosc przejscia aktywnego (min) / najdluzsze czekanie (s) / najwiekszy dochod na s, bez symulacji")
+    print("\nDaleko: dlugosc przejscia aktywnego (min) / najdluzsze czekanie (s) / najwiekszy dochod na s, jedno przejscie symulowane")
     far = []
     for n in (5, 10, 15, 20, 30, 40, 50):
         minutes, wait, rate, fx = late(cfg, n)
@@ -449,8 +527,11 @@ def main():
             rows.append(sum(got) / len(got) if len(got) == len(results[kind]) else math.nan)
         return rows
 
-    if not FIRST_LOW <= summary["casual"]["first"] <= FIRST_HIGH:
-        bad.append("1. rebirth zwyklego %.1f min poza %d-%d" % (summary["casual"]["first"], FIRST_LOW, FIRST_HIGH))
+    # With machine levels the target is the active player (docs/AKCJA.md); the casual one may take longer.
+    if not FIRST_LOW <= summary["active"]["first"] <= FIRST_HIGH:
+        bad.append("1. rebirth aktywnego %.1f min poza %d-%d" % (summary["active"]["first"], FIRST_LOW, FIRST_HIGH))
+    if summary["casual"]["first"] > CASUAL_HIGH:
+        bad.append("1. rebirth zwyklego %.1f min > %d" % (summary["casual"]["first"], CASUAL_HIGH))
     for kind in [k for k in ("payer", "payer_np", "payer_start") if k in PROFILES]:
         shortest = min(x for x in table(kind) if x == x)
         if shortest < RUN_FLOOR - 0.5:

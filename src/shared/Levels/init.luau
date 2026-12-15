@@ -98,7 +98,8 @@ function Levels.index(c: any, id: any): number?
 	return nil
 end
 
--- Price of the next level of the item at `index`. Rebirths raise it like purchase prices.
+-- Price of the next level of the item at `index`. Rebirths do not raise it (docs/BALANS.md): levels are what
+-- keeps later runs short while purchase prices grow.
 function Levels.cost(c: any, p: any, index: number, discount: number?): number
 	local r = rules(c)
 	local item = c.purchases[index]
@@ -106,8 +107,7 @@ function Levels.cost(c: any, p: any, index: number, discount: number?): number
 		return math.huge
 	end
 	local level = Levels.get(p, item.id)
-	local rebirths = math.min(p.rebirths, c.rebirth.rebirthCap or math.huge)
-	local raw = math.ceil(item.level * r.growth ^ (level - 1) * c.rebirth.priceGrowth ^ rebirths)
+	local raw = math.ceil(item.level * r.growth ^ (level - 1))
 	return math.ceil(raw * (discount or 1))
 end
 

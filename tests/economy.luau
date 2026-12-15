@@ -11,8 +11,9 @@ assert(e.collect(p) == 19 and p.pile == 0.5)
 assert(not e.buy(c, p, "serving_window") and p.coins == 19)
 e.accrue(p, e.rate(c, p), 2)
 assert(e.collect(p) == 4)
+p.coins = c.purchases[2].price + 3
 assert(e.buy(c, p, "serving_window") and p.coins == 3 and e.rate(c, p) == 3)
-p.coins = 1e10
+p.coins = 1e13
 assert(not e.buy(c, p, "chili_machine") and not e.buy(c, p, "serving_window")) -- past the extra pads
 for i = 3, #c.purchases do
 	assert(not e.rebirth(c, p))
@@ -23,7 +24,10 @@ for i = 3, #c.purchases do
 end
 assert(e.rebirth(c, p) and p.coins == 0 and p.count == 0 and p.pile == 0 and p.rebirths == 1)
 assert(not e.rebirth(c, p) and e.buy(c, p, "strawberry_machine"))
-assert(math.abs(e.rate(c, p) - 2 * (1 + c.rebirth.incomeBonus)) < 1e-9 and e.price(c, p) == 24)
+assert(
+	math.abs(e.rate(c, p) - 2 * (1 + c.rebirth.incomeBonus)) < 1e-9
+		and e.price(c, p) == math.ceil(c.purchases[2].price * c.rebirth.priceGrowth)
+)
 p.count = 25
 assert(not e.valid(c, p))
 p.count = 1

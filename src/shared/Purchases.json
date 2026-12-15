@@ -2,7 +2,7 @@
 	"rebirth": {
 		"incomeBonus": 0.27,
 		"rebirthCap": 16,
-		"priceGrowth": 1.2
+		"priceGrowth": 1.17
 	},
 	"levels": {
 		"max": 100,
@@ -16,7 +16,7 @@
 			50,
 			100
 		],
-		"beltAt": 10,
+		"beltAt": 9,
 		"ahead": 2
 	},
 	"purchases": [
@@ -35,7 +35,7 @@
 			"name": "Serving Window",
 			"kind": "boost",
 			"value": 1.5,
-			"price": 20,
+			"price": 40,
 			"level": 8
 		},
 		{
@@ -44,7 +44,7 @@
 			"name": "Sugar Glazer",
 			"kind": "boost",
 			"value": 1.5,
-			"price": 45,
+			"price": 92,
 			"level": 16
 		},
 		{
@@ -53,7 +53,7 @@
 			"name": "Sour Lime Machine",
 			"kind": "machine",
 			"value": 6,
-			"price": 99,
+			"price": 590,
 			"level": 130
 		},
 		{
@@ -62,7 +62,7 @@
 			"name": "Striped Walls",
 			"kind": "boost",
 			"value": 1.1,
-			"price": 450,
+			"price": 2400,
 			"level": 150
 		},
 		{
@@ -71,7 +71,7 @@
 			"name": "Sprinkle Shaker",
 			"kind": "boost",
 			"value": 1.4,
-			"price": 690,
+			"price": 6400,
 			"level": 580
 		},
 		{
@@ -80,7 +80,7 @@
 			"name": "Chili Machine",
 			"kind": "machine",
 			"value": 20,
-			"price": 1200,
+			"price": 33000,
 			"level": 3000
 		},
 		{
@@ -89,7 +89,7 @@
 			"name": "Second Window",
 			"kind": "boost",
 			"value": 1.3,
-			"price": 4900,
+			"price": 110000,
 			"level": 5100
 		},
 		{
@@ -98,7 +98,7 @@
 			"name": "Roof & Neon Sign",
 			"kind": "boost",
 			"value": 1.15,
-			"price": 7600,
+			"price": 480000,
 			"level": 15000
 		},
 		{
@@ -107,7 +107,7 @@
 			"name": "Fizzy Machine",
 			"kind": "machine",
 			"value": 60,
-			"price": 10000,
+			"price": 800000,
 			"level": 45000
 		},
 		{
@@ -116,7 +116,7 @@
 			"name": "Chocolate Waterfall",
 			"kind": "boost",
 			"value": 1.5,
-			"price": 36000,
+			"price": 2200000,
 			"level": 80000
 		},
 		{
@@ -125,7 +125,7 @@
 			"name": "Ice Mint Machine",
 			"kind": "machine",
 			"value": 200,
-			"price": 65000,
+			"price": 13000000,
 			"level": 400000
 		},
 		{
@@ -134,7 +134,7 @@
 			"name": "Upper Floor",
 			"kind": "boost",
 			"value": 1.2,
-			"price": 250000,
+			"price": 34000000,
 			"level": 550000
 		},
 		{
@@ -143,7 +143,7 @@
 			"name": "Jelly Machine",
 			"kind": "machine",
 			"value": 700,
-			"price": 320000,
+			"price": 83000000,
 			"level": 2200000
 		},
 		{
@@ -152,7 +152,7 @@
 			"name": "Helper Monsters",
 			"kind": "boost",
 			"value": 1.5,
-			"price": 1200000,
+			"price": 250000000,
 			"level": 3800000
 		},
 		{
@@ -161,7 +161,7 @@
 			"name": "Gift Wrapper",
 			"kind": "boost",
 			"value": 1.4,
-			"price": 1900000,
+			"price": 830000000,
 			"level": 10000000
 		},
 		{
@@ -170,7 +170,7 @@
 			"name": "Thunder Machine",
 			"kind": "machine",
 			"value": 3000,
-			"price": 3000000,
+			"price": 2200000000,
 			"level": 35000000
 		},
 		{
@@ -179,7 +179,7 @@
 			"name": "Candy Garden",
 			"kind": "boost",
 			"value": 1.2,
-			"price": 12000000,
+			"price": 4400000000,
 			"level": 41000000
 		},
 		{
@@ -188,7 +188,7 @@
 			"name": "Turbo Belts",
 			"kind": "boost",
 			"value": 1.5,
-			"price": 16000000,
+			"price": 9400000000,
 			"level": 140000000
 		},
 		{
@@ -197,7 +197,7 @@
 			"name": "Galaxy Machine",
 			"kind": "machine",
 			"value": 14000,
-			"price": 27000000,
+			"price": 19000000000,
 			"level": 400000000
 		},
 		{
@@ -206,7 +206,7 @@
 			"name": "Rainbow Glaze",
 			"kind": "boost",
 			"value": 1.5,
-			"price": 130000000,
+			"price": 27000000000,
 			"level": 560000000
 		},
 		{
@@ -215,7 +215,7 @@
 			"name": "Candy Castle Tower",
 			"kind": "boost",
 			"value": 1.3,
-			"price": 200000000,
+			"price": 140000000000,
 			"level": 1900000000
 		},
 		{
@@ -224,7 +224,7 @@
 			"name": "Royal Window",
 			"kind": "boost",
 			"value": 1.5,
-			"price": 270000000,
+			"price": 260000000000,
 			"level": 4200000000
 		},
 		{
@@ -233,7 +233,7 @@
 			"name": "Golden Chimney",
 			"kind": "boost",
 			"value": 1.5,
-			"price": 360000000,
+			"price": 540000000000,
 			"level": 8500000000
 		}
 	]

@@ -8,6 +8,16 @@ local Vector3, CFrame = roblox.Vector3, roblox.CFrame
 
 local Harness = {}
 
+-- The soak tests saves and money, not the balance: prices are cut so random players still finish runs
+-- and rebirth within the soak, as they did before machine levels raised the price list.
+local function cheap(c: any): any
+	for _, item in c.purchases do
+		item.price = math.ceil(item.price / 1500)
+		item.level = math.max(1, math.ceil(item.level / 1500))
+	end
+	return c
+end
+
 local function signal()
 	local handlers: { (...any) -> () } = {}
 	return {
@@ -262,7 +272,7 @@ function Harness.new(db: any, slot: number)
 		["server/Factory"] = Factory,
 		-- global leaderboards need DataStores
 		["server/Social/Rankings"] = { start = function() end, track = function() end, remove = function() end },
-		["shared/Purchases"] = serde.decode("json", fs.readFile("src/shared/Purchases.json")),
+		["shared/Purchases"] = cheap(serde.decode("json", fs.readFile("src/shared/Purchases.json"))),
 	}
 	local function load(ref: any): any
 		local path = ref.path

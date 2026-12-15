@@ -185,12 +185,10 @@ function Ledger.level(w: any, a: any, id: string, amount: number, stats: any)
 		local cap = math.clamp(r.per * (b.count - index + 1), r.per, r.max)
 		local levels = table.clone(b.levels or {})
 		local level = levels[id] or 1
-		local growth = c.rebirth.priceGrowth ^ math.min(b.rebirths, c.rebirth.rebirthCap or math.huge)
 		local n = 0
 		while (amount == -1 or n < amount) and level < cap do
 			local cost = math.ceil(
-				math.ceil(c.purchases[index].level * r.growth ^ (level - 1) * growth)
-					* w.entries[player].effects.priceMult
+				math.ceil(c.purchases[index].level * r.growth ^ (level - 1)) * w.entries[player].effects.priceMult
 			)
 			if cost > b.coins then
 				break

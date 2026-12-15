@@ -5,6 +5,39 @@ local M = require("../src/shared/Features/Gourmet")
 local C = require("../src/shared/FeatureConfig")
 local settings = require("../src/shared/Settings")
 local data = require("@lune/serde").decode("json", require("@lune/fs").readFile("src/shared/Purchases.json"))
+-- Gobbler and Gourmet timing on a fixed run without machine levels: the price list from before the levels,
+-- so this test keeps measuring the features and not the current price list (tools/fullbalance.py does that).
+data.levels = nil
+for i, price in
+	{
+		0,
+		20,
+		45,
+		99,
+		450,
+		690,
+		1200,
+		4900,
+		7600,
+		10000,
+		36000,
+		65000,
+		250000,
+		320000,
+		1200000,
+		1900000,
+		3000000,
+		12000000,
+		16000000,
+		27000000,
+		130000000,
+		200000000,
+		270000000,
+		360000000,
+	}
+do
+	data.purchases[i].price = price
+end
 local walk = 5 -- tools/balance.py
 local step = settings.step
 
