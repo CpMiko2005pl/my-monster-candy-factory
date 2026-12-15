@@ -84,7 +84,20 @@ local function slots(text: string): number
 	return select(2, text:gsub("%%s", ""))
 end
 for _, key in
-	{ "title", "nextIn", "ready", "open", "coins", "fever", "decor", "done", "gotCoins", "gotFever", "gotDecor" }
+	{
+		"title",
+		"nextIn",
+		"ready",
+		"open",
+		"coins",
+		"coinsSeconds",
+		"fever",
+		"decor",
+		"done",
+		"gotCoins",
+		"gotFever",
+		"gotDecor",
+	}
 do
 	for _, code in Locales.languages do
 		local text = Text(code, key)

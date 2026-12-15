@@ -42,7 +42,10 @@ local function content(): string
 	if kind == "coins" then
 		local income = player:GetAttribute("Income")
 		local coins = math.floor((if type(income) == "number" then income else 0) * seconds)
-		return string.format(t("coins"), Format(coins))
+		-- Before the first machine there is no income yet: name the seconds, never "+0".
+		return if coins > 0
+			then string.format(t("coins"), Format(coins))
+			else string.format(t("coinsSeconds"), Format(seconds))
 	elseif kind == "fever" then
 		return t("fever")
 	elseif kind == "decor" then
