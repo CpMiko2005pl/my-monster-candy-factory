@@ -175,10 +175,89 @@ function Fx.rebirth(plotModel: Model)
 	Juice.reborn(plotModel)
 end
 
--- One tap on a machine (Clicks): a short pop. `pitch` is a playback speed; Clicks raises it as the combo grows.
+-- One tap on a machine (Clicks): a short, quiet pop. `pitch` is a playback speed; Clicks raises it as the combo
+-- grows, and every tap is detuned a little at random so 10 taps a second do not sound like one machine-gun note.
+local lastTap, lastRapid = -1e9, {} :: { [string]: number }
 function Fx.tap(pitch: number, volume: number?)
 	init()
-	Audio.play("pop", number(volume, 1) * 0.6, math.clamp(number(pitch, 1), 0.5, 4))
+	local now = os.clock()
+	if now - lastTap < catalog.tapMinGap then
+		return
+	end
+	lastTap = now
+	local detune = 1 + (math.random() * 2 - 1) * catalog.tapJitter
+	Audio.play("pop", number(volume, 1) * catalog.tapVolume, math.clamp(number(pitch, 1), 0.5, 4) * detune)
+end
+
+-- Rapid cues share one throttle so holding a button cannot stack the same sound many times a second.
+local function rapid(name: string): boolean
+	local gap = catalog.minGap[name]
+	if not gap then
+		return true
+	end
+	local now = os.clock()
+	if now - (lastRapid[name] or -1e9) < gap then
+		return false
+	end
+	lastRapid[name] = now
+	return true
+end
+
+-- Sugar Frenzy starts and ends (Clicks, on the server's FeverUntil): a clear rise, faster music, then a soft fall.
+function Fx.fever(on: boolean)
+	init()
+	if on then
+		cue("feverStart")
+		Audio.setMusicSpeed(catalog.feverMusicSpeed, catalog.feverMusicVolume)
+	else
+		cue("feverEnd")
+		Audio.setMusicSpeed(1, 1)
+	end
+end
+
+-- One paid level-up request (Levels): amount is 1, 10 or -1 for as many as the wallet allows.
+function Fx.levelUp(amount: number)
+	if rapid("levelUp") then
+		cue(if amount == -1 then "levelMax" elseif amount >= 10 then "levelUpMany" else "levelUp")
+	end
+end
+
+-- A machine crossed a 10/25/50/100 mark (Levels): the loudest of the everyday sounds, it happens rarely.
+function Fx.mark()
+	cue("mark")
+end
+
+-- A mission card finished (Missions); every fifth one pays the big reward and sounds bigger.
+function Fx.mission(big: boolean)
+	cue(if big then "missionBig" else "mission")
+end
+
+-- Surprises: one alert for every arrival, a quiet tick per hit, and a burst that names the kind by ear.
+-- The coin reward itself still flies and rings through Fx.collect, called by Surprises as before.
+function Fx.surprise(kind: string, phase: string)
+	if phase == "start" then
+		if rapid("surprise") then
+			cue("surprise")
+		end
+	elseif phase == "hit" then
+		if rapid("hit") then
+			cue("hit")
+		end
+	elseif phase == "burst" then
+		cue(
+			if kind == "Balloon"
+				then "balloonPop"
+				elseif kind == "Meteor" then "meteorBurst"
+				elseif kind == "Gourmet" then "gourmetGold"
+				elseif kind == "Pinata" then "pinataBurst"
+				else "event"
+		)
+	end
+end
+
+-- The free belt to the wallet just unlocked (Levels): manual collecting is over, once per run.
+function Fx.belt()
+	cue("belt")
 end
 
 function Fx.click()
@@ -278,6 +357,9 @@ Fx.test = {
 	setManual = Loop.setManual,
 	advance = Loop.advance,
 	meter = Audio.meter,
+	sounds = Audio.report,
+	music = Audio.musicState,
+	bus = Audio.busVolume,
 }
 
 return Fx

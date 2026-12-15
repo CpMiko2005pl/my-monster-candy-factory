@@ -59,4 +59,33 @@ assert(catalog.coinsPerTier[5] <= d.coins, "the biggest tier must fit the deskto
 assert(catalog.richShare > 0 and catalog.richShare < 1, "richShare is a fraction")
 assert(catalog.comboMax > 1 and catalog.comboStep > 0 and catalog.comboWindow > 0, "combo settings")
 assert(catalog.workRange > 0, "workRange")
+
+-- Action cues: taps stay quiet and varied, rapid cues are throttled, the Frenzy only retunes the one music player.
+assert(catalog.tapVolume > 0 and catalog.tapVolume <= 0.5, "taps at 10/s must stay quiet")
+assert(catalog.tapJitter > 0 and catalog.tapJitter <= 0.1, "tap pitch varies a little, never wildly")
+assert(catalog.tapMinGap >= 0.03 and catalog.tapMinGap <= 0.1, "tap sounds collapse above a human rate")
+assert(catalog.feverMusicSpeed > 1 and catalog.feverMusicSpeed <= 1.4, "Frenzy music is livelier, not silly")
+assert(catalog.feverMusicVolume >= 1 and catalog.feverMusicVolume <= 1.3, "Frenzy music lifts a little")
+for name, gap in catalog.minGap do
+	assert(catalog.cues[name], `minGap names a cue that does not exist: {name}`)
+	assert(gap > 0 and gap <= 0.25, `minGap {name} out of range`)
+end
+
+local function peak(name: string): number
+	local best = 0
+	for _, layer in catalog.cues[name] do
+		best = math.max(best, catalog.sounds[layer.sound].volume * (layer.volume or 1))
+	end
+	return best
+end
+-- Rare, important moments are louder than sounds that can repeat many times a second.
+for _, big in { "mark", "missionBig", "feverStart", "levelMax" } do
+	assert(peak(big) > peak("hit"), `{big} must stand out over a repeated hit`)
+	assert(peak(big) > catalog.sounds.pop.volume * catalog.tapVolume, `{big} must stand out over a tap`)
+end
+assert(peak("missionBig") >= peak("mission"), "every fifth mission sounds at least as big")
+assert(#catalog.cues.levelMax > #catalog.cues.levelUp, "MAX has more steps than +1")
+for name, layers in catalog.cues do
+	assert(#layers <= m.voices, `{name}: more layers than a phone can play at once`)
+end
 print(`sounds: cues ok`)

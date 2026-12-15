@@ -27,9 +27,9 @@ local function label(parent: Frame, color: Color3, size: number)
 	return l
 end
 
-local function celebrate(card: Frame)
+local function celebrate(card: Frame, big: boolean)
 	local at = card.AbsolutePosition + card.AbsoluteSize / 2
-	Fx.notify()
+	Fx.mission(big)
 	Juice.coins(at, 5)
 	for _, plot in workspace:GetChildren() do
 		if plot:IsA("Model") and plot:GetAttribute("Owner") == player.UserId then
@@ -123,7 +123,7 @@ function Missions.start()
 		local start = kind == "start"
 		if index > 0 and nextIndex > index then
 			fill.Size = UDim2.fromScale(1, 1)
-			celebrate(card)
+			celebrate(card, index % Chain.giftEvery == 0)
 		end
 		if nextIndex ~= index or lastKind ~= kind then
 			local gift = not start and nextIndex % Chain.giftEvery == 0

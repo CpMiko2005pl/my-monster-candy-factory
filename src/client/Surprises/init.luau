@@ -96,7 +96,7 @@ return function(net: any)
 			local model, height = Art.build(kind)
 			model:PivotTo(CFrame.new(position(kind, d, now)))
 			active = { kind = kind, id = id, d = d, model = model, height = height, last = 0, nextHit = 0, impact = 0 }
-			Fx.notify()
+			Fx.surprise(kind, "start")
 			Juice.banner(text(kind))
 			return
 		end
@@ -108,10 +108,11 @@ return function(net: any)
 		if d.phase == "hit" then
 			a.d.hits = d.hits
 			a.impact = now
-			Fx.click()
+			Fx.surprise(kind, "hit")
 			Juice.number(pos + V(0, 2, 0), tostring(d.hits), mint)
 		elseif d.phase == "burst" then
 			label.Visible = false
+			Fx.surprise(kind, "burst")
 			if d.coins > 0 then
 				Fx.collect(pos, 2)
 				Juice.number(pos, "+" .. format(d.coins), gold)

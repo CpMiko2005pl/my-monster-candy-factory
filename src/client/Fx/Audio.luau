@@ -23,6 +23,7 @@ local busyUntil: { [AudioPlayer]: number } = {}
 local musicPlayer: AudioPlayer? = nil
 local works: { Work } = {}
 local volumes = { effects = 1, music = 1 }
+local musicSpeed, musicBoost = 1, 1
 local ticker: RBXScriptConnection? = nil
 
 local function wire(from: Instance, to: Instance)
@@ -72,6 +73,8 @@ function Audio.init(c: Catalog)
 	for key in c.sounds do
 		if key == "music" then
 			local p = newPlayer(key, r)
+			p.PlaybackSpeed = musicSpeed
+			p.Volume = c.sounds.music.volume * musicBoost
 			wire(p, music)
 			musicPlayer = p
 			table.insert(all, p)
@@ -151,6 +154,49 @@ function Audio.stopMusic()
 	if musicPlayer then
 		musicPlayer:Stop()
 	end
+end
+
+-- One music player only: startMusic never starts a second copy, this only retunes the running one.
+function Audio.setMusicSpeed(speed: number, volumeScale: number?)
+	musicSpeed = if speed == speed then math.clamp(speed, 0.5, 2) else 1
+	musicBoost = math.clamp(volumeScale or 1, 0, 1.5)
+	local p = musicPlayer
+	if p then
+		p.PlaybackSpeed = musicSpeed
+		p.Volume = catalog.sounds.music.volume * musicBoost
+	end
+end
+
+function Audio.musicState(): (boolean, number, number)
+	local p = musicPlayer
+	return if p then p.IsPlaying else false, musicSpeed, musicBoost
+end
+
+function Audio.busVolume(name: "effects" | "music"): number
+	return volumes[name]
+end
+
+-- One row per catalog sound, for Studio checks: nobody here can hear, but loading can be proven.
+function Audio.report(): { { key: string, id: number, loaded: boolean, length: number, playing: boolean } }
+	local rows = {}
+	for key, def in catalog.sounds do
+		local p: AudioPlayer? = if key == "music"
+			then musicPlayer
+			elseif voices[key] then voices[key][1]
+			elseif key == "work" and works[1] then works[1].player
+			else nil
+		table.insert(rows, {
+			key = key,
+			id = def.id,
+			loaded = p ~= nil and (p :: any).IsLoaded == true,
+			length = if p then p.TimeLength else 0,
+			playing = if p then p.IsPlaying else false,
+		})
+	end
+	table.sort(rows, function(a, b)
+		return a.key < b.key
+	end)
+	return rows
 end
 
 local function attachListener(): AudioListener?

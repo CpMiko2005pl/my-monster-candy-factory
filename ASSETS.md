@@ -7,6 +7,7 @@ Na razie gra nie używa żadnych zewnętrznych zasobów.
 ## Dźwięki (Efekty)
 
 Wszystkie z Creator Store, konto Roblox (UserId 1), pole „IsPublicDomain: true” w API zasobów, sprawdzone 2026-12-13. Niczego nie wysyłano na konto. Dźwięku nikt jeszcze nie odsłuchał, długość wczytaną w Studio podaje `docs/EFEKTY.md`.
+Sygnały planu Akcja (Szał, poziomy, progi, misje, niespodzianki, taśma) składają się wyłącznie z tych samych identyfikatorów, różnymi wysokościami i odstępami — bez nowych zasobów. Lista zdarzeń: `docs/DZWIEKI.md`.
 
 | Klucz | Identyfikator | Nazwa | Autor | Licencja |
 | --- | --- | --- | --- | --- |

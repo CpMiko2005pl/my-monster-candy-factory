@@ -25,7 +25,6 @@ local player = Players.LocalPlayer
 local gold = Color3.fromHex("FFCA44")
 local hot = Color3.fromHex("FF6FB5")
 local minGap = 1 / 12 -- a real finger cannot do more, an auto clicker only wastes its own effects
-local feverMusic = 1.2 -- music speed during a Frenzy
 local cheerEvery = 2.2 -- seconds between the dances of the monsters during a Frenzy
 local mobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
@@ -297,10 +296,10 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 				Juice.banner(line, hot)
 				Juice.shake(0.3)
 				meter.bump(1)
-				setMusicSpeed(feverMusic)
+				Fx.fever(true)
 				nextCheer = now + 0.4
 			elseif wasFever and not fever then
-				setMusicSpeed(1)
+				Fx.fever(false)
 			end
 			wasFever = fever
 			if fever and factory and now >= nextCheer then
