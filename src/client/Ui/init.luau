@@ -142,6 +142,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	gui.Parent = playerGui
 	local root = box(gui, "Safe", 0, 0, 0, 0, nil)
 	root.Size = UDim2.fromScale(1, 1)
+	local stopHearts = require(script.LayoutHearts)(root)
 	local hud = box(root, "HUD", 0, 0, 0, 0, nil)
 	local wallet = box(hud, "Wallet", 10, 8, 174, 56, ink, 20)
 	A.stroke(wallet, cream, 2)
@@ -759,6 +760,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		displayNext()
 	end
 	function handle.destroy()
+		stopHearts()
 		if animation then
 			animation:Cancel()
 		end
