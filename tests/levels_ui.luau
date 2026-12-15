@@ -2,6 +2,16 @@
 local L = require("../src/shared/Levels")
 local Offers = require("../src/client/Levels/Offers")
 local c = require("@lune/serde").decode("json", require("@lune/fs").readFile("src/shared/Purchases.json"))
+local first, early = c.purchases[1].id, c.purchases[3].id
+local mixed =
+	{ count = 1, levels = { [first] = 1, [early] = 1 }, ahead = { [early] = true }, rebirths = 0, coins = 1e6 }
+local offers = Offers.list(c, mixed, -1, 1, 0)
+assert(#offers == 2 and offers[2].id == early and offers[2].n == c.levels.per - 1)
+for _, row in offers do
+	local probe = table.clone(mixed)
+	assert(L.buy(c, probe, row.id, -1) == row.n)
+	assert(math.abs(row.gain - (L.rate(c, probe) - L.rate(c, mixed))) < 1e-6)
+end
 for _, count in { 0, 1, 3, 12, #c.purchases } do
 	local p: any = { count = count, levels = {}, rebirths = 2, coins = 0 }
 	for i = 1, count do

@@ -75,11 +75,12 @@ return function(gui: PlayerGui, m: Model, c: any, scope: any)
 				continue
 			end
 			local top = camera:WorldToViewportPoint(part.Position + Vector3.new(0, if k == 0 then 6 else 3.2, 0))
+			local margin = if small and view.X >= 610 then 146 else 4
 			local r = {
-				x = math.clamp(point.X, w / 2 + 4, view.X - w / 2 - 4),
+				x = math.clamp(point.X, w / 2 + margin, view.X - w / 2 - margin),
 				y = math.clamp(
 					top.Y - h / 2,
-					math.min(view.Y - h / 2 - 4, if small then 123 else 156),
+					math.min(view.Y - h / 2 - 4, if small then 152 else 156),
 					view.Y - h / 2 - 4
 				),
 				w = w,

@@ -12,16 +12,10 @@ local t = require(client.Language).t
 local short = require(shared.Format)
 local offset = UDim2.fromOffset
 local V = Vector3.new
-local function tag(gui: PlayerGui, id: string, actions: any)
-	local board = Instance.new("BillboardGui")
-	board.Name = "LevelTag"
-	board.AlwaysOnTop = true
-	board.LightInfluence = 0
-	board.Active = true
-	board.ResetOnSpawn = false
-	board.Enabled = false
-	board.Size = offset(158, 70)
-	board.Parent = gui
+local function tag(gui: ScreenGui, id: string, actions: any)
+	local board = A.box(gui, id, 0, 0, 158, 70, nil)
+	board.AnchorPoint = Vector2.new(0.5, 0.5)
+	board.Visible = false
 	local base = A.box(board, "Sign", 4, 6, 150, 60, A.ink, 14)
 	A.stroke(base, A.cream, 2)
 	local buy, text = W.button(base, "Buy", A.mint, 17, function()
@@ -88,6 +82,16 @@ end
 
 return function(gui: PlayerGui, m: Model, c: any, scope: any, actions: any)
 	local signs = {}
+	local layer = Instance.new("ScreenGui")
+	layer.Name = "LevelTag"
+	layer.ScreenInsets = Enum.ScreenInsets.None
+	layer.ResetOnSpawn = false
+	layer.AutoLocalize = false
+	layer.DisplayOrder = 2
+	layer.Parent = gui
+	scope.add(function()
+		layer:Destroy()
+	end)
 
 	local nextCandy = 0
 	local cursor = 0
@@ -96,7 +100,7 @@ return function(gui: PlayerGui, m: Model, c: any, scope: any, actions: any)
 			local gate = specs == Line.gates
 			local at = m:GetPivot() * CFrame.new(spec.x, if gate then 4.96 else 5.94, if gate then 2.61 else -6)
 			local pos = at.Position + V(0, if gate then 2.65 else 3.2, 0)
-			local board, update = tag(gui, spec.id, actions)
+			local board, update = tag(layer, spec.id, actions)
 			local decor = Instance.new("Folder")
 			decor.Name = "LevelTrim"
 			decor.Parent = m
@@ -148,28 +152,19 @@ return function(gui: PlayerGui, m: Model, c: any, scope: any, actions: any)
 			local board = s.board
 			local item = s.row and m:FindFirstChild(s.id)
 			local enabled = false
-			if item and not hidden and s.distance < (if small then 26 else 38) then
+			if item and not hidden and s.distance < (if small then 32 else 42) then
 				local point, on = camera:WorldToViewportPoint(s.pos)
-				local r = { x = point.X, y = point.Y, w = 156, h = 72 }
-				if
-					on
-					and r.x > 78
-					and r.x < view.X - 78
-					and r.y > 98
-					and r.y < view.Y - 40
-					and Layout.free(used, r)
-				then
-					local anchor = item:FindFirstChild(if s.gate then "Arm" else "Boot")
-					if anchor and anchor:IsA("BasePart") then
-						table.insert(used, r)
-						board.Adornee = anchor
-						local hop = if s.row.ready then math.abs(math.sin(now * 3.5)) * 0.26 else 0
-						board.StudsOffsetWorldSpace = s.pos - anchor.Position + V(0, hop, 0)
-						enabled = true
-					end
+				local x = point.X
+				local y = math.max(point.Y, if small then 157 else 150)
+				local r = { x = x, y = y, w = 156, h = 72 }
+				if on and x > 80 and x < view.X - 80 and y < view.Y - 40 and Layout.free(used, r) then
+					table.insert(used, r)
+					local hop = if s.row.ready then math.abs(math.sin(now * 3.5)) * 5 else 0
+					board.Position = offset(x, y - hop)
+					enabled = true
 				end
 			end
-			board.Enabled = enabled
+			board.Visible = enabled
 		end
 		if now >= nextCandy and Quality.level > 1 and not hidden then
 			nextCandy = now + 1.5

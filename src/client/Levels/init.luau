@@ -96,7 +96,15 @@ return function(gui: PlayerGui, net: any)
 	end)
 	open.Size = UDim2.fromOffset(106, 50)
 	open.Visible = false
+	local module = client.Ui:FindFirstChild("Layout")
+	local hudLayout = if module and module:IsA("ModuleScript") then require(module) else nil
 	local function layout()
+		if hudLayout and entry.AbsoluteSize.X > 0 then
+			local rect = hudLayout.compute(entry.AbsoluteSize.X, entry.AbsoluteSize.Y).upgrade
+			open.Position = UDim2.fromOffset(rect.x, rect.y)
+			open.Size = UDim2.fromOffset(rect.w, rect.h)
+			return
+		end
 		open.Position = if entry.AbsoluteSize.X < 530 then UDim2.fromOffset(76, 191) else UDim2.fromOffset(76, 118)
 	end
 	layout()
@@ -258,6 +266,24 @@ return function(gui: PlayerGui, net: any)
 			local camera = workspace.CurrentCamera
 			if camera then
 				table.clear(used)
+				local view = camera.ViewportSize
+				local small = view.Y < 550 or view.X < 800
+				table.insert(used, { x = view.X / 2, y = 52, w = view.X, h = 104 })
+				table.insert(used, { x = 95, y = 114, w = 190, h = 112 })
+				if small then
+					for _, x in { 70, view.X - 70 } do
+						table.insert(used, { x = x, y = view.Y - 62, w = 140, h = 124 })
+					end
+				end
+				if open.Visible then
+					local center = open.AbsolutePosition + open.AbsoluteSize / 2
+					table.insert(used, {
+						x = center.X,
+						y = center.Y + game:GetService("GuiService"):GetGuiInset().Y,
+						w = open.AbsoluteSize.X,
+						h = open.AbsoluteSize.Y,
+					})
+				end
 				local hidden = screen.Enabled or not reachable
 				pads(camera, used, player:GetAttribute("Coins") or 0, hidden)
 				step(camera, used, hidden)

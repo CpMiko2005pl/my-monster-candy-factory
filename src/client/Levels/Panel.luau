@@ -103,6 +103,23 @@ return function(gui: PlayerGui, actions: any)
 	local all, caption = W.button(panel, "All", A.mint, 19, actions.all)
 	all.Position = UDim2.new(0, 10, 1, -55)
 	all.Size = UDim2.new(1, -20, 0, 46)
+	local function layout()
+		local compact = panel.AbsoluteSize.Y < 350 and panel.AbsoluteSize.X >= 410
+		title.Size = if compact then UDim2.new(0.26, -18, 0, 42) else UDim2.new(0.46, -18, 0, 42)
+		wallet.Position = UDim2.new(if compact then 0.26 else 0.46, 0, 0, 6)
+		wallet.Size = if compact then UDim2.new(0.20, -6, 0, 42) else UDim2.new(0.54, -64, 0, 42)
+		for i, n in { 1, 10, -1 } do
+			local b = modes[n]
+			b.Position = if compact
+				then UDim2.new(0.46 + (i - 1) * 0.18, -(i - 1) * 20, 0, 5)
+				else UDim2.new((i - 1) / 3, 12 - (i - 1) * 5, 0, 55)
+			b.Size = if compact then UDim2.new(0.18, -28, 0, 44) else UDim2.new(1 / 3, -14, 0, 44)
+		end
+		list.Position = offset(6, if compact then 56 else 106)
+		list.Size = UDim2.new(1, -12, 1, if compact then -118 else -168)
+	end
+	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	layout()
 	local cards = {}
 	local function draw(rows: any, best: any, coins: number, mode: number, running: boolean, near: boolean)
 		W.set(title, t("lvTitle"))

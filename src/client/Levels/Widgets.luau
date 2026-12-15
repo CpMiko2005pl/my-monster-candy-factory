@@ -42,6 +42,7 @@ function W.button(parent: Instance, name: string, color: Color3, size: number, a
 	caption.Position = UDim2.fromOffset(4, 2)
 	caption.Size = UDim2.new(1, -8, 1, -4)
 	b.Parent = parent
+	local layer = b:FindFirstAncestorWhichIsA("ScreenGui")
 	local repeated = false
 	if hold then
 		b.InputBegan:Connect(function(input)
@@ -58,12 +59,16 @@ function W.button(parent: Instance, name: string, color: Color3, size: number, a
 				and input.UserInputState ~= Enum.UserInputState.Cancel
 				and (input.Position - start).Magnitude < 14
 			do
-				if not b.Interactable then
+				if
+					not b.Interactable
+					or (layer and not layer.Enabled)
+					or (parent:IsA("GuiObject") and not parent.Visible)
+				then
 					break
 				end
 				repeated = true
 				activate()
-				task.wait(0.13)
+				task.wait(0.16)
 			end
 		end)
 	end
