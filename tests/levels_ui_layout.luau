@@ -1,6 +1,15 @@
 --!strict
 local layout = require("../src/client/Levels/Layout")
 local hud = require("../src/client/Ui/Layout")
+local phone = layout.reserve(hud.compute(705, 280), 47, 58)
+table.insert(phone, { x = 330, y = 65, w = 150, h = 122 })
+for _, x in { 330, 400 } do
+	local sign = { x = x, y = 157, w = 154, h = 68 }
+	assert(layout.place(phone, sign, 338, 705, 175))
+	for i = 1, #phone - 1 do
+		assert(layout.free({ phone[i] }, sign))
+	end
+end
 for _, size in { { 705, 338 }, { 667, 320 }, { 1450, 764 } } do
 	local w, h = size[1], size[2]
 	local map = hud.compute(w, h - 58)

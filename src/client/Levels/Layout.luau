@@ -59,6 +59,23 @@ function Layout.place(used: { Rect }, r: Rect, height: number, width: number?, r
 			end
 		end
 	end
+	-- A narrow phone can leave a gap between the goal and joystick beside the avatar.
+	if best == math.huge and limit > 0 then
+		for _, zone in used do
+			local cy = zone.y + (zone.h + r.h) / 2 + 8
+			if cy + r.h / 2 > height then
+				continue
+			end
+			for _, side in used do
+				local dx = (side.w + r.w) / 2 + 7
+				probe(side.x - dx, cy)
+				probe(side.x + dx, cy)
+			end
+			if best < math.huge then
+				break
+			end
+		end
+	end
 	r.x, r.y = bx, by
 	if best == math.huge then
 		return false
