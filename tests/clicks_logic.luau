@@ -17,18 +17,21 @@ end
 -- Charging: quick tapping fills the bar in a few seconds.
 local s = Logic.new(0)
 local started = untilFever(s, 0, 0.25, 30)
-assert(started and started < 8, "4 taps/s must start a Frenzy within 8 s")
-assert(Logic.isFever(s, started + 11.9) and not Logic.isFever(s, started + 12.1))
+assert(started and started < 12, "4 taps/s must start a Frenzy within 12 s")
+assert(
+	Logic.isFever(s, started + Config.feverSeconds - 0.1) and not Logic.isFever(s, started + Config.feverSeconds + 0.1)
+)
 
 -- The bar drains in a straight line during the Frenzy, then empties and waits.
-Logic.settle(s, started + 6)
+Logic.settle(s, started + Config.feverSeconds / 2)
 assert(math.abs(s.combo - 50) < 0.01, `half way through the bar is {s.combo}`)
-Logic.settle(s, started + 12.5)
+local over = started + Config.feverSeconds + 0.5
+Logic.settle(s, over)
 assert(s.combo == 0)
-assert(Logic.waiting(s, started + 12.5) > 4 and Logic.waiting(s, started + 17.1) == 0)
-Logic.tap(s, started + 13, 3)
+assert(Logic.waiting(s, over) > Config.cooldown - 1 and Logic.waiting(s, over + Config.cooldown) == 0)
+Logic.tap(s, over + 3, 3)
 assert(s.combo == 0, "taps during the cooldown must not charge")
-Logic.tap(s, started + 18, 1)
+Logic.tap(s, over + Config.cooldown + 1, 1)
 assert(s.combo > 0, "charging works again after the cooldown")
 
 -- Taps during a Frenzy never add to the bar or restart it.
@@ -42,7 +45,7 @@ assert(f.feverUntil == until0 and f.fevers == 1)
 
 -- Idle: nothing drains during the grace time, then the bar falls slowly.
 local d = Logic.new(0)
-Logic.tap(d, 0, 4)
+Logic.tap(d, 0, 8)
 assert(d.combo == 20)
 Logic.settle(d, Config.grace - 0.01)
 assert(d.combo == 20)
@@ -66,9 +69,20 @@ for _, start in { 0, 20, 45, 59, 80, 100 } do
 	local when = untilFever(p, start, 1.1, 120)
 	assert(when and when <= 120, `slow clicking from {start} s: first Frenzy {when}`)
 end
--- ...and a few taps now and then do not charge forever either: nothing happens without enough clicking.
+-- ...and a few taps now and then do not charge the bar: only the guarantee starts the first Frenzy, never earlier.
 local lazy = Logic.new(0)
-assert(untilFever(lazy, 0, 3, 120) == nil, "a tap every 3 s must not reach a Frenzy")
+local lazyAt = untilFever(lazy, 0, 3, 120)
+assert(lazyAt and lazyAt >= Config.guaranteeAfter and lazyAt <= 120, `a tap every 3 s: first Frenzy {lazyAt}`)
+-- The guarantee is for the first Frenzy only: a later lazy player waits for the bar like everybody else.
+local later = Logic.new(0)
+Logic.tap(later, 0, 40)
+assert(later.fevers == 1)
+assert(untilFever(later, Config.feverSeconds + Config.cooldown + 1, 3, 400) == nil, "no second guaranteed Frenzy")
+-- A Frenzy is rare: with the fastest clicking the cycle is at least 50 s.
+local fast = Logic.new(0)
+local first = untilFever(fast, 0, 0.1, 30) :: number
+local second = untilFever(fast, first + 1, 0.1, 200) :: number
+assert(second - first >= 50, `the second Frenzy came {second - first} s after the first`)
 
 -- Sound pitch climbs with the bar and never falls.
 local last = 0
@@ -80,5 +94,5 @@ end
 assert(Logic.pitch(Logic.step(0)) == 1 and Logic.pitch(Logic.step(Config.comboMax)) > 3.5)
 
 -- A tap is worth a fixed share of income.
-assert(Logic.value(100, false) == 12.5 and Logic.value(100, true) == 30 and Logic.value(-5, false) == 0)
+assert(Logic.value(100, false) == 10 and Logic.value(100, true) == 25 and Logic.value(-5, false) == 0)
 print("clicks logic ok")

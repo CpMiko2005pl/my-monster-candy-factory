@@ -71,17 +71,24 @@ assert(humanFever <= (Config.feverCap * (humanTime + 1) + Config.bank) * rate, `
 assert(botCalm <= (Config.cap * 60 + Config.bank) * rate, `bot calm {botCalm}`)
 assert(bot.coins <= human.coins * 1.1 + rate, `the bot earned {bot.coins}, a fast player {human.coins}`)
 assert(fat.coins <= human.coins * 1.1 + rate, `packets of 1000 earned {fat.coins}`)
--- Clicking is worth real money but never more than the contract: half of income, three times in a Frenzy.
-assert(humanCalm > 0.3 * rate * 20, "clicking must pay something")
+-- Clicking is worth real money but never more than the contract: 40% of income, double in a Frenzy.
+assert(humanCalm > 0.25 * rate * 20, "clicking must pay something")
 
--- Frenzy pays, but capped at 3x income for its 12 s (plus the bank).
+-- Balance over 10 minutes: the fastest clicker adds at most 40% of income outside a Frenzy and under double overall.
+local long, longCalm, longFever, longTime = run(4, { 2, 3 }, 600)
+assert(longCalm <= 0.4 * rate * (600 - longTime) + Config.bank * rate * 2, `calm share {longCalm / (rate * 600)}`)
+assert(long.coins <= 0.9 * rate * 600, `the fast clicker added {long.coins / (rate * 600)} of income`)
+assert(longTime <= 600 * 0.25, `Frenzy ran {longTime} s of 600`)
+assert(long.service.state(long.player).fevers >= 8, "a Frenzy still comes about once a minute")
+
+-- Frenzy pays, but capped at 2x income for its 10 s (plus the bank).
 local f = world(rate)
 local before = f.coins
 for _ = 1, 400 do
 	f.clock += 0.05
 	f.service.tap(f.player, 1)
 end
-assert(f.coins - before <= (Config.cap * 20 + Config.feverCap * 12 + 2 * Config.bank) * rate)
+assert(f.coins - before <= (Config.cap * 20 + Config.feverCap * Config.feverSeconds + 2 * Config.bank) * rate)
 
 -- A stranger (not allowed: wrong plot, dead, too far, session not active) gets nothing and keeps no state.
 local s = world(rate)
@@ -120,7 +127,7 @@ for _ = 1, 100 do
 end
 assert(p.attrs.FeverUntil and p.attrs.FeverUntil > 5e6 + p.clock, "FeverUntil is in server time")
 assert(p.attrs.Combo == 100)
-p.clock += 13
+p.clock += Config.feverSeconds + 1
 p.service.step()
 assert(p.attrs.FeverUntil == 0 and p.attrs.Combo == 0)
 

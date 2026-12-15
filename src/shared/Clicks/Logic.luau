@@ -79,6 +79,9 @@ function Logic.tap(s: State, now: number, n: number): boolean
 	end
 	s.lastTap = now
 	s.combo += gainOf(s, now) * n
+	if s.fevers == 0 and now - s.joined >= Config.guaranteeAfter then
+		s.combo = Config.comboMax
+	end
 	if s.combo >= Config.comboMax then
 		s.combo = Config.comboMax
 		s.feverUntil = now + Config.feverSeconds

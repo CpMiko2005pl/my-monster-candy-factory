@@ -1,6 +1,7 @@
 --!strict
 -- Tapping your own machines: the machine squashes, spits an extra candy, a number pops up, the sound climbs with the
 -- combo. Works with mouse, finger, gamepad and holding. The server decides about money (src/server/Clicks).
+-- The combo bar (Meter), the hand for new players (Hint) and the look of Sugar Frenzy live here too.
 -- Clicks.start(send) returns the function that stops everything.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -10,15 +11,23 @@ local Config = require(shared:WaitForChild("Clicks"):WaitForChild("Config"))
 local Logic = require(shared:WaitForChild("Clicks"):WaitForChild("Logic"))
 local S = require(shared:WaitForChild("Settings"))
 local short = require(shared:WaitForChild("Format"))
+local Purchases = require(shared:WaitForChild("Purchases"))
 local Fx = require(script.Parent.Fx)
 local FactoryFx = require(script.Parent.FactoryFx)
 local Juice = require(script.Parent.Juice)
+local Language = require(script.Parent.Language)
+local Hint = require(script.Hint)
+local Meter = require(script.Meter)
+local Text = require(script.Text)
 
 local Clicks = {}
 local player = Players.LocalPlayer
 local gold = Color3.fromHex("FFCA44")
 local hot = Color3.fromHex("FF6FB5")
 local minGap = 1 / 12 -- a real finger cannot do more, an auto clicker only wastes its own effects
+local feverMusic = 1.2 -- music speed during a Frenzy
+local cheerEvery = 2.2 -- seconds between the dances of the monsters during a Frenzy
+local mobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 local function ownFactory(): Model?
 	for i = 1, S.plots do
@@ -51,6 +60,17 @@ local function nearest(factory: Model, point: Vector3): Model?
 	return best
 end
 
+-- The machine bought first (the one a new player should tap).
+local function firstMachine(factory: Model): Model?
+	for _, item in Purchases.purchases do
+		local m = factory:FindFirstChild(item.id)
+		if isMachine(m) then
+			return m :: Model
+		end
+	end
+	return nearest(factory, factory:GetPivot().Position)
+end
+
 -- The machine under a screen point of your own factory. Pad and pile are not machines.
 local function pick(factory: Model, input: InputObject): (Model?, Vector3?)
 	local camera = workspace.CurrentCamera
@@ -76,6 +96,15 @@ local function pick(factory: Model, input: InputObject): (Model?, Vector3?)
 	return machine, hit.Position
 end
 
+-- The music is the AudioPlayer "music" that Fx creates in SoundService.FxAudio: it plays faster during a Frenzy.
+local function setMusicSpeed(speed: number)
+	local folder = game:GetService("SoundService"):FindFirstChild("FxAudio")
+	local music = folder and folder:FindFirstChild("music")
+	if music and music:IsA("AudioPlayer") then
+		music.PlaybackSpeed = speed
+	end
+end
+
 function Clicks.start(send: (string, ...any) -> ()): () -> ()
 	local state = Logic.new(os.clock())
 	local pending = 0
@@ -85,6 +114,12 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 	local connections: { RBXScriptConnection } = {}
 	local held: { input: InputObject, since: number, nextTap: number, start: Vector2? }? = nil
 	local feverFactory: Model? = nil
+	local meter = Meter.new()
+	local hint = Hint.new()
+	local factoryCache: Model? = nil
+	local factoryAt = -1e9
+	local wasFever = false
+	local nextCheer = 0
 
 	local function serverNow(): number
 		return workspace:GetServerTimeNow()
@@ -95,6 +130,9 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 		local untilServer = player:GetAttribute("FeverUntil")
 		local now = os.clock()
 		if type(untilServer) == "number" and untilServer > serverNow() then
+			if now >= state.feverUntil then
+				state.fevers += 1
+			end
 			state.feverUntil = now + (untilServer - serverNow())
 			state.cooldownUntil = state.feverUntil + Config.cooldown
 		elseif now < state.feverUntil then
@@ -126,7 +164,13 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 		end
 		lastTap = now
 		taps += 1
-		Logic.tap(state, now, 1)
+		if Logic.tap(state, now, 1) then
+			-- Only the server starts a Frenzy: keep the bar full until its word arrives.
+			state.feverUntil, state.cooldownUntil = 0, 0
+			state.fevers -= 1
+			state.combo = Config.comboMax
+		end
+		meter.bump(0.45)
 		local fever = now < state.feverUntil
 		local step = if fever then #Config.scale - math.random(0, 2) else Logic.step(state.combo)
 		Fx.tap(Logic.pitch(step))
@@ -205,7 +249,7 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 
 	table.insert(
 		connections,
-		RunService.Heartbeat:Connect(function()
+		RunService.Heartbeat:Connect(function(dt)
 			local now = os.clock()
 			local h = held
 			if h and now >= h.nextTap then
@@ -229,8 +273,12 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 				pending -= count
 				send("Tap", count)
 			end
-			-- The belt races for as long as the server says the Frenzy lasts.
-			local factory = ownFactory()
+			-- The belt races, the music speeds up and the monsters dance for as long as the server says the Frenzy lasts.
+			if now - factoryAt > 0.5 then
+				factoryAt = now
+				factoryCache = ownFactory()
+			end
+			local factory = factoryCache
 			local fever = now < state.feverUntil
 			if feverFactory and feverFactory ~= factory then
 				FactoryFx.fever(feverFactory, false)
@@ -240,6 +288,31 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 				FactoryFx.fever(factory, fever)
 				feverFactory = if fever then factory else nil
 			end
+			if fever and not wasFever then
+				local line = Text.get(Language.get(), "fever")
+				Juice.banner(line, hot)
+				Juice.shake(0.3)
+				meter.bump(1)
+				setMusicSpeed(feverMusic)
+				nextCheer = now + 0.4
+			elseif wasFever and not fever then
+				setMusicSpeed(1)
+			end
+			wasFever = fever
+			if fever and factory and now >= nextCheer then
+				nextCheer = now + cheerEvery * (if mobile then 1.4 else 1)
+				Juice.cheer(factory.Parent :: Instance)
+			end
+			Logic.settle(state, now)
+			meter.step(dt, {
+				combo = state.combo,
+				fever = fever,
+				left = math.max(0, state.feverUntil - now),
+				waiting = Logic.waiting(state, now),
+				active = now - lastTap < 4,
+			})
+			local newbie = taps < Config.hintTaps and (player:GetAttribute("Rebirths") or 0) == 0 and income() > 0
+			hint.step(dt, if newbie and factory then firstMachine(factory) else nil)
 		end)
 	)
 
@@ -250,6 +323,11 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 		if feverFactory then
 			FactoryFx.fever(feverFactory, false)
 		end
+		if wasFever then
+			setMusicSpeed(1)
+		end
+		meter.destroy()
+		hint.destroy()
 	end
 end
 
