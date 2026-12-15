@@ -26,7 +26,9 @@ end
 if not pick then
 	return { error = "brak telefonu na liście urządzeń" }
 end
-service:SetOrientationAsync(Enum.ScreenOrientation.LandscapeLeft)
+-- the device first: orientation can only be set once a phone is simulated
 service:SetDeviceAsync(pick.id)
+task.wait(0.5)
+service:SetOrientationAsync(Enum.ScreenOrientation.LandscapeLeft)
 task.wait(0.5)
 return { device = pick.info.Name, width = pick.info.Width, height = pick.info.Height }
