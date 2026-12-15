@@ -15,9 +15,9 @@ for i = 0, #items do
 			== (
 				if i == 0
 					then 0
-					elseif i < 4 then 1
-					elseif i < 7 then 2
-					elseif i < 10 then 3
+					elseif i < 3 then 1
+					elseif i < 5 then 2
+					elseif i < 9 then 3
 					elseif i < 12 then 4
 					elseif i < 14 then 5
 					elseif i < 17 then 6

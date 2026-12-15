@@ -34,9 +34,10 @@ assert(player:GetAttribute("Coins") == p.coins, "Coins attribute not updated")
 fire("strawberry_machine", 10)
 assert(level("strawberry_machine") == 12)
 fire("strawberry_machine", -1)
-assert(level("strawberry_machine") == 25, "MAX did not stop at the cap of 25")
+local top = c.levels.per * 5 -- five purchases: the first item may go 5 x per levels
+assert(level("strawberry_machine") == top, `MAX did not stop at the cap of {top}`)
 fire("strawberry_machine", -1)
-assert(level("strawberry_machine") == 25)
+assert(level("strawberry_machine") == top)
 world.tick(1)
 assert(player:GetAttribute("Income") > income, "income did not rise after levels")
 

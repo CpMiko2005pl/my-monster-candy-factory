@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local shared = game:GetService("ReplicatedStorage").Shared
 local E = require(shared.Economy)
+local PurchaseOrder = require(shared.PurchaseOrder)
 local C = require(shared.Purchases)
 local S = require(shared.Settings)
 local Session = require(script.Parent.Session)
@@ -308,6 +309,8 @@ local function join(player: Player)
 	end
 	if
 		not Session.load(session, E.new, function(p)
+			-- Saves from an older purchase order keep exactly the items they owned (docs/GRYWALNOSC.md point 8).
+			PurchaseOrder.migrate(C, p)
 			return Profile.valid(C, p) and Social.valid(p.social)
 		end, function()
 			return not e.leaving and player.Parent == Players
@@ -325,6 +328,7 @@ local function join(player: Player)
 	if e.leaving then
 		return
 	end
+	PurchaseOrder.migrate(C, session.data) -- a new save gets the current order stamp
 	Profile.prepare(session.data, player.LocaleId)
 	step()
 	if playground then

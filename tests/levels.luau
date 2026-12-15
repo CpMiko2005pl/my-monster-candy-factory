@@ -4,7 +4,7 @@ local L = require("../src/shared/Levels")
 local E = require("../src/shared/Economy")
 local c = require("@lune/serde").decode("json", require("@lune/fs").readFile("src/shared/Purchases.json"))
 local r = c.levels
-assert(r and r.max == 100 and r.per == 5 and #r.marks == 4, "levels block missing in Purchases.json")
+assert(r and r.max == 100 and r.per == 6 and #r.marks == 4, "levels block missing in Purchases.json")
 for i, item in c.purchases do
 	assert(type(item.level) == "number" and item.level > 0, "no level price for " .. item.id)
 	if i > 1 then
@@ -21,13 +21,13 @@ local plain = table.clone(c)
 plain.levels = nil
 local p = E.new()
 p.count = 5
-assert(near(E.rate(plain, p), (2 + 6) * 1.5 * 1.5 * 1.1))
+assert(near(E.rate(plain, p), (2 + 6 + 20) * 1.5 * 1.5))
 assert(near(E.rate(c, p), E.rate(plain, p)), "level 1 changes income")
 assert(L.buy(plain, p, "strawberry_machine", 1) == 0)
 
 -- Caps: the newest purchase stops at `per`, each later purchase unlocks `per` more, never above max.
-assert(L.cap(c, 5, 5) == 5 and L.cap(c, 5, 4) == 10 and L.cap(c, 5, 1) == 25)
-assert(L.cap(c, 24, 1) == 100 and L.cap(c, 24, 24) == 5 and L.cap(c, 5, 6) == 1 and L.cap(c, 5, 0) == 1)
+assert(L.cap(c, 5, 5) == 6 and L.cap(c, 5, 4) == 12 and L.cap(c, 5, 1) == 30)
+assert(L.cap(c, 24, 1) == 100 and L.cap(c, 24, 24) == 6 and L.cap(c, 5, 6) == 1 and L.cap(c, 5, 0) == 1)
 
 -- Prices grow by `growth` per level and by the rebirth price growth.
 p.coins = 0
@@ -50,17 +50,17 @@ local total, n = L.quote(c, p, 1, 10)
 assert(n == 10)
 assert(L.buy(c, p, "strawberry_machine", 10) == 10 and L.get(p, "strawberry_machine") == 11)
 assert(before - p.coins == total, "LevelUp(10) did not cost the quoted sum")
-assert(L.buy(c, p, "strawberry_machine", -1) == 14 and L.get(p, "strawberry_machine") == 25)
+assert(L.buy(c, p, "strawberry_machine", -1) == 19 and L.get(p, "strawberry_machine") == 30)
 assert(L.buy(c, p, "strawberry_machine", 1) == 0, "went past the cap")
-assert(L.buy(c, p, "lime_machine", -1) == 9 and L.get(p, "lime_machine") == 10)
+assert(L.buy(c, p, "lime_machine", -1) == 17 and L.get(p, "lime_machine") == 18)
 assert(L.buy(c, p, "sprinkle_shaker", 1) == 0, "levelled an item that was not bought")
 assert(L.buy(c, p, "nothing", 1) == 0 and L.buy(c, p, 1, 1) == 0)
 assert(L.quote(c, p, 1, 5) == 0, "quote past the cap is not empty")
 
 -- The table is replaced, not edited: a save in flight keeps the old levels.
 local snapshot = table.clone(p)
-assert(L.buy(c, p, "striped_walls", 1) == 1)
-assert(snapshot.levels ~= p.levels and snapshot.levels.striped_walls == nil)
+assert(L.buy(c, p, "sugar_glazer", 1) == 1)
+assert(snapshot.levels ~= p.levels and snapshot.levels.sugar_glazer == nil)
 
 -- Income: +step per machine level, gates add to one shared pool, milestones double.
 assert(near(L.machine(c, 1), 1) and near(L.machine(c, 9), 1.8) and near(L.machine(c, 10), 1.9 * 2))
@@ -75,10 +75,10 @@ local q = {
 	levels = {
 		strawberry_machine = 25,
 		lime_machine = 10,
-		striped_walls = 2,
+		sugar_glazer = 2,
 	},
 }
-local expected = (2 * L.machine(c, 25) + 6 * L.machine(c, 10)) * 1.5 * 1.5 * 1.1 * (1 + L.gate(c, 2))
+local expected = (2 * L.machine(c, 25) + 6 * L.machine(c, 10) + 20) * 1.5 * 1.5 * (1 + L.gate(c, 2))
 assert(near(E.rate(c, q), expected), "rate with levels")
 q.rebirths = 1
 assert(near(E.rate(c, q), expected * (1 + c.rebirth.incomeBonus)))
@@ -137,15 +137,15 @@ local coins = a.coins
 assert(E.buy(c, a, early.id) and a.count == 2 and a.ahead[early.id] == true and coins - a.coins == cost)
 assert(not E.buy(c, a, early.id), "bought the same item twice")
 assert(L.owned(c, a, 4) and L.cap(c, a, 4) == r.per and L.cap(c, 2, 4) == 1)
-assert(near(E.rate(c, a), (2 + 6) * 1.5), "early item not in income")
+assert(near(E.rate(c, a), 2 * 1.5 * c.purchases[4].value), "early item not in income")
 assert(L.buy(c, a, early.id, -1) == r.per - 1, "early item levels")
 assert(E.valid(c, a))
 local held = a.ahead
 assert(
-	E.buy(c, a, "sugar_glazer") and a.count == 4 and a.ahead == nil and held[early.id],
+	E.buy(c, a, c.purchases[3].id) and a.count == 4 and a.ahead == nil and held[early.id],
 	"next item did not join the early one"
 )
-for _, bad in { { sugar_glazer = true }, { [early.id] = 1 }, { nope = true } } :: { any } do
+for _, bad in { { [c.purchases[3].id] = true }, { [early.id] = 1 }, { nope = true } } :: { any } do
 	local b = table.clone(a)
 	b.count = 2
 	b.ahead = bad
