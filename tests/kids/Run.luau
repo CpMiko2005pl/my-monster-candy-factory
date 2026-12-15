@@ -326,10 +326,6 @@ local function stepTrip()
 		trip = nil
 	end
 end
-local function walking(): boolean
-	return trip ~= nil and trip.phase ~= "wait"
-end
-
 -- Taps, sent like the real client: a packet every 0.25 s with at most maxPerPacket taps in it.
 local tapAcc = 0
 local maluchRate, maluchRateUntil = 0, 0
