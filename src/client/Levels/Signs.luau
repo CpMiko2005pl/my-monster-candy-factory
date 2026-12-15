@@ -83,19 +83,8 @@ local function decorate(parent: Instance, at: CFrame, stage: number, gate: boole
 	end
 end
 
-return function(gui: PlayerGui, m: Model, c: any, scope: any, actions: any)
+return function(layer: ScreenGui, m: Model, c: any, scope: any, actions: any)
 	local signs = {}
-	local layer = Instance.new("ScreenGui")
-	layer.Name = "LevelTag"
-	layer.ScreenInsets = Enum.ScreenInsets.None
-	layer.ResetOnSpawn = false
-	layer.AutoLocalize = false
-	layer.DisplayOrder = 2
-	layer.Parent = gui
-	scope.add(function()
-		layer:Destroy()
-	end)
-
 	local nextCandy = 0
 	local cursor = 0
 	for _, specs in { Line.machines, Line.gates } do

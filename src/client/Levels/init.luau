@@ -98,28 +98,41 @@ return function(gui: PlayerGui, net: any)
 	open.Visible = false
 	local hudLayout = require(client.Ui.Layout)
 	local Layout = require(script.Layout)
+	local viewport = Instance.new("ScreenGui")
+	viewport.Name = "LevelTag"
+	viewport.AutoLocalize = false
+	viewport.DisplayOrder = 2
+	viewport.ScreenInsets = Enum.ScreenInsets.None
+	viewport.ResetOnSpawn = false
+	viewport.Parent = gui
+	scope.add(function()
+		viewport:Destroy()
+	end)
 	local reserved = {}
 	local function layout()
 		local hud = hudLayout.compute(entry.AbsoluteSize.X, entry.AbsoluteSize.Y)
 		local rect = hud.upgrade
 		open.Position = UDim2.fromOffset(rect.x, rect.y)
 		open.Size = UDim2.fromOffset(rect.w, rect.h)
-		local inset = game:GetService("GuiService"):GetGuiInset()
+		local inset = entry.AbsolutePosition - viewport.AbsolutePosition
 		reserved = Layout.reserve(hud, inset.X, inset.Y)
 	end
 	layout()
 	scope.listen(entry:GetPropertyChangedSignal("AbsoluteSize"), layout)
+	scope.listen(entry:GetPropertyChangedSignal("AbsolutePosition"), layout)
+	scope.listen(viewport:GetPropertyChangedSignal("AbsolutePosition"), layout)
 
 	local function attach(plot: Model, m: Model)
 		local group = Scope.new()
 		local pads = Pads(gui, m, c, group)
-		local signs, step = Signs(gui, m, c, group, actions)
+		local signs, step = Signs(viewport, m, c, group, actions)
 		local dirty = true
 		local last = -math.huge
 		local budget: number? = nil
 		local pending: any = nil
 		local current: any = {}
 		local reachable = near(plot)
+		local beltSeen = L.belt(c, progress(m))
 		local function refresh()
 			dirty = true
 		end
@@ -140,7 +153,7 @@ return function(gui: PlayerGui, net: any)
 			end
 			last = os.clock()
 			net.send("LevelUp", row.id, amount)
-			Fx.click()
+			Fx.levelUp(amount)
 			return true
 		end
 		local handle = {
@@ -164,6 +177,11 @@ return function(gui: PlayerGui, net: any)
 		local function update()
 			dirty = false
 			local p = progress(m)
+			local beltNow = L.belt(c, p)
+			if beltNow and not beltSeen then
+				Fx.belt()
+			end
+			beltSeen = beltNow
 			local rows, best =
 				Offers.list(c, p, mode, m:GetAttribute("PriceMult") or 1, player:GetAttribute("Income") or 0)
 			local byId = {}
@@ -187,7 +205,7 @@ return function(gui: PlayerGui, net: any)
 							A.gold
 						)
 						Juice.cheer(plot)
-						Fx.notify()
+						Fx.mark()
 					end
 				end
 			end
