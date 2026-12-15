@@ -5,12 +5,15 @@
   python tools/fullbalance.py --quote-floor reset  what if the pack quote floor were cleared on rebirth
   python tools/fullbalance.py --runs 8 --seeds 2   quicker, rougher
 
-Players: casual, active, active with 3 friends, payer (all passes, shop when stuck), payer without packs,
-and a free player who comes back once a day for 20 minutes for 2 weeks.
+Players: casual (looks every 30 s, taps little), active clicker (4 taps/s), calmer active (2 taps/s), active with 3 friends,
+payer (all passes, shop when stuck), payer without packs, and a free player who comes back once a day for 20 minutes
+for 2 weeks. Clicking (src/shared/Clicks), surprises (src/shared/Surprises) and missions (src/shared/Missions) are
+read from the real files: the click bonus is measured by a port of the server rules, surprises from their budget,
+missions are played card by card (goal kinds, timeouts, rewards).
 Bonuses: rebirth, Golden Recipes (incl. mastery), pets, album, friends, 2x pass, VIP, Gobbler rain (paid and free),
 gourmet tips, daily gift, holiday calendar, daily quests, offline income, coin packs.
 --set takes group.path=value, groups: purchases (rebirth.*, <order>.price), feature, recipes, pets, social, benefits,
-catalog.<id>.minutes. Exit code 1 when a target is missed.
+catalog.<id>.minutes, missions.<reward|gift|every|timeout>, clicks.<key>, surprises.<key>. Exit code 1 when a target is missed.
 """
 import argparse, json, math, os, random, re, sys
 
@@ -25,21 +28,26 @@ MAX_INT = 2.0**53 - 1
 # Seed noise of a 5-run average is about 0.5 min and the casual player looks at the pads only every `visit` seconds,
 # so the payer's shortest run may be 0.5 min under the floor and the casual player's wait one visit over the limit.
 # Targets (minutes): first rebirth of the active player (casual at most CASUAL_HIGH), shortest run at all, free player's longest wait, payer speed-up.
-FIRST_LOW, FIRST_HIGH, RUN_FLOOR, STAND_STILL, PAYER_MAX = 30.0, 40.0, 8.0, 240.0, 2.5
-CASUAL_HIGH = 50.0
+FIRST_LOW, FIRST_HIGH, RUN_FLOOR, STAND_STILL, PAYER_MAX = 30.0, 40.0, 8.0, 150.0, 2.5
+CASUAL_LOW, CASUAL_HIGH = 40.0, 55.0
+EARLY_EVERY = 15.0  # first 10 minutes: something to buy at least every 15 s on average (active players)
+MISSION_SHARE = 0.15  # missions may pay at most about this share of all coins
+BIG_SHARE = 0.34  # biggest number after 50 rebirths (worst case, every bonus at once) at most a third of 2^53
 
-# click / surprise: average income share from tapping (server cap 40%, Frenzy up to 3x for 12 s) and from
-# surprises (server cap 20%) while the player is online. Assumed behaviour, not data. level_gap: seconds per
-# level buying moment (one machine, up to 5 levels); the casual player buys everything worth it at each visit.
+# taps = taps per second the player makes while playing (the server counts at most Clicks.tapsPerSecond), catch = share of
+# surprises he reaches in time. The income factors "click" and "surprise" are derived from the real config in derive().
+# Assumed behaviour, not data. level_gap: seconds per level buying moment (one machine, up to 5 levels); the casual
+# player buys everything worth it at each visit.
 PROFILES = {
-    "casual": dict(name="zwykly", visit=30, walk=8, tips=0.5, strat="rowny", click=1.05, surprise=1.05, level_gap=30, level_items=99),
-    "active": dict(name="aktywny", visit=0, walk=5, tips=1.0, strat="szybki", click=1.3, surprise=1.15, level_gap=4, level_items=1),
-    "friends": dict(name="aktywny+3 znajomych", visit=0, walk=5, tips=1.0, strat="szybki", friends=3, click=1.3, surprise=1.15, level_gap=4, level_items=1),
-    "payer": dict(name="placacy (wszystko)", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain", "small", "large"), click=1.3, surprise=1.15, level_gap=4, level_items=1),
-    "payer_np": dict(name="placacy bez paczek", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain",), click=1.3, surprise=1.15, level_gap=4, level_items=1),
+    "casual": dict(name="zwykly", visit=30, walk=8, tips=0.5, strat="rowny", taps=1, catch=0.4, level_gap=30, level_items=99),
+    "calm": dict(name="aktywny spokojny", visit=0, walk=5, tips=1.0, strat="szybki", taps=1.5, catch=0.6, level_gap=4, level_items=1),
+    "active": dict(name="aktywny klikajacy", visit=0, walk=5, tips=1.0, strat="szybki", taps=3, catch=0.85, level_gap=4, level_items=1),
+    "friends": dict(name="aktywny+3 znajomych", visit=0, walk=5, tips=1.0, strat="szybki", friends=3, taps=3, catch=0.85, level_gap=4, level_items=1),
+    "payer": dict(name="placacy (wszystko)", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain", "small", "large"), taps=3, catch=0.85, level_gap=4, level_items=1),
+    "payer_np": dict(name="placacy bez paczek", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain",), taps=3, catch=0.85, level_gap=4, level_items=1),
     # Opens the shop right after each rebirth and buys both packs: shows what the saved quote floor is worth.
-    "payer_start": dict(name="placacy: paczki od razu", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, start_shop=("small", "large"), click=1.3, surprise=1.15, level_gap=4, level_items=1),
-    "daily": dict(name="raz dziennie 20 min", visit=0, walk=5, tips=1.0, strat="szybki", sessions=14, length=1200, click=1.3, surprise=1.15, level_gap=4, level_items=1),
+    "payer_start": dict(name="placacy: paczki od razu", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, start_shop=("small", "large"), taps=3, catch=0.85, level_gap=4, level_items=1),
+    "daily": dict(name="raz dziennie 20 min", visit=0, walk=5, tips=1.0, strat="szybki", sessions=14, length=1200, taps=3, catch=0.85, level_gap=4, level_items=1),
 }
 
 
@@ -50,6 +58,90 @@ def read(*path):
 
 def numbers(text):
     return [float(v) for v in re.findall(r"[\d.]+", text)]
+
+
+def luau_numbers(text):
+    return {k: float(v) for k, v in re.findall(r"(\w+) = (-?[\d.]+)", text)}
+
+
+def click_extra(cc, pps, seconds=1800.0):
+    """Extra income share (of a steady income) that tapping `pps` times per second pays: a port of
+    src/shared/Clicks/Logic.luau + src/server/Clicks/Service.luau (packets, token bucket, bank, combo, Frenzy)."""
+    rate, packets = 100.0, min(cc["sendPerSecond"], pps)
+    dt, per, carry_n = 1.0 / packets, pps / packets, 0.0
+    s = dict(combo=0.0, at=0.0, last=-1e9, until=0.0, cool=0.0, fevers=0, tokens=cc["burst"], bank=cc["bank"] * 0.5, carry=0.0)
+    now = coins = 0.0
+    last = 0.0
+
+    def settle(t):
+        if t <= s["at"]:
+            return
+        if t < s["until"]:
+            s["combo"] = cc["comboMax"] * (s["until"] - t) / cc["feverSeconds"]
+        else:
+            if s["at"] < s["until"]:
+                s["combo"], s["at"] = 0.0, s["until"]
+            start = max(s["at"], s["last"] + cc["grace"])
+            if t > start and s["combo"] > 0:
+                s["combo"] = max(0.0, s["combo"] - cc["decay"] * (t - start))
+        s["at"] = t
+
+    while now < seconds:
+        now += dt
+        carry_n += per
+        n = int(carry_n)
+        carry_n -= n
+        if n < 1:
+            continue
+        gap = max(now - last, 0.0)
+        last = now
+        settle(now)
+        s["tokens"] = min(cc["burst"], s["tokens"] + gap * cc["tapsPerSecond"])
+        s["bank"] = min(cc["bank"], s["bank"] + gap * (cc["feverCap"] if now < s["until"] else cc["cap"]))
+        k = max(0, min(n, int(cc["maxPerPacket"]), int(s["tokens"])))
+        s["tokens"] -= k
+        if k == 0:
+            continue
+        each = cc["feverTapSeconds"] if now < s["until"] else cc["tapSeconds"]
+        sec = min(k * each, s["bank"])
+        s["bank"] -= sec
+        s["carry"] += sec * rate
+        whole = math.floor(s["carry"])
+        s["carry"] -= whole
+        coins += whole
+        s["last"] = now
+        if now < s["until"] or now < s["cool"]:
+            continue
+        gain = cc["gain"] * (cc["pityGain"] if s["fevers"] == 0 and now >= cc["pityAfter"] else 1)
+        s["combo"] += gain * k
+        if s["fevers"] == 0 and now >= cc["guaranteeAfter"]:
+            s["combo"] = cc["comboMax"]
+        if s["combo"] >= cc["comboMax"]:
+            s["combo"], s["until"] = cc["comboMax"], now + cc["feverSeconds"]
+            s["cool"] = s["until"] + cc["cooldown"]
+            s["fevers"] += 1
+    return coins / (rate * seconds)
+
+
+def surprise_extra(sc):
+    """Income share the server hands out through surprises when a player catches every one (budget and payout rules of
+    src/server/Surprises): events every minGap..maxGap s pay `seconds` of income, limited to share - partyShare of the pile,
+    the piñata every `period` s limited to partyShare."""
+    kinds = [sc["seconds"][k] for k in sc["kinds"]]
+    single = min(sc["share"] - sc["partyShare"], (sum(kinds) / len(kinds)) / ((sc["minGap"] + sc["maxGap"]) / 2))
+    party = min(sc["partyShare"], sc["seconds"]["Pinata"] / sc["period"])
+    return single + party
+
+
+def load_missions():
+    t = read("Missions", "init.luau")
+    names = lambda key: re.findall(r'"(\w+)"', re.search(r"local %s = \{([^}]*)\}" % key, t).group(1))
+    num = lambda key: float(re.search(r"(?:local |M\.)%s = ([\d.]+)" % key, t).group(1))
+    return dict(
+        intro=names("intro"), pool=names("pool"),
+        goals={k: float(v) for k, v in re.findall(r"(\w+) = (\d+)", re.search(r"local goals:[^\n]*= \{([^}]*)\}", t).group(1))},
+        easy=[float(x) for x in re.search(r"local easy = \{([^}]*)\}", t).group(1).split(",")],
+        timeout=num("timeout"), horizon=num("horizon"), every=num("giftEvery"), reward=num("rewardSeconds"), gift=num("giftSeconds"))
 
 
 def load_config():
@@ -81,7 +173,24 @@ def load_config():
         holiday=numbers(re.search(r"gifts = table.freeze\(\{([^}]*)\}", read("HolidayConfig.luau")).group(1)),
         pages=[int(p) for p in species],
         quest_minutes=2 * short + long_,
+        missions=load_missions(),
+        clicks=luau_numbers(re.sub(r"scale = \{[^}]*\}", "", read("Clicks", "Config.luau"))),
+        surprises=dict(luau_numbers(re.sub(r"seconds = \{[^}]*\}", "", read("Surprises", "Config.luau"))),
+                       seconds=luau_numbers(re.search(r"seconds = \{([^}]*)\}", read("Surprises", "Config.luau")).group(1)),
+                       kinds=re.findall(r'"(\w+)"', re.search(r"kinds = \{([^}]*)\}", read("Surprises", "Config.luau")).group(1))),
     )
+
+
+def derive(cfg):
+    """Income factors of the profiles from the real click and surprise rules."""
+    full = surprise_extra(cfg["surprises"])
+    cache = {}
+    for st in PROFILES.values():
+        pps = min(st["taps"], cfg["clicks"]["tapsPerSecond"])
+        if pps not in cache:
+            cache[pps] = 1.0 + click_extra(cfg["clicks"], pps)
+        st["click"] = cache[pps]
+        st["surprise"] = 1.0 + full * st["catch"]
 
 
 def override(cfg, spec):
@@ -124,6 +233,11 @@ class Player:
         self.clock = 0.0  # time spent playing
         self.runs, self.events, self.src = [], [], {}
         self.run_start = 0.0
+        self.mission = None
+        self.missions_done, self.mission_times, self.mission_felt = 0, [], []
+        self.taps_carry = 0.0
+        self.gap10 = 0.0
+        self.src10 = None
         self.peak = (1.0, {})
         self.max_rate = self.max_pack = 0.0
         self.fx = recipes_sim.effects(self.rec, self.levels, 0)
@@ -217,15 +331,125 @@ class Player:
                 n += 1
             self.recount()
             bought += n
+            self.mission_event("level", 1)
         if bought:
             self.level_moments.append((self.clock, self.done))
             self.gap = max(self.gap, self.clock - self.last_event)
+            if self.clock <= 600:
+                self.gap10 = max(self.gap10, self.clock - self.last_event)
             self.last_event = self.clock
         return bought > 0
 
     def new_server(self):
         self.fill = self.rain_end = 0.0
         self.next_order = None
+        self.next_surprise = self.clock + self.cfg["surprises"]["first"]
+        self.frenzy = dict(combo=0.0, until=0.0, cool=0.0, fevers=0, joined=self.clock)
+
+    # --- missions (src/shared/Missions): the card chain, played with the same rules ---
+    def base_rate(self, t):
+        """Income the server hands to Missions: everything except the average click and surprise bonus."""
+        parts = self.parts(t)
+        return self.raw() * math.prod(v for k, v in parts.items() if k not in ("clicks", "surprises"))
+
+    def mission_reward(self, index, rate):
+        m = self.cfg["missions"]
+        return math.floor(rate * (m["gift"] if index % m["every"] == 0 else m["reward"]))
+
+    def mission_available(self, kind, need, rate):
+        m = self.cfg["missions"]
+        budget = self.coins + self.pile + m["horizon"] * rate
+        if kind == "buy":
+            return self.count < len(self.items) and self.price(self.items[self.count]) <= budget
+        if kind == "level":
+            if not self.lv_rules:
+                return False
+            costs = sorted(o[2] for o in self.level_options(0))
+            return bool(costs) and costs[0] * need <= budget
+        return True
+
+    def mission_make(self, index, previous=None, fallback=False):
+        m = self.cfg["missions"]
+        rate = self.base_rate(self.clock)
+        intro, pool, goals, easy = m["intro"], m["pool"], m["goals"], m["easy"]
+        kind = intro[index - 1] if index <= len(intro) else None
+        n = easy[index - 1] if kind else 0
+        if fallback or (kind and not self.mission_available(kind, n, rate)):
+            kind = "collect" if previous == "tap" else "tap"
+            n = goals[kind]
+        elif not kind:
+            for offset in range(len(pool)):
+                cand = pool[(index - len(intro) - 1 + offset) % len(pool)]
+                if cand != previous and self.mission_available(cand, goals[cand], rate):
+                    kind = cand
+                    break
+            n = goals[kind]
+        goal = max(1, math.floor(n * rate)) if kind == "collect" else n
+        return dict(index=index, kind=kind, done=0.0, goal=goal, elapsed=0.0, reward=self.mission_reward(index, rate), since=self.clock)
+
+    def mission_event(self, event, amount):
+        if self.count == 0 or amount <= 0:
+            return
+        m = self.mission
+        if m is None:
+            self.mission = self.mission_make(1)
+            return
+        cfg = self.cfg["missions"]
+        if event == "online":
+            if m["kind"] not in ("tap", "collect"):
+                m["elapsed"] += amount
+                if m["elapsed"] >= cfg["timeout"]:
+                    self.mission = self.mission_make(m["index"], m["kind"], True)
+        elif event == m["kind"]:
+            m["done"] += amount
+            if m["done"] >= m["goal"]:
+                self.mission_felt.append((m["reward"], self.price(self.items[min(self.count, len(self.items) - 1)])))
+                self.gain("mission", m["reward"])
+                self.missions_done += 1
+                self.mission_times.append(self.clock)
+                self.mission = self.mission_make(m["index"] + 1, m["kind"])
+
+    def mission_rebirth(self):
+        """Rebirth keeps number and progress, the reward and a collect goal follow the new factory."""
+        m = self.mission
+        if m is None:
+            return
+        rate = self.base_rate(self.clock)
+        m["reward"] = self.mission_reward(m["index"], rate)
+        if m["kind"] == "collect":
+            goal = max(1, math.floor((self.cfg["missions"]["easy"][m["index"] - 1] if m["index"] <= len(self.cfg["missions"]["intro"]) else self.cfg["missions"]["goals"]["collect"]) * rate))
+            m["done"] = math.floor(m["done"] / m["goal"] * goal)
+            m["goal"] = goal
+
+    def click_and_surprise(self, dt):
+        """Taps (progress of tap and Frenzy cards) and surprises caught by the average player of this profile."""
+        c, st, f = self.cfg["clicks"], self.style, self.frenzy
+        pps = min(st["taps"], c["tapsPerSecond"])
+        t = self.clock
+        self.taps_carry += pps * dt
+        whole = int(self.taps_carry)
+        self.taps_carry -= whole
+        self.mission_event("tap", whole)
+        if pps > 0:
+            # Bar fills by gain per tap and drains by decay while the finger rests longer than the grace time.
+            idle = max(0.0, 1.0 - pps * c["grace"])
+            if t < f["until"]:
+                f["combo"] = c["comboMax"] * (f["until"] - t) / c["feverSeconds"]
+            elif t >= f["cool"]:
+                gain = c["gain"] * (c["pityGain"] if f["fevers"] == 0 and t - f["joined"] >= c["pityAfter"] else 1)
+                f["combo"] = min(c["comboMax"], max(0.0, f["combo"] + (pps * gain - c["decay"] * idle) * dt))
+                first = f["fevers"] == 0 and t - f["joined"] >= c["guaranteeAfter"]
+                if f["combo"] >= c["comboMax"] or first:
+                    f["until"], f["combo"] = t + c["feverSeconds"], c["comboMax"]
+                    f["cool"] = f["until"] + c["cooldown"]
+                    f["fevers"] += 1
+                    self.mission_event("fever", 1)
+        sc = self.cfg["surprises"]
+        while t >= self.next_surprise:
+            self.next_surprise += self.rnd.uniform(sc["minGap"], sc["maxGap"])
+            if self.rnd.random() < self.style["catch"]:
+                self.mission_event("catch", 1)
+        self.mission_event("online", dt)
 
     def pages(self):
         full = 0
@@ -274,6 +498,8 @@ class Player:
     def mark(self, number):
         self.events.append((self.clock, self.done, number))
         self.gap = max(self.gap, self.clock - self.last_event)
+        if self.clock <= 600:
+            self.gap10 = max(self.gap10, self.clock - self.last_event)
         self.last_event = self.clock
         self.padgap = max(self.padgap, self.clock - self.last_pad)
         self.last_pad = self.clock
@@ -332,6 +558,7 @@ class Player:
             if self.machines and (self.next_order is None or t >= self.next_order):
                 if self.next_order is not None and self.rnd.random() < st["tips"]:
                     self.gain("tip", math.floor(rate * f["tipSeconds"] * self.fx["tipMult"]))
+                    self.mission_event("gourmet", 1)
                     self.album.add(self.rnd.randrange(len(self.cfg["pages"])))
                 gap = self.rnd.randint(int(f["orderMin"]), int(f["orderMax"])) * self.fx["orderMult"]
                 self.next_order = t + max(gap, f["orderLifetime"] + 1)
@@ -341,6 +568,9 @@ class Player:
             if t >= quest_at:
                 quest_at += 86400
                 self.gain("quest", max(self.cfg["quest_minutes"] * 60 * rate, self.cfg["quest_minutes"] * 120))
+            self.click_and_surprise(dt)
+            if self.src10 is None and t >= 600:
+                self.src10 = dict(self.src)
             parts = self.parts(t)
             total = math.prod(parts.values())
             if total > self.peak[0]:
@@ -350,6 +580,7 @@ class Player:
             collected = math.floor(self.pile)
             self.pile -= collected
             self.gain("collect", collected)
+            self.mission_event("collect", collected)
             bought = False
             if self.count == len(self.items):
                 self.done += 1
@@ -360,6 +591,7 @@ class Player:
                 self.free = recipes_sim.spend(self.rec, self.levels, self.free, self.order, self.mode)
                 self.fx = recipes_sim.effects(self.rec, self.levels, self.done)
                 self.fresh()
+                self.mission_rebirth()
                 self.bought_in_run = set()
                 if self.floor_mode == "reset":
                     self.quotes = {k: 0.0 for k in self.quotes}
@@ -378,6 +610,7 @@ class Player:
                         self.machines += 1
                     self.recount()
                     self.mark(self.count)
+                    self.mission_event("buy", 1)
                     bought = True
                 else:
                     levelled = self.buy_levels(t, rate, cost)
@@ -450,6 +683,7 @@ def main():
     for spec in args.set:
         override(cfg, spec)
     cfg["purchases"]["purchases"].sort(key=lambda p: p["order"])
+    derive(cfg)
     packs = [k for k, v in cfg["catalog"].items() if v["enabled"] or args.packs]
     for style in PROFILES.values():
         for key in ("shop", "start_shop"):
@@ -484,10 +718,24 @@ def main():
         lv10 = sum(sum(1 for e in s.level_moments if e[0] <= 600) for s in sims) / len(sims)
         gap = max(s.gap for s in sims)
         best = max(sims, key=lambda s: s.peak[0])
-        summary[kind] = dict(first=sum(first) / len(first) if first else math.inf, gap=gap, ten=ten, peak=best.peak[0], lv10=lv10)
+        gap10 = max(s.gap10 for s in sims)
+        tot = [sum(s.src.values()) or 1.0 for s in sims]
+        share = sum(s.src.get("mission", 0.0) / t for s, t in zip(sims, tot)) / len(sims)
+        share10 = sum((s.src10 or s.src).get("mission", 0.0) / (sum((s.src10 or s.src).values()) or 1.0) for s in sims) / len(sims)
+        per10 = sum(sum(1 for x in s.mission_times if x <= 600) for s in sims) / len(sims)
+        felt = [r / c for s in sims for r, c in s.mission_felt if c > 0]
+        summary[kind] = dict(first=sum(first) / len(first) if first else math.inf, gap=gap, ten=ten, peak=best.peak[0], lv10=lv10,
+                             gap10=gap10, share=share, share10=share10, per10=per10, felt=sum(felt) / len(felt) if felt else 0.0)
         print("%-22s %8s %5.0f+%-4.0f %10.0f %10.1f  %s" % (
             PROFILES[kind]["name"], "%.1f" % summary[kind]["first"] if first else "-", ten, lv10, gap, best.peak[0], fmt_shares(best.peak[1])))
 
+    print("\nKlikanie, niespodzianki, misje (z prawdziwych plikow konfiguracji):")
+    print("%-22s %8s %8s %9s %9s %9s %9s %9s" % ("gracz", "klik x", "niesp. x", "kupno/10m", "przerwa10", "misji/10m", "misje %", "misje %10m"))
+    for kind in results:
+        st, sm = PROFILES[kind], summary[kind]
+        print("%-22s %8.2f %8.2f %9.1f %9.0f %9.1f %8.1f%% %9.1f%%" % (
+            st["name"], st["click"], st["surprise"], 600.0 / max(1.0, sm["ten"] + sm["lv10"]), sm["gap10"], sm["per10"], sm["share"] * 100, sm["share10"] * 100))
+    print("nagroda misji w ulamku ceny nastepnego zakupu (srednia): " + ", ".join("%s %.0f%%" % (PROFILES[k]["name"], summary[k]["felt"] * 100) for k in ("casual", "active")))
     print("\nZrodla monet (udzial wszystkich zarobionych monet, srednia):")
     for kind, sims in results.items():
         tot = {}
@@ -510,7 +758,11 @@ def main():
         print("  rebirth %2d: %8.0f min, %8.0f s, %.3g monet/s" % (n, minutes, wait, rate))
     f, r = cfg["feature"], cfg["purchases"]["rebirth"]
     top = far[-1][3] * cfg["benefits"]["double"] * cfg["benefits"]["vip"] * (1 + cfg["social"]["friendBonus"] * cfg["social"]["friendCap"]) * f["rainMultiplier"]
+    items = cfg["purchases"]["purchases"]
+    lvr = cfg["purchases"].get("levels")
+    top_level = max((p["level"] * lvr["growth"] ** (min(lvr["max"], lvr["per"] * (len(items) - i)) - 1) for i, p in enumerate(items) if "level" in p), default=0) if lvr else 0
     biggest = max(
+        ("poziom", top_level),
         ("cena", max(p["price"] for p in cfg["purchases"]["purchases"]) * r["priceGrowth"] ** min(50, r.get("rebirthCap", 50))),
         ("stos", top * f["fillSeconds"]),
         ("duza paczka", top * 60 * cfg["catalog"]["large"]["minutes"] if "large" in packs else 0),
@@ -530,13 +782,24 @@ def main():
     # With machine levels the target is the active player (docs/AKCJA.md); the casual one may take longer.
     if not FIRST_LOW <= summary["active"]["first"] <= FIRST_HIGH:
         bad.append("1. rebirth aktywnego %.1f min poza %d-%d" % (summary["active"]["first"], FIRST_LOW, FIRST_HIGH))
-    if summary["casual"]["first"] > CASUAL_HIGH:
-        bad.append("1. rebirth zwyklego %.1f min > %d" % (summary["casual"]["first"], CASUAL_HIGH))
+    if not CASUAL_LOW <= summary["casual"]["first"] <= CASUAL_HIGH:
+        bad.append("1. rebirth zwyklego %.1f min poza %d-%d" % (summary["casual"]["first"], CASUAL_LOW, CASUAL_HIGH))
+    if summary["calm"]["first"] > CASUAL_HIGH:
+        bad.append("1. rebirth spokojnego aktywnego %.1f min > %d" % (summary["calm"]["first"], CASUAL_HIGH))
+    for kind in ("active", "friends", "payer", "payer_np", "payer_start"):
+        if kind in summary:
+            every = 600.0 / max(1.0, summary[kind]["ten"] + summary[kind]["lv10"])
+            if every > EARLY_EVERY:
+                bad.append("%s: w 10 min zakup co %.1f s > %d" % (PROFILES[kind]["name"], every, EARLY_EVERY))
+    for kind in summary:
+        if summary[kind]["share"] > MISSION_SHARE or summary[kind]["share10"] > MISSION_SHARE:
+            bad.append("%s: misje %.1f%% (pierwsze 10 min %.1f%%) wszystkich monet > %d%%" % (
+                PROFILES[kind]["name"], summary[kind]["share"] * 100, summary[kind]["share10"] * 100, MISSION_SHARE * 100))
     for kind in [k for k in ("payer", "payer_np", "payer_start") if k in PROFILES]:
         shortest = min(x for x in table(kind) if x == x)
         if shortest < RUN_FLOOR - 0.5:
             bad.append("%s: najkrotsze przejscie (srednia ziaren) %.1f min < %d" % (PROFILES[kind]["name"], shortest, RUN_FLOOR))
-    for kind in ("casual", "active", "friends", "daily"):
+    for kind in ("casual", "calm", "active", "friends", "daily"):
         if summary[kind]["gap"] > STAND_STILL + PROFILES[kind]["visit"]:
             bad.append("%s stoi w miejscu %.0f s > %d" % (PROFILES[kind]["name"], summary[kind]["gap"], STAND_STILL))
     free, paid = table("active"), table("payer")
@@ -547,8 +810,8 @@ def main():
         bad.append("placacy %.2fx / %.2fx szybszy" % (ratio, whole))
     if far[-1][2] > STAND_STILL:
         bad.append("po 50 rebirth najdluzsze czekanie %.0f s, przejscie %.0f min (aktywny)" % (far[-1][2], far[-1][1]))
-    if biggest[1] > MAX_INT:
-        bad.append("liczba przekracza 2^53")
+    if biggest[1] > MAX_INT * BIG_SHARE:
+        bad.append("najwieksza liczba %.3g = %.0f%% z 2^53 > %d%%" % (biggest[1], biggest[1] / MAX_INT * 100, BIG_SHARE * 100))
     for line in bad:
         print("BLAD:", line)
     if not bad:
