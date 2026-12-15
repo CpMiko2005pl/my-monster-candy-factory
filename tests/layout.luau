@@ -46,4 +46,15 @@ do
 			assert(not Layout.overlaps(a, m[keys[j]]), w .. " " .. key .. " / " .. keys[j])
 		end
 	end
+	for x = 0, w, 25 do
+		for y = 0, h, 25 do
+			local offer = Layout.offer(m, x, y)
+			if offer then
+				for _, key in keys do
+					assert(not Layout.overlaps(m[key], offer), w .. " offer / " .. key)
+				end
+			end
+		end
+	end
+	assert(Layout.offer(m, w / 2, h * 0.25))
 end

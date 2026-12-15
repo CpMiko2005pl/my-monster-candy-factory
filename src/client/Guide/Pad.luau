@@ -1,6 +1,7 @@
 --!strict
 -- Buy pad dress-up: glowing plate, mini shape of the item, big name and price.
 local Kit = require(script.Parent.Kit)
+local Layout = require(script.Parent.Parent.Ui.Layout)
 local Logic = require(script.Parent.Logic)
 local Language = require(script.Parent.Parent.Language)
 local format = require(game:GetService("ReplicatedStorage").Shared.Format)
@@ -138,17 +139,9 @@ return function(anchor: BasePart, info: Info): Handle
 	boardAnchor.Transparency = 1
 	local board = Instance.new("BillboardGui")
 	board.Name = "Label"
-	local compact: boolean? = nil
-	local function fit() -- on a phone the full label would cover the factory
-		local view = workspace.CurrentCamera.ViewportSize
-		local small = math.min(view.X, view.Y) < 500
-		if small ~= compact then
-			compact = small
-			board.Size = if small then UDim2.fromOffset(176, 62) else UDim2.fromOffset(300, 104)
-			board.SizeOffset = Vector2.new(0, if small then -0.55 else 0) -- stay below the top menu
-		end
-	end
-	fit()
+	local gui = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("CandyUI")
+	local size = Vector2.zero
+	local map = Layout.compute(0, 0)
 	board.MaxDistance = 55 -- with the arrow tip 6 studs above the label, the gap holds out to here
 	board.LightInfluence = 0
 	board.AlwaysOnTop = false -- sits above the icon, so depth testing is fine
@@ -160,11 +153,11 @@ return function(anchor: BasePart, info: Info): Handle
 	panel.BorderSizePixel = 0
 	panel.Parent = board
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 18)
+	corner.CornerRadius = UDim.new(0, 12)
 	corner.Parent = panel
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Kit.cream
-	stroke.Thickness = 3
+	stroke.Thickness = 2
 	stroke.Parent = panel
 	local padUi = Instance.new("UIPadding")
 	padUi.PaddingTop = UDim.new(0.08, 0)
@@ -195,7 +188,6 @@ return function(anchor: BasePart, info: Info): Handle
 	refreshText()
 
 	local function step(dt: number, now: number)
-		fit()
 		if not anchor.Parent then
 			model.Parent = nil
 			return
@@ -251,6 +243,21 @@ return function(anchor: BasePart, info: Info): Handle
 		-- When the player can pay, the label hops and the price swells (about one hop per second).
 		local hop = if affordable then math.abs(math.sin(now * 3.6)) else 0
 		boardAnchor.CFrame = base * CFrame.new(0, 7.0 + 0.2 * math.sin(now * 2.2) + 0.3 * hop, 0)
+		local camera = workspace.CurrentCamera
+		if camera and board.Enabled then
+			local safe = if gui and gui:IsA("ScreenGui") then gui.AbsoluteSize else camera.ViewportSize
+			if safe ~= size then
+				size = safe
+				map = Layout.compute(size.X, size.Y)
+			end
+			local point = camera:WorldToScreenPoint(boardAnchor.Position)
+			local r = if point.Z > 0 then Layout.offer(map, point.X, point.Y) else nil
+			panel.Visible = r ~= nil
+			if r then
+				board.Size = UDim2.fromOffset(r.w, r.h)
+				board.SizeOffset = Vector2.new((r.x + r.w / 2 - point.X) / r.w, (point.Y - r.y - r.h / 2) / r.h)
+			end
+		end
 		priceLabel.Position = UDim2.fromScale(0, 0.52 - 0.025 * hop)
 		priceLabel.Size = UDim2.fromScale(1, 0.48 + 0.05 * hop)
 		priceLabel.TextColor3 = if affordable then Kit.mint else Kit.gold
@@ -262,7 +269,8 @@ return function(anchor: BasePart, info: Info): Handle
 		update = function(newCoins: number, newInfo: Info?)
 			coins = newCoins
 			if
-				newInfo and (newInfo.id ~= current.id or newInfo.kind ~= current.kind or newInfo.color ~= current.color)
+				newInfo
+				and (newInfo.id ~= current.id or newInfo.kind ~= current.kind or newInfo.color ~= current.color)
 			then
 				for _, item in icon do
 					item.part:Destroy()

@@ -64,4 +64,42 @@ function Layout.overlaps(a: Rect, b: Rect): boolean
 	return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 end
 
+-- Project a single offer into the gap below the HUD. The wallet retains the offer
+-- if the pad leaves the screen or there is no space beside the avatar.
+type Map = typeof(Layout.compute(0, 0))
+function Layout.offer(map: Map, x: number, y: number): Rect?
+	local width = map.jump.x + map.jump.w
+	local height = map.combo.y + map.combo.h + 6
+	local w, h = if map.phone then 118 else 184, if map.phone then 42 else 62
+	if x < 0 or x > width or y < -h or y > height or width < w + 12 then
+		return nil
+	end
+	local left = math.clamp(x - w / 2, 6, width - w - 6)
+	local top = math.max(y - h / 2 + (if map.phone then 22 else 0), map.event.y + map.event.h + 6)
+	local center = map.center
+	if top + h + 6 > center.y and top < center.y + center.h + 6 then
+		if x < width / 2 then
+			left = math.min(left, center.x - w - 6)
+		else
+			left = math.max(left, center.x + center.w + 6)
+		end
+	end
+	local function below(zone: Rect)
+		if left < zone.x + zone.w + 6 and left + w + 6 > zone.x then
+			top = math.max(top, zone.y + zone.h + 6)
+		end
+	end
+	below(map.goal)
+	below(map.rain)
+	below(map.pets)
+	below(map.quests)
+	if left < 6 or left + w + 6 > width or top + h + 6 > map.combo.y then
+		return nil
+	end
+	if (left < map.joystick.w + 6 or left + w + 6 > map.jump.x) and top + h + 6 > map.jump.y then
+		return nil
+	end
+	return rect(left, top, w, h)
+end
+
 return Layout
