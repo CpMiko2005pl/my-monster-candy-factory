@@ -17,6 +17,7 @@ return table.freeze({
 		mastery = "Mastery: +%d%% income",
 		masteryLocked = "Mastery: free income from rebirth %d",
 		empty = "Finish your factory and start a new recipe to earn Golden Recipes.",
+		first = "Buy first",
 	},
 	pl = {
 		title = "Złote Przepisy",
@@ -34,6 +35,7 @@ return table.freeze({
 		mastery = "Mistrzostwo: +%d%% dochodu",
 		masteryLocked = "Mistrzostwo: darmowy dochód od %d. resetu",
 		empty = "Ukończ fabrykę i zacznij nową recepturę, by zdobyć Złote Przepisy.",
+		first = "Kup najpierw",
 	},
 	es = {
 		title = "Recetas Doradas",
@@ -51,6 +53,7 @@ return table.freeze({
 		mastery = "Maestría: +%d%% de ingresos",
 		masteryLocked = "Maestría: ingresos gratis desde el reinicio %d",
 		empty = "Termina tu fábrica y empieza una receta nueva para ganar Recetas Doradas.",
+		first = "Compra primero",
 	},
 	pt = {
 		title = "Receitas Douradas",
@@ -68,6 +71,7 @@ return table.freeze({
 		mastery = "Maestria: +%d%% de renda",
 		masteryLocked = "Maestria: renda grátis a partir do reinício %d",
 		empty = "Termine sua fábrica e comece uma nova receita para ganhar Receitas Douradas.",
+		first = "Compre primeiro",
 	},
 	fr = {
 		title = "Recettes d'or",
@@ -85,6 +89,7 @@ return table.freeze({
 		mastery = "Maîtrise : +%d%% de revenus",
 		masteryLocked = "Maîtrise : revenus offerts dès la renaissance %d",
 		empty = "Termine ton usine et lance une nouvelle recette pour gagner des Recettes d'or.",
+		first = "À prendre d'abord",
 	},
 	de = {
 		title = "Goldrezepte",
@@ -102,6 +107,7 @@ return table.freeze({
 		mastery = "Meisterschaft: +%d%% Einkommen",
 		masteryLocked = "Meisterschaft: Gratis-Einkommen ab Neustart %d",
 		empty = "Beende deine Fabrik und starte ein neues Rezept, um Goldrezepte zu verdienen.",
+		first = "Zuerst kaufen",
 	},
 	tr = {
 		title = "Altın Tarifler",
@@ -119,6 +125,7 @@ return table.freeze({
 		mastery = "Ustalık: +%d%% gelir",
 		masteryLocked = "Ustalık: %d. yeniden doğuştan bedava gelir",
 		empty = "Fabrikanı bitir ve Altın Tarifler kazanmak için yeni tarif başlat.",
+		first = "Önce bunu al",
 	},
 	id = {
 		title = "Resep Emas",
@@ -136,6 +143,7 @@ return table.freeze({
 		mastery = "Penguasaan: +%d%% pendapatan",
 		masteryLocked = "Penguasaan: pendapatan gratis dari reset ke-%d",
 		empty = "Selesaikan pabrikmu dan mulai resep baru untuk dapat Resep Emas.",
+		first = "Beli dulu",
 	},
 	it = {
 		title = "Ricette d'oro",
@@ -153,5 +161,6 @@ return table.freeze({
 		mastery = "Maestria: +%d%% di guadagno",
 		masteryLocked = "Maestria: guadagno gratis dalla rinascita %d",
 		empty = "Finisci la fabbrica e inizia una nuova ricetta per ottenere Ricette d'oro.",
+		first = "Compra prima",
 	},
 })

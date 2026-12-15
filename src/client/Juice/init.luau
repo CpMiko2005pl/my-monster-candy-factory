@@ -17,6 +17,11 @@ local Layout = require(script.Layout)
 local Pace = require(script.Pace)
 local Pool = require(script.Pool)
 local Text = require(script.Text)
+local Plan = require(script.Parent.Rebirth.Plan)
+local Counter = require(script.Parent.Rebirth.Counter)
+local RebirthText = require(script.Parent.Rebirth.Text)
+local purchases = require(shared:WaitForChild("Purchases"))
+local settings = require(shared:WaitForChild("Settings"))
 
 local Juice = {}
 local player = Players.LocalPlayer
@@ -559,29 +564,68 @@ function Juice.purchased(model: Model)
 	end
 end
 
--- Fx.rebirth: a few seconds of finale over the plot, in bursts that never cover the whole screen.
+-- Fx.rebirth: a six second party over the plot (timetable in Rebirth/Plan): banner, cheering monsters, confetti bursts,
+-- a counter with the new permanent income factor and a candy fountain. Never a flash of the whole screen.
 function Juice.reborn(plot: Model)
 	local stage = fx()
-	Juice.shake(1)
-	Juice.cheer(plot)
-	lastBanner = -1e9
-	Juice.banner(Text.rebirthLine(Language.get()), gold)
-	allowEncourage(now()) -- the encouragement gap starts now
+	local language = Language.get()
+	local rebirths = player:GetAttribute("Rebirths")
+	local count = if type(rebirths) == "number" then rebirths else 1
+	local texts = RebirthText[language] or RebirthText.en
+	local from = Plan.multiplier(count - 1, purchases.rebirth.incomeBonus, purchases.rebirth.rebirthCap)
+	local to = Plan.multiplier(count, purchases.rebirth.incomeBonus, purchases.rebirth.rebirthCap)
+	local look = Plan.hasNewLook(count, settings.styleMilestones)
 	local center = plot:GetPivot().Position
-	local age, step = 0, 0
-	local offsets = { Vector3.new(-18, 8, 0), Vector3.new(18, 10, 0), Vector3.new(0, 14, -10), Vector3.new(-6, 12, 10) }
+	local cap = if mobile then 20 else 40
+	local offsets = { Vector3.new(-18, 8, 0), Vector3.new(18, 10, 0), Vector3.new(0, 14, -10) }
+	local function perform(step: Plan.Step)
+		local kind = step.kind
+		if kind == "banner" then
+			lastBanner = -1e9
+			Juice.banner(Text.rebirthLine(language), gold)
+			allowEncourage(now()) -- the encouragement gap starts now
+		elseif kind == "shake" then
+			Juice.shake(step.n or 0.5)
+		elseif kind == "cheer" then
+			Juice.cheer(plot)
+		elseif kind == "burst" then
+			local n = step.n or 1
+			stage.confetti(center + offsets[n], math.min(cap, math.floor(34 * share())), 36, palette, 1.1)
+			stage.ring(center + Vector3.new(0, 1, 0), 3, 20 + n * 6, 1, palette[n])
+		elseif kind == "counter" then
+			Counter.play(ensure(), {
+				title = string.format(texts.number, count),
+				template = texts.income,
+				from = from,
+				to = to,
+				life = Plan.counterEnd - Plan.counterStart,
+				mobile = mobile,
+			})
+		elseif kind == "caption" then
+			lastBanner = -1e9
+			Juice.banner(texts.look, palette[2])
+		elseif kind == "fountain" then
+			-- the factory "collapses" into a column of sweets rising from its middle
+			local n = step.n or 1
+			stage.confetti(
+				center + Vector3.new((n - 3) * 3, 2, 0),
+				math.min(cap, math.floor(22 * share())),
+				30 + n * 3,
+				palette,
+				1.2
+			)
+		end
+	end
+	local steps = Plan.steps(look)
+	local age, index = 0, 1
 	Loop.add({
 		step = function(dt)
 			age += dt
-			if age >= 0.7 + step * 0.9 and step < #offsets then
-				step += 1
-				stage.confetti(center + offsets[step], math.floor(34 * share()), 36, palette, 1.1)
-				stage.ring(center + Vector3.new(0, 1, 0), 3, 20 + step * 6, 1, palette[step])
-				if step == 2 then
-					Juice.shake(0.6)
-				end
+			while index <= #steps and steps[index].at <= age do
+				perform(steps[index])
+				index += 1
 			end
-			return step >= #offsets
+			return index > #steps
 		end,
 		cancel = function() end,
 	})

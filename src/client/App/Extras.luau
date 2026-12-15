@@ -49,6 +49,7 @@ return function(net: typeof(Network()), hud: any)
 		end,
 	})
 	scope.add(recipes.destroy)
+	scope.add(require(client.Rebirth).start(recipes))
 	translate(recipes)
 	local titles = require(client.RecipeUi.Text)
 	local hasRecipes = false

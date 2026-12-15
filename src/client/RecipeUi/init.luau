@@ -6,6 +6,7 @@ local Recipes = require(shared:WaitForChild("Recipes"))
 local config: Recipes.Config = require(shared:WaitForChild("Recipes"):WaitForChild("Config")) :: any
 local A = require(script.Parent:WaitForChild("Ui"):WaitForChild("Art"))
 local Icons = require(script.Icons)
+local Advice = require(script.Parent:WaitForChild("Rebirth"):WaitForChild("Advice"))
 local texts = require(script.Text)
 local Language = require(script.Parent:WaitForChild("Language"))
 local ink, cream, pink, mint, purple, gold, white = A.ink, A.cream, A.pink, A.mint, A.purple, A.gold, A.white
@@ -17,6 +18,7 @@ local MIN_BUTTON = 44
 export type Actions = { buy: (string) -> (), refund: () -> (), click: (() -> ())? }
 export type Handle = {
 	open: () -> (),
+	recommended: () -> string?,
 	close: () -> (),
 	toggle: () -> (),
 	isOpen: () -> boolean,
@@ -118,6 +120,9 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 	local state: Recipes.State = Recipes.new()
 	local now = 0
 	local isOpen = false
+	local recommended: string? = nil
+	local showFirst = false -- the next build scrolls to the recommended card
+	local recommendedY = 0
 	local refundOpen, refundFree, confirming = true, 0, false
 	local panel: Frame? = nil
 	local scroll = Vector2.zero
@@ -143,8 +148,19 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 		local free = Recipes.available(config, state)
 		local wide = w >= 330
 		local h = if wide then 92 else 152
-		local card = box(list, u.id, x, y, w, h, white, 16)
-		A.stroke(card, ink, 2)
+		local first = u.id == recommended
+		local lift = if first then 24 else 0 -- room for the "Buy first" strip
+		local frame = box(list, u.id, x, y, w, h + lift, if first then cream:Lerp(gold, 0.35) else white, 16)
+		A.stroke(frame, if first then gold else ink, if first then 4 else 2)
+		local card = frame
+		if first then
+			local strip = box(frame, "First", 10, 4, math.min(w - 20, 190), 20, gold, 10)
+			A.stroke(strip, ink, 1.5)
+			Icons.star(strip, 4, 1, 18)
+			label(strip, t("first"), 24, 1, math.min(w - 20, 190) - 28, 18, 15, ink)
+			card = box(frame, "Body", 0, lift, w, h, nil)
+			recommendedY = y
+		end
 		local badge = box(card, "Badge", 8, 8, 48, 48, cream, 14)
 		Icons.draw(badge, u.id, 4, 4, 40)
 		local value = u.shown[math.min(level + 1, maxLevel)]
@@ -203,7 +219,7 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 		else
 			label(buy, t("max"), 4, 4, bw - 8, 36, 20, A.dark)
 		end
-		return h
+		return h + lift
 	end
 
 	local function build()
@@ -350,6 +366,10 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 			ytop = y + 6
 		end
 		list.CanvasSize = UDim2.fromOffset(0, bottom + 4)
+		if showFirst and recommended then
+			showFirst = false
+			scroll = Vector2.new(0, math.max(0, math.min(recommendedY - 56, bottom + 4 - bh)))
+		end
 		list.CanvasPosition = scroll
 		table.insert(
 			connections,
@@ -369,8 +389,12 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 		end
 	end)
 	local handle = {} :: Handle
+	function handle.recommended(): string?
+		return recommended
+	end
 	function handle.open()
 		isOpen = true
+		showFirst = recommended ~= nil
 		gui.Enabled = true
 		if root.AbsoluteSize.X < 50 then
 			-- The layout of a freshly enabled gui is not ready yet; the size signal builds the panel then.
@@ -396,6 +420,9 @@ function RecipeUi.mount(playerGui: PlayerGui, actions: Actions): Handle
 	-- refund: the server's answer whether a refund works now and how many free starter purchases it would undo.
 	function handle.set(newState: Recipes.State, time: number, refund: { open: boolean, free: number }?)
 		state, now = newState, time
+		recommended = Advice.pick(function(id: string)
+			return Recipes.cost(config, state, id)
+		end, Recipes.available(config, state))
 		refundOpen = if refund then refund.open else true
 		refundFree = if refund then refund.free else 0
 		confirming = false

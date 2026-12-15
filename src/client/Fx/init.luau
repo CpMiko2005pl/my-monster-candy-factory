@@ -144,7 +144,8 @@ function Fx.denied(position: Vector3?)
 	Effects.confetti(at, math.floor(catalog.limits[profile].confetti * 0.1), 10, red, 0.8)
 end
 
--- Nova receptura: shock rings, two bursts and a fanfare around the whole plot.
+-- Nova receptura: the fanfare, one gold ring and the opening burst. The rest of the party (about six seconds) is
+-- Juice.reborn and its timetable in src/client/Rebirth/Plan.luau.
 function Fx.rebirth(plotModel: Model)
 	if not valid(plotModel, "Model") then
 		return
@@ -153,25 +154,15 @@ function Fx.rebirth(plotModel: Model)
 	local center = plotModel:GetPivot().Position + Vector3.new(0, 1, 0)
 	cue("rebirth")
 	local l = catalog.limits[profile]
-	for i, color in { palette[1], palette[2], gold } do
-		Effects.ring(center, 3, 14 + i * 6, 1.1, color, (i - 1) * 0.18)
-	end
+	Effects.ring(center, 3, 20, 1.1, gold, 0)
 	Effects.puff(center + Vector3.new(0, 4, 0), 3, 12, 0.9, palette[5])
-	Effects.confetti(center + Vector3.new(0, 3, 0), l.confetti, 52, palette, 1.3)
-	Loop.add({
-		step = (function()
-			local wait = 0.35
-			return function(dt)
-				wait -= dt
-				if wait > 0 then
-					return false
-				end
-				Effects.confetti(center + Vector3.new(0, 10, 0), math.floor(l.confetti * 0.6), 38, palette, 1.2)
-				return true
-			end
-		end)(),
-		cancel = function() end,
-	})
+	Effects.confetti(
+		center + Vector3.new(0, 3, 0),
+		math.min(l.confetti, if profile == "mobile" then 20 else 40),
+		52,
+		palette,
+		1.3
+	)
 	Juice.reborn(plotModel)
 end
 
