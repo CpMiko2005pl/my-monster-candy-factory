@@ -120,7 +120,7 @@ S = do kilku godzin jednego agenta, M = ok. dnia, L = kilka dni. ★ = **pięć 
 - **Pliki:** `src/server/Social`, `src/client/Social`, `Locales`.
 - **Sprawdzenie:** zrzut z dwoma graczami, tabliczka czytelna z 20 studów i nie zasłania płytek na telefonie.
 
-### 14. Zabawki w fabryce w środku przejścia (L)
+### 14. Zabawki w fabryce w środku przejścia (L) ✓ zrobione 16.12 (Zabawki, docs/ZABAWKI.md: zjeżdżalnia 13, pomocnicy 15, ogródek 18, dźwignia turbo 19, dzwon 22)
 - **Co:** od 13. zakupu część bramek dostaje rzecz do ruszania, żeby co ok. 3–5 min było coś nowego do zrobienia, nie tylko mnożnik: piętro (13) ze zjeżdżalnią prosto na stos, potwory-pomocnicy (15) noszą cukierki i dają się przytulić (taniec), ogród (18) z krzakami do zrywania dotknięciem, turbo taśmy (19) z wielką dźwignią na 10 s szybszej taśmy co 60 s, wieża zamku (22) z dzwonem, który odpala taniec wszystkich potworów na działce. Pieniądze tylko z istniejących budżetów (klikanie, niespodzianki), nie nowe źródło.
 - **Pliki:** `src/client/FactoryArt` lub `src/server/FactoryArt`, `src/client/FactoryFx`, `Clicks` (zrywanie i dźwignia to rodzaje dotknięcia), `Purchases.json` bez zmian.
 - **Sprawdzenie:** perf pełnej fabryki 6 działek, Tester: w minutach 13–39 co najmniej jedna nowa czynność co 5 min.
