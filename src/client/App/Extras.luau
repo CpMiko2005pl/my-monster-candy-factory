@@ -69,6 +69,13 @@ return function(net: typeof(Network()), hud: any)
 
 	local questModule = client:FindFirstChild("QuestUi")
 	local quests: any = nil
+	-- The launcher shows only when there is a quest list and Reveal says the player is ready for it.
+	local questData, questReveal = false, false
+	local function applyQuests()
+		if quests then
+			quests.setLauncherVisible(questData and questReveal)
+		end
+	end
 	if questModule and questModule:IsA("ModuleScript") then
 		quests = require(questModule).mount(gui, {
 			click = Fx.click,
@@ -84,10 +91,34 @@ return function(net: typeof(Network()), hud: any)
 		translate(quests)
 		net.on("Quests", function(view)
 			quests.setQuests(view)
-			quests.setLauncherVisible(true)
+			questData = true
+			applyQuests()
 		end)
 		net.on("CodeResult", quests.setCodeResult)
 	end
+	-- Step-by-step HUD: the menu buttons live in Ui, the pet button and the quest launcher are switched here.
+	local Reveal = require(client.Reveal)
+	local function announce(gui_: string, name: string, fresh: boolean)
+		local holder = gui:FindFirstChild(gui_)
+		local b = if holder then holder:FindFirstChild(name, true) else nil
+		if fresh and b and b:IsA("GuiButton") then
+			Reveal.Flag.mark(b)
+		end
+	end
+	scope.add(Reveal.start(net, hud, {
+		pets = function(on: boolean, fresh: boolean)
+			local entry = gui:FindFirstChild("PetButton")
+			if entry and entry:IsA("ScreenGui") then
+				entry.Enabled = on
+			end
+			announce("PetButton", "Pets", fresh)
+		end,
+		quests = function(on: boolean, fresh: boolean)
+			questReveal = on
+			applyQuests()
+			announce("QuestLauncher", "Quests", fresh)
+		end,
+	}).destroy)
 	-- One window at a time: whichever opens last closes the others.
 	local closers: { [string]: () -> () } = {
 		levels = levels.close,

@@ -7,6 +7,7 @@ local locale = require(shared:WaitForChild("Locales"))
 local Language = require(script.Parent.Language)
 local Layout = require(script.Layout)
 local Calendar = require(script.Calendar)
+local Flag = require(script.Parent.Reveal.Flag)
 local winter = require(shared.HolidayConfig)
 local portrait = require(script.Portrait)
 local short = require(shared:WaitForChild("Format"))
@@ -190,6 +191,12 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	local requested: { [string]: boolean } = {}
 	local active = ""
 	local page = 1
+	-- Step-by-step HUD (Reveal): which menu buttons exist now and which still carry a "New!" tag.
+	local shownKeys: { [string]: boolean } = { shop = true, album = true, gift = true, rebirth = true, settings = true }
+	local tagged: { [string]: boolean } = {}
+	local menuButtons: { [string]: TextButton } = {}
+	local menuSlot = { step = 0, width = 0, button = 0 }
+	local menuKeys = { "shop", "album", "gift", "rebirth", "settings" }
 	local passes = true
 	local width, height = 0, 0
 	local function drawShop(p: Frame, w: number, h: number, refresh: () -> ())
@@ -569,6 +576,37 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		f.Position = offset(r.x, r.y)
 		f.Size = offset(r.w, r.h)
 	end
+	-- Visible buttons sit against the right edge in menu order; the fresh ones pop out with a "New!" tag.
+	local function arrange(fresh: { [string]: boolean }?, animate: boolean)
+		local list = {}
+		for _, key in menuKeys do
+			if shownKeys[key] then
+				table.insert(list, key)
+			end
+		end
+		local left = menuSlot.width - #list * menuSlot.step + (menuSlot.step - menuSlot.button)
+		for key, b in menuButtons do
+			local at = table.find(list, key)
+			b.Visible = at ~= nil
+			if not at then
+				continue
+			end
+			local target = offset(left + (at - 1) * menuSlot.step, 0)
+			if fresh and fresh[key] then
+				b.Position = target
+				Flag.mark(b)
+			else
+				if animate and b.Position ~= target then
+					Tween:Create(b, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Position = target }):Play()
+				else
+					b.Position = target
+				end
+				if tagged[key] and not b:FindFirstChild("RevealTag") then
+					Flag.mark(b, true)
+				end
+			end
+		end
+	end
 	local function layout()
 		width, height = root.AbsoluteSize.X, root.AbsoluteSize.Y
 		if width < 240 or height < 220 then
@@ -589,7 +627,9 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		local step = map.button + map.gap
 		menu.Position = offset(map.menu.x, map.menu.y)
 		menu.Size = offset(map.menu.w, map.menu.h)
-		for i, key in { "shop", "album", "gift", "rebirth", "settings" } do
+		menuSlot.step, menuSlot.width, menuSlot.button = step, map.menu.w, map.button
+		table.clear(menuButtons)
+		for i, key in menuKeys do
 			local b = button(
 				menu,
 				key,
@@ -600,13 +640,16 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 				map.menu.h,
 				({ pink, mint, gold, A.blue, cream })[i],
 				function()
+					tagged[key] = nil
 					show(key)
 				end
 			)
+			menuButtons[key] = b
 			local size = if map.phone then 29 else 38
 			icon(b, key, (map.button - size) / 2, 1, size)
 			label(b, t(key .. "Tab"), 2, size - 1, map.button - 4, map.menu.h - size, if map.phone then 12 else 14)
 		end
+		arrange(nil, false)
 		show(active)
 	end
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
@@ -668,6 +711,17 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		if active == "rebirth" then
 			show(active)
 		end
+	end
+	-- Reveal: which menu buttons exist now; fresh ones announce themselves with a bounce and a "New!" tag.
+	function handle.setMenu(shown: { [string]: boolean }, fresh: { [string]: boolean })
+		shownKeys = table.clone(shown)
+		for key in fresh do
+			tagged[key] = true
+		end
+		arrange(fresh, true)
+	end
+	function handle.isOpen(): boolean
+		return active ~= ""
 	end
 	function handle.close()
 		if active ~= "" then
