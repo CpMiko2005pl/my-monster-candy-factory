@@ -179,7 +179,8 @@ return function(anchor: BasePart, info: Info): Handle
 	local map = Layout.compute(0, 0)
 	board.MaxDistance = 55 -- with the arrow tip 6 studs above the label, the gap holds out to here
 	board.LightInfluence = 0
-	board.AlwaysOnTop = false -- sits above the icon, so depth testing is fine
+	-- A sideways offset can place the price behind scenery closer than the anchor.
+	board.AlwaysOnTop = true
 	board.Adornee = boardAnchor
 	board.Parent = boardAnchor
 	local panel = Instance.new("Frame")
