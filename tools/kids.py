@@ -66,8 +66,8 @@ def summarize(runs):
     return dict(
         belt=(med(belts), len(belts)),
         rebirth=(med(rebirths), len(rebirths)),
-        count=med([r["finalCount"] for r in runs]),
-        levels=med([r["finalLevels"] for r in runs]),
+        count=med([r.get("peakCount", r["finalCount"]) for r in runs]),
+        levels=med([r.get("peakLevels", r["finalLevels"]) for r in runs]),
         max_gap=med([r["maxGap"] for r in runs]),
         worst_gap=max(r["maxGap"] for r in runs),
         over30=med([r["gapsOver30"] for r in runs]),
@@ -77,12 +77,22 @@ def summarize(runs):
         three=three,
         novelties=med([r["novelties"] for r in runs]),
         phases=phase_stats(runs),
+        factory_gap=med([factory_gap(r) for r in runs]),
+        factory_gap_worst=max(factory_gap(r) for r in runs),
+        stuck_at=med([r["stuckAt"] for r in runs if r.get("stuckAt", -1) >= 0]),
+        stuck_count=med([r["stuckCount"] for r in runs if r.get("stuckAt", -1) >= 0]),
     )
+
+
+def factory_gap(run):
+    """Longest wait between factory purchases of the first run, seconds (buyTimes from the server profile)."""
+    times = [0] + list(run.get("buyTimes", []))[:24]
+    return max((b - a for a, b in zip(times, times[1:])), default=0)
 
 
 def tables(summaries, seeds, minutes):
     lines = [
-        f"| Bot | taśma do kasy | 1. rebirth | zakupy/poziomy po {minutes} min | najdłuższa nuda (mediana / najgorsze ziarno) | nud >30 s | najdłużej nic nie stać (mediana / najgorzej) | od 3. minuty ≥3 rzeczy w zasięgu |",
+        f"| Bot | taśma do kasy | 1. rebirth | szczyt zakupów/poziomów w {minutes} min | najdłuższa nuda (mediana / najgorsze ziarno) | nud >30 s | najdłużej nic nie stać (mediana / najgorzej) | od 3. minuty ≥3 rzeczy w zasięgu |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for bot in BOTS:
@@ -110,6 +120,19 @@ def tables(summaries, seeds, minutes):
         for worst, afford in summaries[bot]["phases"]:
             cells.append("—" if worst is None else f"{worst:.0f} s / {afford:.0f}")
         lines.append(f"| {bot} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "Zakupy fabryki i utknięcia (mediana ziaren):",
+        "",
+        "| Bot | najdłuższa przerwa między zakupami fabryki | najdłuższe utknięcie zaczyna się |",
+        "| --- | --- | --- |",
+    ]
+    for bot in BOTS:
+        if bot not in summaries:
+            continue
+        s = summaries[bot]
+        stuck = "—" if s["stuck_at"] is None else f"{fmt_min(s['stuck_at'])}, przy {s['stuck_count']:.0f} zakupach"
+        lines.append(f"| {bot} | {s['factory_gap']:.0f} s (najgorzej {s['factory_gap_worst']:.0f} s) | {stuck} |")
     return "\n".join(lines)
 
 
@@ -138,7 +161,7 @@ def main():
     summaries = {}
     for bot in bots:
         runs = [r for r in results if r["bot"] == bot]
-        if any(r["finalCount"] == 0 for r in runs):
+        if any(r.get("peakCount", r["finalCount"]) == 0 for r in runs):
             raise SystemExit(f"FAIL {bot}: a seed never bought the free first machine")
         summaries[bot] = summarize(runs)
         s = summaries[bot]

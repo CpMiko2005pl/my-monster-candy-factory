@@ -88,8 +88,13 @@ local stats: any = {
 local timeline: { any } = {}
 local novelAt: { number } = { 0 }
 local lastNovel = 0
+local absentTotal = 0 -- roztargniony's time away: boredom is measured in time actually spent playing
+local buyTimes: { number } = {}
+local function pnow(): number
+	return now() - absentTotal
+end
 local function novel()
-	local t = now()
+	local t = pnow()
 	if t > lastNovel then
 		lastNovel = t
 		table.insert(novelAt, t)
@@ -228,6 +233,11 @@ local function observe()
 		stats.fevers += 1
 		novel()
 	end
+	if prog.count > prev.count then
+		for _ = 1, prog.count - prev.count do
+			table.insert(buyTimes, math.floor(now()))
+		end
+	end
 	if prog.count > prev.count or ahead > prev.ahead or levels > prev.levels or mission > prev.mission then
 		novel()
 	end
@@ -235,6 +245,8 @@ local function observe()
 		novel()
 	end
 	prev.levels = levels
+	stats.peakCount = math.max(stats.peakCount or 0, prog.count)
+	stats.peakLevels = math.max(stats.peakLevels or 0, levels)
 	prev.count, prev.ahead, prev.mission, prev.rebirths, prev.fever =
 		prog.count, ahead, math.max(prev.mission, mission), prog.rebirths, fever
 	if stats.beltAt < 0 and Levels.belt(c, prog) then
@@ -562,7 +574,7 @@ local function sample()
 		count = prog.count,
 		levels = levels,
 		afford = #affordable(prog, prog.coins),
-		sinceNovel = math.floor(now() - lastNovel),
+		sinceNovel = math.floor(pnow() - lastNovel),
 		belt = if Levels.belt(c, prog) then 1 else 0,
 		rebirths = prog.rebirths,
 		mission = prog.mission and prog.mission.index or 0,
@@ -584,7 +596,11 @@ while now() < END do
 	-- Stuck: nothing at all is affordable even after collecting the whole pile.
 	if prog.count < #c.purchases and #affordable(prog, prog.coins + math.floor(prog.pile)) == 0 then
 		stuckRun += DT
-		stats.maxStuck = math.max(stats.maxStuck, stuckRun)
+		if stuckRun > stats.maxStuck then
+			stats.maxStuck = stuckRun
+			stats.stuckAt = t - stuckRun
+			stats.stuckCount = prog.count
+		end
 	else
 		stuckRun = 0
 	end
@@ -600,6 +616,7 @@ while now() < END do
 		present = t >= absentUntil
 	end
 	if not present then
+		absentTotal += DT
 		continue
 	end
 	stepTrip()
@@ -634,7 +651,7 @@ for i = 2, #novelAt do
 		over30 += 1
 	end
 end
-local tailGap = END - lastNovel
+local tailGap = (END - absentTotal) - lastNovel
 maxGap = math.max(maxGap, tailGap)
 if tailGap > 30 then
 	over30 += 1
@@ -657,5 +674,8 @@ stats.finalRebirths = prog and prog.rebirths or 0
 stats.income = prog and (player:GetAttribute("Income") or 0) or 0
 stats.missionsDone = math.max(0, seenMission - 1)
 stats.novelties = #novelAt - 1
+stats.buyTimes = buyTimes
+stats.stuckAt = math.floor(stats.stuckAt or -1)
+stats.presentSeconds = math.floor(END - absentTotal)
 stats.timeline = timeline
 print(serde.encode("json", stats))
