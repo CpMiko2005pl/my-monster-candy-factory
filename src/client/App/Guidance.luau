@@ -24,6 +24,7 @@ local function bind(m: Model, pad: BasePart, pile: BasePart, hud: any)
 			caption = locale.get(hud.language(), if item then "free" else "startOver"),
 			id = item and item.id,
 			kind = item and item.kind,
+			count = count,
 		}
 	end
 	local buy = Guide.pad(pad, offer())

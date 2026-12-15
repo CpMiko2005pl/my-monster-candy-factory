@@ -8,6 +8,7 @@ local Language = require(script.Parent.Language)
 local Layout = require(script.Layout)
 local Calendar = require(script.Calendar)
 local Flag = require(script.Parent.Reveal.Flag)
+local Teaser = require(script.Parent.Reveal.Teaser)
 local winter = require(shared.HolidayConfig)
 local portrait = require(script.Portrait)
 local short = require(shared:WaitForChild("Format"))
@@ -562,6 +563,8 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	local nextName = label(goal, "", 6, 1, 162, 17, 15, cream)
 	local nextPrice = label(goal, "", 6, 17, 162, 18, 16, mint)
 	goal.Visible = false
+	local teaser = Teaser.new(goal, nextName, nextPrice)
+	local teaserLanguage = Language.changed:Connect(teaser.redraw)
 	local rain = box(hud, "Rain", 10, 72, 174, 36, ink, 14)
 	A.stroke(rain, mint, 2)
 	local rainText = label(rain, "", 5, 1, 164, 34, 16, white)
@@ -668,8 +671,9 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		languageChanged = languageChanged.Event,
 		windowOpened = windowOpened.Event,
 	}
-	function handle.setGoal(info: { name: string, price: number, caption: string }?, coins: number)
+	function handle.setGoal(info: { name: string, price: number, caption: string, count: number? }?, coins: number)
 		goal.Visible = info ~= nil
+		teaser.set(if info then info.count else nil)
 		if info then
 			nextName.Text = info.name
 			nextPrice.Text = if info.price == 0 then info.caption else string.format(t("coins"), short(info.price))
@@ -818,6 +822,8 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		if animation then
 			animation:Cancel()
 		end
+		teaserLanguage:Disconnect()
+		teaser.destroy()
 		languageChanged:Destroy()
 		windowOpened:Destroy()
 		veil:Destroy()

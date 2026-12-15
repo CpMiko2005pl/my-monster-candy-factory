@@ -4,6 +4,7 @@ local short = require(game:GetService("ReplicatedStorage").Shared.Format)
 local Scope = require(script.Parent.Scope)
 local Holiday = require(script.Parent.Parent.Holiday)
 local Fx = require(script.Parent.Parent.Fx)
+local Reveal = require(script.Parent.Parent.Reveal)
 local Network = require(script.Parent.Network)
 
 return function(net: typeof(Network()), hud: any)
@@ -53,6 +54,15 @@ return function(net: typeof(Network()), hud: any)
 				create = function(species: string, parent: Instance, at: CFrame)
 					local actor = provider.create(species, parent, at)
 					Holiday.hat(actor.model)
+					local eat = actor.eat
+					-- the first monster of the player's own factory that eats a new machine's flavor gets a close-up
+					actor.eat = function(a: any, b: any): number
+						local flavor: string = if a == actor then b else a
+						if plot:GetAttribute("Owner") == player.UserId then
+							Reveal.eaten(flavor, actor.model)
+						end
+						return eat(a, b)
+					end
 					return actor
 				end,
 			},

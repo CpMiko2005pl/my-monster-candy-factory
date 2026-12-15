@@ -5,6 +5,7 @@ local settings = require(game:GetService("ReplicatedStorage").Shared.Settings)
 local A = require(client.Ui.Art)
 local W = require(script.Parent.Widgets)
 local Layout = require(script.Parent.Layout)
+local Reveal = require(client.Reveal.Logic)
 local t = require(client.Language).t
 local short = require(game:GetService("ReplicatedStorage").Shared.Format)
 local offset = UDim2.fromOffset
@@ -70,6 +71,10 @@ return function(gui: PlayerGui, m: Model, c: any, scope: any)
 			local id = if k == 0 then item and item.id else part:GetAttribute("Item")
 			local price = (if k == 0 then m else part):GetAttribute("Price")
 			if not id or not price or (part.Position - camera.CFrame.Position).Magnitude > 58 then
+				continue
+			end
+			-- a pad ahead keeps its price to itself until it is within a minute of income
+			if not Reveal.padVisible(k, price, coins, player:GetAttribute("Income") or 0) then
 				continue
 			end
 			local point = camera:WorldToViewportPoint(part.Position)
