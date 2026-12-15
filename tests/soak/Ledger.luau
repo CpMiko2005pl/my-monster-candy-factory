@@ -81,14 +81,13 @@ function Ledger.baseRate(w: any, a: any, p: any, count: number, rebirths: number
 			pool += if c.levels then c.levels.gateStep * (level - 1) * double else 0
 		end
 	end
-	mul *= 1 + pool
 	local modules = w.modules
 	local bonus = modules["shared/Features/Album"].multiplier(p.album) * modules["server/Pets"].multiplier(p)
-	return base
-		* mul
-		* (1 + w.config.rebirth.incomeBonus * math.min(rebirths, w.config.rebirth.rebirthCap or math.huge))
-		* fx.incomeMult
-		* bonus
+	-- Same order of multiplications as Levels.rate, Economy.rate and Production.rate: a pack price is floored, so
+	-- a different order could differ by one coin from the server.
+	local rate = base * mul * (1 + pool)
+	rate *= 1 + w.config.rebirth.incomeBonus * math.min(rebirths, w.config.rebirth.rebirthCap or math.huge)
+	return rate * fx.incomeMult * bonus
 end
 
 function Ledger.enter(w: any, a: any, p: any, old: any)
@@ -156,6 +155,7 @@ function Ledger.claim(w: any, a: any, name: string, arg: any, stats: any)
 		stats.rebirths += 1
 	end
 	local pet = p.pets.chosen
+	local head = p.startCount
 	if arg == nil then
 		w.fire(player, name)
 	else
@@ -163,6 +163,10 @@ function Ledger.claim(w: any, a: any, name: string, arg: any, stats: any)
 	end
 	if old ~= p.recipes and name == "BuyRecipe" then
 		stats.upgrades += 1
+	end
+	-- Upgrades.change: a refund is only possible while nothing beyond the head start was bought, and it empties the factory.
+	if name == "RefundRecipes" and old ~= p.recipes and b.count <= head then
+		b.count, b.levels = 0, nil
 	end
 	if pet ~= p.pets.chosen then
 		stats.pets += 1

@@ -333,7 +333,7 @@ local function run()
 		assert(not next(w.entries) and #w.players == 0, "session leak")
 	end
 	if steps >= 1080 then
-		for _ = 1, 20 do
+		for _ = 1, 200 do
 			local garbage = table.create(32768, 0)
 			assert(#garbage > 0)
 		end
