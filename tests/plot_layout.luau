@@ -26,6 +26,13 @@ assert((kinds.LanternGlobe or 0) == 4, "lanterns")
 assert((kinds.Bush or 0) == 4, "candy bushes")
 assert((kinds.SignBoard or 0) == 1, "one name sign")
 
+-- the name sign stands beside the gate, clear of the pad label in the spawn view
+for _, p in Layout.pieces() do
+	if p.name == "SignBoard" then
+		assert(math.abs(p.x - Layout.gate.x) >= Layout.gate.halfWidth + p.sx / 2, "sign clear of the gate view")
+	end
+end
+
 -- the gate really is open: no front fence post inside the gap a spawning player walks through
 for _, p in Layout.pieces() do
 	if p.name == "FencePost" and p.z > 0 then

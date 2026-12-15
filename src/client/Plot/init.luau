@@ -121,7 +121,7 @@ local function buildSign(site: Site, board: Part)
 		local gui = Instance.new("SurfaceGui")
 		gui.Name = "OwnerName"
 		gui.Face = face
-		gui.PixelsPerStud = 45
+		gui.PixelsPerStud = 60
 		gui.LightInfluence = 0
 		gui.Parent = board
 		local label = Instance.new("TextLabel")
@@ -131,7 +131,7 @@ local function buildSign(site: Site, board: Part)
 		label.TextScaled = true
 		label.Parent = gui
 		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 72
+		limit.MaxTextSize = 90
 		limit.MinTextSize = 10
 		limit.Parent = label
 		local pad = Instance.new("UIPadding")
