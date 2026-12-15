@@ -11,6 +11,7 @@ local Language = require(client.Language)
 local Juice = require(client.Juice)
 local A = require(client.Ui.Art)
 local Layout = require(client.Ui.Layout)
+local Place = require(script.Place)
 local Format = require(shared.Format)
 local Text = require(shared.Gifts.Text)
 
@@ -106,10 +107,9 @@ function Gifts.start()
 	local function place()
 		local s = gui.AbsoluteSize
 		local map = Layout.compute(s.X, s.Y)
-		local w, h = map.wallet.w, 46
-		-- Under the quests button on the right, never over the jump button or the joystick.
-		local x = s.X - w - 10
-		local y = math.min(map.quests.y + map.quests.h + 6, map.jump.y - h - 6)
+		local rect = Place.card(map, s.X)
+		local w, h = rect.w, rect.h
+		local x, y = rect.x, rect.y
 		card.Position = UDim2.fromOffset(x, y)
 		card.Size = UDim2.fromOffset(w, h)
 		badge.Position = UDim2.fromOffset(5, (h - 36) / 2)
