@@ -26,8 +26,8 @@ local function build(parent: ScreenGui, mobile: boolean): (Frame, TextLabel, Tex
 	local frame = Instance.new("Frame")
 	frame.Name = "RebirthCounter"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromScale(0.5, if mobile then 0.3 else 0.32)
-	frame.Size = UDim2.fromOffset(if mobile then 300 else 400, if mobile then 78 else 100)
+	frame.Position = UDim2.fromScale(0.5, if mobile then 0.5 else 0.21)
+	frame.Size = UDim2.fromOffset(if mobile then 270 else 400, if mobile then 64 else 100)
 	frame.BackgroundColor3 = ink
 	frame.BackgroundTransparency = 0.1
 	frame.BorderSizePixel = 0
@@ -97,7 +97,7 @@ function Counter.play(parent: ScreenGui, o: Options)
 			local u = math.min(age / o.life, 1)
 			local pop = math.min(age / 0.3, 1)
 			local intro = math.max(1 - math.exp(-9 * pop) * math.cos(13 * pop), 0.05)
-			local outro = if u > 0.88 then 1 - (u - 0.88) / 0.12 * 0.35 else 1
+			local outro = if u > 0.88 then 1 - (u - 0.88) / 0.12 * 0.1 else 1
 			scale.Scale = intro * outro
 			-- the number runs for 1.6 s once the plate is up, then stands still
 			big.Text = line(Plan.counted(o.from, o.to, (age - 0.3) / 1.6))

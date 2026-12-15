@@ -98,7 +98,7 @@ S = do kilku godzin jednego agenta, M = ok. dnia, L = kilka dni. ★ = **pięć 
 - **Liczby z modelu (3 ziarna):** minuty bez żadnego zakupu i poziomu w 1. przejściu: spokojny 4,0 → **2,3**, zwykły 16,7 → **14,3**, klikający 1,7 → 0,7. Rebirth: spokojny 40,2 → 38,9 min, zwykły 52,0 → 51,7, klikający 32,3 → 31,9 (cele dalej spełnione). Samo `per = 7` bez zmiany cen skraca spokojnego do 33,6 min (za szybko).
 - **Sprawdzenie:** `fullbalance.py --set purchases.levels.per=6 --set purchases.10.price=…` (pełne ziarna), `tests/levels*.luau`, `Quests/Pace` i `balance.py` w `check.py`.
 
-### 10. Rebirth jako święto i „turbo start” (M)
+### 10. Rebirth jako święto i „turbo start” (M) ✓ zrobione 15.12 (Rebirth, docs/REBIRTH.md)
 - **Co:** 6–8 s sekwencja zamiast samego banera: potwory z działki maszerują do Głodomora, fabryka zapada się w fontannę cukierków (pula `Fx`, najwyżej 40 części, telefon 20), duża liczba „Dochód ×1,27 na zawsze” i licznik rebirth nad szyldem. Panel Przepisów otwiera się sam z jednym podświetlonym „Polecane” (np. szybszy start), resztę dziecko może zignorować. Po 1., 3., 5. rebirth jednozdaniowy podpis „Nowy wygląd fabryki!” przy zmianie wyglądu.
 - **Pliki:** `src/client/Fx` (`rebirth`), `src/client/Juice`, `src/client/RecipeUi`, teksty `Locales`. Serwer bez zmian.
 - **Sprawdzenie:** arkusz klatek 0,5 / 2 / 4 / 6 s na PC i telefonie, brak błysku całego ekranu (jasność kadru nie skacze o więcej niż 30%), perf w czasie sekwencji < 1,5 ms.

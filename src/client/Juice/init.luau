@@ -591,7 +591,7 @@ function Juice.reborn(plot: Model)
 		elseif kind == "burst" then
 			local n = step.n or 1
 			stage.confetti(center + offsets[n], math.min(cap, math.floor(34 * share())), 36, palette, 1.1)
-			stage.ring(center + Vector3.new(0, 1, 0), 3, 20 + n * 6, 1, palette[n])
+			stage.ring(center + Vector3.new(0, 1, 0), 3, 10 + n * 3, 1, palette[n])
 		elseif kind == "counter" then
 			Counter.play(ensure(), {
 				title = string.format(texts.number, count),

@@ -154,7 +154,7 @@ function Fx.rebirth(plotModel: Model)
 	local center = plotModel:GetPivot().Position + Vector3.new(0, 1, 0)
 	cue("rebirth")
 	local l = catalog.limits[profile]
-	Effects.ring(center, 3, 20, 1.1, gold, 0)
+	Effects.ring(center, 3, 14, 1.1, gold, 0)
 	Effects.puff(center + Vector3.new(0, 4, 0), 3, 12, 0.9, palette[5])
 	Effects.confetti(
 		center + Vector3.new(0, 3, 0),
