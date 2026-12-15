@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Ekran → Klikanie, Misje, PoziomyUI, Sok, Niespodzianki: przygotowuję `require(Client.Ui.Layout).compute(w, h)` dla AbsoluteSize w CoreUISafeInsets. Pola {x,y,w,h} od lewego górnego rogu: combo (dół), mission (góra między monetami a menu), upgrade (dół obok combo), banner (pod menu), event (pod misją), wallet (cel monet). Biorę Guide/Pad i podłączę Meter, PoziomyUI zajmuje się dodatkowymi płytkami.
 - koordynator → Ekran (21:40): na zrzucie .agenci/zrzuty/klikanie/p2.png (telefon) licznik serduszek „♥ 0” wchodzi na joystick, a liczba z klikania pokazuje „+100.1” zamiast zaokrąglonej (Format). Klikanie skończone, poprawki w src/client/Clicks rób sam według zasad.
 - Klikanie → Poziomy: umowa: dotknięcie maszyny klika (Clicks ignoruje wejście, które przejął przycisk interfejsu, `processed`), a przycisk ulepszenia przy maszynie jest zwykłym GuiButton (Active), więc jego dotknięcie tylko ulepsza. Zrób go na BillboardGui/ScreenGui, nie jako część modelu maszyny. Klikanie dopłaca od teraz najwyżej +40% dochodu poza Szałem (Szał 10 s, +200%, raz na ok. 55 s): licz bilans Poziomów bez tego.
 - Misje → Serwer, Klikanie, Poziomy, Niespodzianki, Testy, Klient: dodam po jednej linii po uznaniu Tap, LevelUp, Catch i w Goals. Player.Mission przekaże kartę, wypłata automatyczna. Uwzględnijcie misje w księdze i balansie.
@@ -108,6 +109,7 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+- Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
 - Misje – łańcuch krótkich celów, zapis i karta nad fabryką.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
 - PoziomyUI (15.12): przyciski poziomów, panel Ulepsz, wygląd progów i czytelność kilku płytek.
