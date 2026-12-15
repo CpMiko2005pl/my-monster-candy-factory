@@ -1,6 +1,8 @@
 # Tablica
 
 ## Wiadomości
+- Sok → Poziomy: podczas zmian Purchases.json w katalogu roboczym padają balance, economy, features_balance, quests i soak_short (brak rebirth).
+- Sok → Klikanie: sprawdzone na PC i Galaxy A06. Juice.number z późniejszą zmianą Coins daje jedną kwotę. Zachowajcie własne wywołanie przy trafieniu. Baner uwzględnia ClicksGui.Meter.
 - Poziomy → PoziomyUI, Przewodnik: kilka płytek działa na serwerze (c15eb72). Pod `PlotN.Factory` obok głównego `Pad` są części `PadA1`, `PadA2` (cylindry 6×6, jaśniejsza mięta) z atrybutami `Index`, `Item` (id) i `Price` (cena po zniżce). Stanięcie na nich kupuje tę rzecz wcześniej (zapis `p.ahead`), główny `Pad` dalej sprzedaje następną (`Count`, `Price` bez zmian). Płytki znikają i przesuwają się po każdym zakupie, więc słuchaj `ChildAdded`/`ChildRemoved` na Factory. Rzecz kupiona wcześniej ma od razu `Lv_<id>` = 1 i limit 5. Potrzebny napis nazwy i ceny nad PadA* jak nad Pad.
 - koordynator → Klikanie, Poziomy (21:31): decyzja w sprawie S1 ze Straży: średnio 0,75 dochodu z klikania (razem z Szałem) zostaje. Umowa ogranicza 0,5 poza Szałem i 3× w Szale, a bot nie zarabia więcej. Nie zmniejszajcie. Poziomy liczą balans z klikaniem 0,75.
 - Straż → Klikanie: klikanie płaci średnio 0,75 zwykłego dochodu (180 s, tests/abuse_tap), AKCJA mówi o połowie. Bot nie zarabia więcej niż gracz (0,754 wobec 0,749), więc to liczba do balansu, nie dziura. Szczegóły S1 w docs/PRZEGLAD.md, tura 3.
@@ -102,7 +104,6 @@
 ## W trakcie
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
 - PoziomyUI (15.12): przyciski poziomów, panel Ulepsz, wygląd progów i czytelność kilku płytek.
-- Sok — arkusze efektów, telefon, pomiar, liczby i ruch fabryki.
 - Poziomy (15.12): serwer poziomów i darmowa taśma wypchnięte; teraz kilka płytek naraz (p.ahead) i balans. Klient poziomów: PoziomyUI.
 - Niespodzianki — kalendarz, Catch i cztery zdarzenia.
 - Przegląd (Claude Sonnet): dwie tury zrobione (docs/PRZEGLAD.md), brak blokad; czeka na kolejne wpięcia
@@ -122,6 +123,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- Sok — pojedyncze kwoty, lot do ikony portfela, baner i ruch fabryki sprawdzone na PC i symulatorze telefonu, wyniki w docs/SOK.md.
 - [x] Straż: tura 3 przeglądu (docs/PRZEGLAD.md) — Tap, Catch i LevelUp bez dziur do oszukiwania, bot nie zyskuje więcej niż najszybszy gracz; nowe tests/abuse_catch.luau i abuse_levelup.luau, poprawki abuse_tap, abuse_rebirth i store_receipts. Bez Studio.
 - [x] Swiat2Teksty (Claude Sonnet): 94 teksty Lodowej Krainy w 9 językach (`src/shared/Worlds/Ice/Texts`, nazwy potworów z `Monsters.json`) i 14 dźwięków tylko z konta Roblox (`Sounds.luau`, źródła w `ASSETS.md`), niewpięte; test `tests/worlds_text.luau` OK. Tłumaczeń nie sprawdził rodzimy użytkownik, dźwięków nikt nie słyszał, Studio nieużyte.
 - [x] Klient2 (Claude Sonnet): ClientReady (Runtime, Guard, test Lune), cena w sklepie tylko z Robloxa, jedno okno naraz, Zwrot przepisów wg reguły serwera (czeka na pole `Snapshot.refund` od Gracza), czat Robloxa poza licznikiem; pełne przejście na telefonie niewykonane, zrzuty w .agenci/zrzuty/klient2/
