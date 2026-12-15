@@ -107,8 +107,9 @@ function Gifts.start()
 		local s = gui.AbsoluteSize
 		local map = Layout.compute(s.X, s.Y)
 		local w, h = map.wallet.w, 46
-		local x = 10
-		local y = map.pets.y + map.pets.h + 6
+		-- Under the quests button on the right, never over the jump button or the joystick.
+		local x = s.X - w - 10
+		local y = math.min(map.quests.y + map.quests.h + 6, map.jump.y - h - 6)
 		card.Position = UDim2.fromOffset(x, y)
 		card.Size = UDim2.fromOffset(w, h)
 		badge.Position = UDim2.fromOffset(5, (h - 36) / 2)
