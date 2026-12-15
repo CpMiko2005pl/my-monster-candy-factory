@@ -53,6 +53,10 @@ function Effects.reward(at: Vector3, coins: number)
 	end
 end
 
+function Effects.note(at: Vector3, text: string)
+	Juice.number(at, text, palette[5])
+end
+
 function Effects.denied(at: Vector3)
 	Fx.denied(at)
 end

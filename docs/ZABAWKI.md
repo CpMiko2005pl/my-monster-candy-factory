@@ -45,3 +45,7 @@ Uzupełniane po każdej zabawce.
 ### 1. Zjeżdżalnia (działa)
 - W Studio (PC): wejście na trampolinę → łuk na pokład piętra w 1,05 s → zjazd 1,9 s → lądowanie na stosie. Zapis pozycji co 0,25 s (układ działki): start (27,5; 3,2; 15,5), szczyt łuku y 21,9, pokład (15,3; 18,9; −10,8), dół (21,0; 3,2; 9,9), postać siedzi przez cały przejazd. Zrzut z przejazdu: `.agenci/zrzuty/zabawki/slide_ride_pc.png`.
 - Wydajność (`tools/perf.py`, 6 pełnych fabryk, poziom 2 jak telefon): części zabawek 88 (25 u siebie, ok. 12–13 na sąsiedniej działce), skrypt `Toys` 0,08 ms na klatkę, wywołania rysowania w widoku działki 194 → 204. Wyniki `.agenci/Wydajnosc/toys_before_l2.json`, `toys_after_l2.json`.
+
+### 3. Słodki ogródek (działa)
+- W Studio (PC, prawdziwe zakupy do 19. przez płytki): przebiegnięcie przez 5 krzaczków po kolei, każdy wypłacił dokładnie 0,5 s dochodu (dochód 141 966/s → +70 983 na krzaczek, w pozostałych krzaczkach widać jeszcze dochód z taśmy za 0,8 s). Zerwane krzaczki mają małe cukierki, które rosną z powrotem przez 90 s. Zrzut: `.agenci/zrzuty/zabawki/garden_pc.png`.
+- Serwer: `tests/abuse_toys.luau` (22 rodzaje złych pakietów, cudza i daleka pozycja, NaN, zakup niekupiony i kupiony z płytki naprzód, brak dochodu, bot 1000 pakietów/s przez 10 min): bot zarabia 0,6% dochodu, idealne dziecko 4,9%.
