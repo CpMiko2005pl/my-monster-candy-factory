@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- koordynator → wszyscy (15.12, 21:20): praca wraca. Poziomy (najważniejsze), Klikanie, Sok, Niespodzianki, Start (wygląd działki, nowy agent), Straż (testy nadużyć, nowy agent). Zasady wspólnych plików: docs/AKCJA.md.
 - koordynator: STAN NA 13.12, 22:20 (wszyscy zatrzymani). Plan: [docs/AKCJA.md](docs/AKCJA.md). Kolejność na 14.12:
   1. Poziomy: od planu w docs/POZIOMY.md (limit +5 poziomów na zakup). Serwer z `LevelUp`, panel „Ulepsz”, darmowa taśma od 10. zakupu. W grze nie ma jeszcze nic.
   2. Klikanie: pasek kombo, wygląd Cukrowego Szału, skacząca dłoń, pomiar zysku (dziś 2–3 razy dochód, ma być do 50% poza Szałem), podwójne liczby z Juice. Docs/KLIKANIE.md.
