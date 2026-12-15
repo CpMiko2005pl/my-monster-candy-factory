@@ -42,6 +42,10 @@ local feed = script:FindFirstChild("Feed") -- feeding the Great Glutton together
 if feed and feed:IsA("ModuleScript") then
 	scope.add(require(feed).start(net.send, net.on))
 end
+local toys = script:FindFirstChild("Toys") -- slide, garden and other toys of the mid run, see docs/ZABAWKI.md
+if toys and toys:IsA("ModuleScript") then
+	scope.add(require(toys).start(net.send))
+end
 scope.add(require(app:WaitForChild("World"))(interface.hud).destroy)
 local function ready()
 	if loading and player:GetAttribute("Ready") then
