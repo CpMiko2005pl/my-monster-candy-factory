@@ -16,8 +16,17 @@ local function make(parent: Instance, cf: CFrame, dim: Vector3, color: Color3, s
 	p.CanQuery = false
 	p.CastShadow = false
 	p.Material = Enum.Material.SmoothPlastic
-	p.Shape = shape or Enum.PartType.Ball
 	p.Size = dim
+	if shape then
+		p.Shape = shape
+	elseif dim.X == dim.Y and dim.Y == dim.Z then
+		p.Shape = Enum.PartType.Ball
+	else
+		-- Ball parts force equal axes and shrink the icing and eyes to dots.
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+	end
 	p.Color = color
 	p.CFrame = cf
 	p.Parent = parent

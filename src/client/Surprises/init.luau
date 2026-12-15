@@ -20,6 +20,7 @@ local function marker()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "SurpriseGuide"
 	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
 	local label = Instance.new("TextLabel")
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundColor3 = Color3.fromHex("2A2350")
@@ -43,8 +44,8 @@ local function guide(gui: ScreenGui, label: TextLabel, camera: Camera, target: V
 	local view = gui.AbsoluteSize
 	local small = view.Y < 500
 	local p, on = camera:WorldToScreenPoint(target)
-	local x, y = p.X, p.Y
-	local width = if small then 148 else 202
+	local x, y = p.X - gui.AbsolutePosition.X, p.Y - gui.AbsolutePosition.Y - 19
+	local width = if small then 172 else 202
 	if not on then
 		local right = camera.CFrame:PointToObjectSpace(target).X > 0
 		x = if right then view.X else 0
@@ -57,10 +58,15 @@ local function guide(gui: ScreenGui, label: TextLabel, camera: Camera, target: V
 	end
 	label.TextSize = if small then 13 else 17
 	label.Size = UDim2.fromOffset(width, if small then 25 else 33)
+	-- Keep the phone guide above both the shop row and the jumping character.
+	if small then
+		x = math.clamp(x, view.X * 0.46, view.X * 0.68)
+		y = 30
+	end
 	local margin = width / 2 + 8
 	label.Position = UDim2.fromOffset(
 		math.clamp(x, margin, math.max(margin, view.X - margin)),
-		math.clamp(y, 32, math.max(32, view.Y * 0.69))
+		math.clamp(y, 30, math.max(30, view.Y * 0.69))
 	)
 	label.Visible = true
 end
