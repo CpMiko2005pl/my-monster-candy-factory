@@ -1,6 +1,13 @@
 --!strict
 -- Names of purchases, album pages and monsters. The other keys of this language live in Locale.luau.
 local text: { [string]: string } = {
+	lvTitle = "Ulepsz",
+	lvShort = "Poz.",
+	lvBest = "Najbardziej się opłaca",
+	lvAll = "Ulepsz wszystko, na co mnie stać",
+	lvLocked = "Kup kolejną rzecz",
+	lvHome = "Wróć do fabryki",
+	lvStop = "Zatrzymaj",
 	p_strawberry_machine = "Maszyna truskawkowa",
 	p_serving_window = "Okienko",
 	p_sugar_glazer = "Lukrownica",

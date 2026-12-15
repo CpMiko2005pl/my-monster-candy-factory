@@ -1,6 +1,13 @@
 --!strict
 -- Names of purchases, album pages and monsters. The other keys of this language live in Locale.luau.
 local text: { [string]: string } = {
+	lvTitle = "Upgrade",
+	lvShort = "Lv.",
+	lvBest = "Best return per coin",
+	lvAll = "Upgrade everything I can afford now",
+	lvLocked = "Buy one more item first",
+	lvHome = "Return to your factory",
+	lvStop = "Stop",
 	p_strawberry_machine = "Strawberry Machine",
 	p_serving_window = "Serving Window",
 	p_sugar_glazer = "Sugar Glazer",

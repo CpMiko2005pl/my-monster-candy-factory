@@ -1,5 +1,12 @@
 --!strict
 local text: { [string]: string } = {
+	lvTitle = "Melhorar",
+	lvShort = "Nív.",
+	lvBest = "Melhor retorno",
+	lvAll = "Melhorar tudo que posso pagar",
+	lvLocked = "Compre outro item",
+	lvHome = "Volte à sua fábrica",
+	lvStop = "Parar",
 	shopTab = "Loja",
 	albumTab = "Álbum",
 	giftTab = "Presente",

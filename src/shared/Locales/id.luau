@@ -1,5 +1,12 @@
 --!strict
 local text: { [string]: string } = {
+	lvTitle = "Tingkatkan",
+	lvShort = "Lv.",
+	lvBest = "Paling untung",
+	lvAll = "Tingkatkan semua sesuai anggaran",
+	lvLocked = "Beli barang lain",
+	lvHome = "Kembali ke pabrikmu",
+	lvStop = "Hentikan",
 	shopTab = "Toko",
 	albumTab = "Album",
 	giftTab = "Hadiah",

@@ -1,5 +1,12 @@
 --!strict
 local text: { [string]: string } = {
+	lvTitle = "Geliştir",
+	lvShort = "Sv.",
+	lvBest = "En kârlı",
+	lvAll = "Paramın yettiği her şeyi geliştir",
+	lvLocked = "Bir ürün daha al",
+	lvHome = "Fabrikana dön",
+	lvStop = "Durdur",
 	shopTab = "Mağaza",
 	albumTab = "Albüm",
 	giftTab = "Hediye",
