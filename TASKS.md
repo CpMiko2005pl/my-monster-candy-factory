@@ -145,6 +145,8 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Głodomór (15.12): GRYWALNOSC pkt 12: sprzedaż napełnia brzuch do 80%, ostatnie 20% karmią gracze przyciskiem na placu (wspólny pasek i pomocnicy, samotny gracz 40 dotknięć), pełny Głodomór daje deszcz 2× z ogłoszeniem nazwisk pomocników i 25 s łapania cukierków z równą nagrodą z `partyShare`; testy `tests/feed_*.luau`, zrzuty PC `.agenci/zrzuty/glodomor/`, opis docs/GLODOMOR.md. Dwóch klientów i widoku telefonu w Studio nie sprawdzono.
+- Głodomór → Balans: cykl deszczu to teraz 480 s sprzedaży plus karmienie, a `tools/fullbalance.py` dalej liczy samoczynne 600 s; nagroda za łapanie bierze budżet `partyShare` wspólny z piniatą. Szczegóły w docs/GLODOMOR.md.
 - [x] Rebirth (15.12): GRYWALNOSC pkt 10: sześciosekundowy finał (`Juice.reborn`, tabliczka z licznikiem bonusu, fontanna, podpis nowego wyglądu), turbo start (panel Przepisów otwiera się sam, „Kup najpierw”), arkusze PC i telefon w `.agenci/zrzuty/rebirth/`, opis w docs/REBIRTH.md.
 - Dziecko (15.12): 5 botów-dzieci × 10 ziaren × 45 min na prawdziwym serwerze w Lune (`python tools/kids.py`, `tests/kids/Run.luau`), linie czasu co 30 s w `tests/kids/timeline.csv`, wnioski w [docs/DZIECI.md](docs/DZIECI.md): nikt nie łamie gospodarki (najszybszy rebirth dziecka 43,7 min), taśma od 5. zakupu potwierdzona pomiarowo (3,1–9,3 min zamiast 10,4–nigdy), ściana zbieracza po 6. zakupie (~18 min przerwy) i utknięcia ulepszacza >2 min zgłoszone Balansowi z konkretnymi liczbami. Bez Studio.
 - Balans (15.12): `fullbalance.py` liczy poziomy, klikanie, niespodzianki i misje razem z trzema typami gracza; cele spełnione (aktywny 32 min, zwykły 52 min, misje 12–15% monet), poprawione nagrody misji i ceny, [opis](docs/BALANS.md).

@@ -44,7 +44,7 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
 	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 8)
+	bar.Position = UDim2.new(0.5, 0, 0, 96) -- below the mission card, which owns the top centre
 	bar.Size = UDim2.fromOffset(320, 64)
 	bar.BackgroundColor3 = NAVY
 	bar.BackgroundTransparency = 0.15
@@ -120,10 +120,11 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 		p.Anchored = true
 		p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
 		p.Shape = if i % 3 == 0 then Enum.PartType.Cylinder else Enum.PartType.Ball
-		p.Size = Vector3.one * 1.8
+		p.Size = Vector3.one * 2.4
+		p.Material = Enum.Material.Neon -- stands out from the plaza decorations, so it reads as catchable
 		p.Color = World.candies[i % #World.candies + 1]
 		local x, z = Logic.candyXZ(i)
-		candies[i] = { part = p, id = i, pos = Vector3.new(x, 1.6, z), sent = false, live = false }
+		candies[i] = { part = p, id = i, pos = Vector3.new(x, 1.9, z), sent = false, live = false }
 	end
 
 	local flyNext = 1

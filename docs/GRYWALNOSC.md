@@ -108,7 +108,7 @@ S = do kilku godzin jednego agenta, M = ok. dnia, L = kilka dni. ★ = **pięć 
 - **Pliki:** nowe `src/shared/Features/Playtime.luau` (czysta logika, czas liczy serwer), obsługa w `src/server` przez Guard (`ClaimPlaytime`), model jak `Surprises` (budżet w `fullbalance.py`, razem ≤ 5% monet przejścia), klient w `src/client/Surprises` lub `QuestUi`.
 - **Sprawdzenie:** test Lune (zegar, odbiór raz, zmiana serwera nie daje drugiej paczki), test nadużyć, `fullbalance.py`.
 
-### 12. Karmienie Głodomora razem (M–L)
+### 12. Karmienie Głodomora razem (M–L) [zrobione: Głodomór, docs/GLODOMOR.md]
 - **Co:** Głodomór dalej napełnia się ze sprzedaży, ale ostatnie 20% brzucha napełniają gracze: wokół niego pojawia się „Nakarm mnie!”, każde dotknięcie Głodomora z bliska (≤ 12 studów) dolewa trochę. Przy pełnym brzuchu beknięcie i deszcz cukierków **na placu** do łapania (wypłata z budżetu `partyShare` niespodzianek, każdy łapie swoje), potem 2× jak dziś. Podpis „Najlepsi karmiciele: …” bez nagród za miejsce. Gdy na serwerze jest jeden gracz, klikanie samemu też wystarcza.
 - **Pliki:** `src/shared/Features/Gobbler.luau`, `src/server` (żądanie `Feed` przez Guard, limit jak `Tap`), `src/server/Surprises`, `src/client/WorldFx`, `Clicks` (dotknięcie Głodomora).
 - **Sprawdzenie:** test Lune (dwóch graczy, limit dotknięć, piniatowy podział), Tester na dwóch klientach Studio, perf deszczu na telefonie ≤ 60 części naraz.
