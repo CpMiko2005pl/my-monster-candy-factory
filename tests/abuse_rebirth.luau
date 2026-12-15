@@ -52,11 +52,13 @@ world.buy(player, 1)
 assert(player.plot ~= nil)
 local second = world.config.purchases[2]
 local model = math.ceil(second.price * world.config.rebirth.priceGrowth)
+-- No clock jump here: after a rebirth the free belt pays the pile into the wallet by itself,
+-- so a long tick would earn the missing coin honestly.
 p.coins = model - 1
-world.clock += 5
+p.pile = 0
 world.stand(player, world.padOf(player))
-world.tick()
-assert(p.count == 1, "bought for less than the rebirth price")
+world.tick(0.1)
+assert(p.count == 1 and p.coins == model - 1, "bought for less than the rebirth price")
 world.leave(player)
 player = world.join(1)
 assert(world.progress(player).rebirths == 1 and world.progress(player).count == 1, "rebirth state was lost")
