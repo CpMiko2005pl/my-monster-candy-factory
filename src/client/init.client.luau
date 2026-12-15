@@ -30,6 +30,14 @@ local plot = script:FindFirstChild("Plot") -- plot dressing and first-machine pr
 if plot and plot:IsA("ModuleScript") then
 	scope.add(require(plot).start())
 end
+local gifts = script:FindFirstChild("Gifts") -- playtime gifts, see docs/PREZENTY.md
+if gifts and gifts:IsA("ModuleScript") then
+	scope.add(require(gifts).start())
+end
+local brag = script:FindFirstChild("Brag") -- overhead tags and kind announcements, see docs/PREZENTY.md
+if brag and brag:IsA("ModuleScript") then
+	scope.add(require(brag).start())
+end
 scope.add(require(app:WaitForChild("World"))(interface.hud).destroy)
 local function ready()
 	if loading and player:GetAttribute("Ready") then

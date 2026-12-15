@@ -3,6 +3,9 @@
 local Logic = if script
 	then require(game:GetService("ReplicatedStorage").Shared.Clicks.Logic)
 	else require("../../shared/Clicks/Logic")
+local Config = if script
+	then require(game:GetService("ReplicatedStorage").Shared.Clicks.Config)
+	else require("../../shared/Clicks/Config")
 
 export type Deps = {
 	now: () -> number, -- monotonic seconds
@@ -73,6 +76,21 @@ function Service.new(deps: Deps)
 		end
 		show(player, s, now)
 		return coins
+	end
+
+	-- Starts a Frenzy right now without taps (the playtime gift, see docs/PREZENTY.md).
+	-- Same state and limits as a bar filled by tapping, so the gift pays no more than play does.
+	function self.forceFever(player: any): boolean
+		-- No plot check here: the gift already checked its own, and taps still need `allowed` to pay.
+		local now = deps.now()
+		local s = stateOf(player)
+		Logic.settle(s, now)
+		s.combo = Config.comboMax
+		s.feverUntil = now + Config.feverSeconds
+		s.cooldownUntil = s.feverUntil + Config.cooldown
+		s.fevers += 1
+		show(player, s, now)
+		return true
 	end
 
 	-- Lets the bar drain and the Frenzy end while nobody taps. Call a few times per second.

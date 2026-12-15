@@ -409,6 +409,14 @@ function Runtime.start()
 	if clicks and clicks:IsA("ModuleScript") then
 		require(clicks).start(Runtime.progress)
 	end
+	local gifts = script.Parent:FindFirstChild("Gifts")
+	if gifts and gifts:IsA("ModuleScript") then
+		require(gifts).start(Runtime.progress)
+	end
+	local brag = script.Parent:FindFirstChild("Brag")
+	if brag and brag:IsA("ModuleScript") then
+		require(brag).start(Runtime.progress)
+	end
 	for i = 1, S.plots do
 		local plot = Factory.plot(i)
 		plot:SetAttribute("Theme", "default")

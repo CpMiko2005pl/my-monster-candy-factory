@@ -4,7 +4,7 @@
 local Config = if script then require(script.Parent.Config) else require("./Config")
 
 export type State = {
-	day: number, -- UTC day the counters belong to, -1 when never played
+	day: number, -- UTC day the counters belong to, 0 when never played
 	claimed: number, -- packages already opened today, 0..5
 	elapsed: number, -- seconds played today, banked by the server
 	decor: boolean, -- the package 4 belt skin, kept for good
@@ -15,7 +15,7 @@ export type Reward = { index: number, kind: string, seconds: number, coins: numb
 local Logic = {}
 
 function Logic.new(): State
-	return { day = -1, claimed = 0, elapsed = 0, decor = false }
+	return { day = 0, claimed = 0, elapsed = 0, decor = false }
 end
 
 function Logic.valid(s: any): boolean
@@ -25,7 +25,7 @@ function Logic.valid(s: any): boolean
 	return type(s) == "table"
 		and type(s.day) == "number"
 		and s.day % 1 == 0
-		and s.day >= -1
+		and s.day >= 0
 		and s.day < 2 ^ 53
 		and type(s.claimed) == "number"
 		and s.claimed % 1 == 0

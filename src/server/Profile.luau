@@ -4,6 +4,7 @@ local F = if shared then require(shared.FeatureConfig) else require("../shared/F
 local E = if shared then require(shared.Economy) else require("../shared/Economy")
 local Album = if shared then require(shared.Features.Album) else require("../shared/Features/Album")
 local Gift = if shared then require(shared.Features.DailyGift) else require("../shared/Features/DailyGift")
+local Playtime = if shared then require(shared.Gifts.Logic) else require("../shared/Gifts/Logic")
 local Offline = if shared then require(shared.Features.Offline) else require("../shared/Features/Offline")
 local Pets = if script then require(script.Parent.Pets) else require("./Pets/Logic")
 local Locales = if shared then require(shared.Locales) else require("../shared/Locales")
@@ -72,6 +73,7 @@ function Profile.valid(c: any, p: any): boolean
 	local prefs = p.settings
 	return (p.album == nil or Album.valid(p.album))
 		and (p.gift == nil or Gift.valid(p.gift))
+		and Playtime.valid(p.playtime)
 		and (p.offline == nil or Offline.valid(p.offline))
 		and (
 			prefs == nil
@@ -88,6 +90,7 @@ function Profile.prepare(p: any, language: string)
 	p.holiday = p.holiday or { claimed = 0, lastAt = 0 }
 	p.album = p.album or Album.new()
 	p.gift = p.gift or Gift.new()
+	p.playtime = p.playtime or Playtime.new()
 	p.offline = p.offline or Offline.new()
 	p.settings = p.settings or { music = true, effects = true, language = Locales.resolve(language, nil) }
 end

@@ -31,6 +31,14 @@ Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek wida�
 - Klient → serwer `Tap`(liczba 1-5), najwyżej 4 razy na sekundę. Serwer uznaje najwyżej 10 dotknięć na sekundę na gracza, liczy zysk z klikania i dopisuje go do `Coins`. Zdarzenie tworzy `Clicks.start` w `ReplicatedStorage.Net` po `Net.start`, limit w `src/server/Clicks`, nie w `Settings.cooldowns`.
 - `Player`: `Combo` (0-100, liczba całkowita), `FeverUntil` (czas serwera `GetServerTimeNow`, 0 gdy nie ma Cukrowego Szału).
 
+## Prezenty za czas gry (Prezenty, docs/PREZENTY.md)
+- Klient → serwer `ClaimPlaytime`(), bez argumentów. Zdarzenie tworzy `Gifts.start` w `ReplicatedStorage.Net` po `Net.start`, limit Guard w `src/shared/Gifts/Config` (`claimCooldown`), nie w `Settings.cooldowns`. Serwer liczy minuty gry i zapisuje je w profilu (`p.playtime`: dzień UTC, ile paczek, sekundy, tęczowa taśma), więc zmiana serwera nie daje drugiej paczki.
+- `Player`: `PlayGift` ("numer:sekundy:rodzaj:sekundy nagrody" następnej paczki, "" gdy wszystkie otwarte), `PlayGiftNextAt` (czas serwera `GetServerTimeNow`, 0 gdy nie ma następnej), `PlayGiftReady` (bool), `GiftDecor` ("rainbow" albo ""). Serwer → właściciel `GiftResult`(rodzaj, monety) po otwarciu. Gotowa paczka stoi na działce jako model `PlaytimeGift` (część `Box` z ClickDetector dla właściciela).
+
+## Chwalenie się (Prezenty, docs/PREZENTY.md)
+- `Player`: `Brag` (tekst tabliczki „★ rebirthy · zakupy/24", z „◆" za pełny album), ustawia serwer z zapisu.
+- Serwer → wszyscy `Brag`(rodzaj, nazwa wyświetlana) przy pierwszej Galaktyce, rebirth i pełnym albumie, najwyżej raz na 20 s. Żadnych żądań od klienta, nigdy o zakupach za Robuxy.
+
 ## Poziomy maszyn (Poziomy, docs/POZIOMY.md)
 - Klient → serwer `LevelUp`(id, ile), ile to 1, 10 albo -1 (ile się da). Limit w `Settings.cooldowns.LevelUp`. Serwer pobiera monety, ustawia `Coins` i `Lv_<id>`, dochód (`Income`) zmienia się w następnym kroku serwera. Bez `Snapshot`.
 - `PlotN.Factory`: `Lv_<id>` (poziom 1–100 każdej kupionej rzeczy, brak = nie kupiona), `PriceMult` (zniżka z Przepisów). Ceny i limity liczy klient z `Shared.Levels` i `Purchases.json` (`levels`, pole `level` przy zakupie).

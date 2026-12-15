@@ -11,6 +11,12 @@ local Guard = require(script.Parent.Guard)
 local Service = require(script.Service)
 
 local Clicks = {}
+local running: any = nil
+
+-- Starts a Frenzy for the playtime gift (docs/PREZENTY.md). False before start or when not allowed.
+function Clicks.fever(player: Player): boolean
+	return running ~= nil and running.forceFever(player)
+end
 
 local function plotOf(player: Player): Model?
 	for i = 1, S.plots do
@@ -65,6 +71,7 @@ function Clicks.start(progress: (Player) -> any?, onPaid: ((Player, number) -> (
 			player:SetAttribute(key, value)
 		end,
 	})
+	running = service
 	local remote = Instance.new("RemoteEvent")
 	remote.Name = "Tap"
 	remote.OnServerEvent:Connect(function(player: Player, ...: any)
