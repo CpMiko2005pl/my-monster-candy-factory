@@ -9,32 +9,34 @@ Boty: **klikacz** (5–8 dotknięć/s, kupuje najtańszą rzecz: zakup fabryki a
 <!-- KIDS:START -->
 | Bot | taśma do kasy | 1. rebirth | szczyt zakupów/poziomów w 45 min | najdłuższa nuda (mediana / najgorsze ziarno) | nud >30 s | najdłużej nic nie stać (mediana / najgorzej) | od 3. minuty ≥3 rzeczy w zasięgu |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| klikacz | 3,1 min | — (0/10) | 23 / 1250 | 37 s / 66 s | 1 | 50 s / 74 s | 83% próbek |
-| ulepszacz | 3,6 min | 43,7 min (7/10) | 24 / 1327 | 70 s / 133 s | 14 | 146 s / 170 s | 25% próbek |
-| zbieracz | 9,3 min | — (0/10) | 7 / 12 | 112 s / 194 s | 34 | 4 s / 4 s | 100% próbek |
-| roztargniony | 6,9 min | — (0/10) | 11 / 192 | 12 s / 14 s | 0 | 2 s / 2 s | 100% próbek |
-| maluch | 4,9 min | — (0/10) | 15 / 471 | 12 s / 22 s | 0 | 2 s / 16 s | 98% próbek |
+| klikacz | 3,3 min | — (0/10) | 22 / 1306 | 29 s / 45 s | 0 | 38 s / 49 s | 91% próbek |
+| ulepszacz | 3,2 min | — (0/10) | 22 / 1363 | 62 s / 94 s | 13 | 120 s / 156 s | 40% próbek |
+| zbieracz | 7,4 min | — (0/10) | 8 / 12 | 97 s / 200 s | 34 | 4 s / 4 s | 100% próbek |
+| roztargniony | 6,6 min | — (0/10) | 11 / 160 | 46 s / 52 s | 4 | 2 s / 2 s | 100% próbek |
+| maluch | 4,6 min | — (0/10) | 14 / 448 | 34 s / 35 s | 3 | 2 s / 4 s | 100% próbek |
 
 Najgorsza przerwa bez nowej rzeczy w fazie gry (mediana ziaren, s) i typowa liczba rzeczy w zasięgu portfela:
 
 | Bot | 0-5 min | 5-10 min | 10-20 min | 20-45 min |
 | --- | --- | --- | --- | --- |
-| klikacz | 8 s / 2 | 8 s / 4 | 25 s / 6 | 4 s / 12 |
-| ulepszacz | 20 s / 0 | 27 s / 0 | 48 s / 0 | 51 s / 0 |
-| zbieracz | 38 s / 3 | 46 s / 4 | 60 s / 5 | 102 s / 6 |
-| roztargniony | 5 s / 3 | 5 s / 5 | 5 s / 6 | 6 s / 10 |
-| maluch | 6 s / 3 | 5 s / 5 | 5 s / 8 | 6 s / 12 |
+| klikacz | 4 s / 3 | 2 s / 8 | 10 s / 10 | 25 s / 13 |
+| ulepszacz | 24 s / 0 | 28 s / 1 | 30 s / 0 | 50 s / 1 |
+| zbieracz | 32 s / 3 | 51 s / 4 | 72 s / 6 | 87 s / 8 |
+| roztargniony | 5 s / 3 | 21 s / 5 | 34 s / 7 | 36 s / 10 |
+| maluch | 6 s / 3 | 21 s / 6 | 9 s / 8 | 25 s / 12 |
 
 Zakupy fabryki i utknięcia (mediana ziaren):
 
 | Bot | najdłuższa przerwa między zakupami fabryki | najdłuższe utknięcie zaczyna się |
 | --- | --- | --- |
-| klikacz | 191 s (najgorzej 202 s) | 14,8 min, przy 12 zakupach |
-| ulepszacz | 198 s (najgorzej 231 s) | 21,6 min, przy 14 zakupach |
-| zbieracz | 1102 s (najgorzej 1183 s) | 0,0 min, przy 1 zakupach |
-| roztargniony | 531 s (najgorzej 591 s) | 0,0 min, przy 1 zakupach |
-| maluch | 394 s (najgorzej 450 s) | 0,0 min, przy 1 zakupach |
+| klikacz | 214 s (najgorzej 239 s) | 24,4 min, przy 15 zakupach |
+| ulepszacz | 268 s (najgorzej 309 s) | 22,7 min, przy 15 zakupach |
+| zbieracz | 560 s (najgorzej 580 s) | 0,0 min, przy 1 zakupach |
+| roztargniony | 643 s (najgorzej 735 s) | 0,0 min, przy 1 zakupach |
+| maluch | 436 s (najgorzej 635 s) | 0,0 min, przy 1 zakupach |
 <!-- KIDS:END -->
+
+Tabele wyżej są po zmianach Szybkie z 16.12 (smaki wcześniej, `levels.per` 6, nowe ceny późniejszych zakupów, karmienie Głodomora). Od tej wersji boty idą na plac, gdy brzuch stoi na 80% (`FeedPhase = "feed"`), i stukają „Nakarm mnie!” (2–5 dotknięć/s), bo bez tego serwer nie daje deszczu; `tests/abuse_harness.luau` ładuje do tego serwerowy `Feed`. Przed zmianami ten sam pomiar dawał: ulepszacz utknięcie 122 s (7/10 ziaren), zbieracz przerwa między zakupami fabryki 1122 s; po zmianach 120 s (5/10) i 560 s. Wnioski niżej opisują stan sprzed 16.12.
 
 Mediana liczby nowych rzeczy w 45 min: klikacz 1430, ulepszacz 1482, maluch 604, roztargniony 276 (w czasie obecności), zbieracz 105.
 
