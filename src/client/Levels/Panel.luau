@@ -1,0 +1,134 @@
+--!strict
+local client = script.Parent.Parent
+local A = require(client.Ui.Art)
+local t = require(client.Language).t
+local short = require(game:GetService("ReplicatedStorage").Shared.Format)
+local W = require(script.Parent.Widgets)
+local offset = UDim2.fromOffset
+
+local function card(list: ScrollingFrame, id: string, buy: (string) -> ())
+	local frame = A.box(list, id, 4, 0, 0, 80, A.pastel, 14)
+	frame.Size = UDim2.new(1, -14, 0, 80)
+	local name = W.text(frame, 19, true)
+	name.Position = offset(10, 4)
+	name.Size = UDim2.new(0.61, -14, 0, 23)
+	local progress = W.text(frame, 15, true)
+	progress.Position = offset(10, 28)
+	progress.Size = UDim2.new(0.61, -14, 0, 17)
+	local track, fill = W.bar(frame)
+	track.Position = offset(10, 48)
+	track.Size = UDim2.new(0.61, -18, 0, 6)
+	local gain = W.text(frame, 16, true)
+	gain.Position = offset(10, 56)
+	gain.Size = UDim2.new(0.61, -14, 0, 20)
+	gain.TextColor3 = A.dark
+	local badge = W.text(frame, 14)
+	badge.Position = UDim2.new(0.61, 0, 0, 2)
+	badge.Size = UDim2.new(0.39, -9, 0, 19)
+	local button, label = W.button(frame, "Buy", A.mint, 20, function()
+		buy(id)
+	end, true)
+	button.Size = UDim2.new(0.39, -10, 0, 48)
+	return function(row: any, best: boolean, y: number, disabled: boolean)
+		frame.Visible = row ~= nil
+		if not row then
+			return
+		end
+		frame.Position = offset(4, y)
+		frame.BackgroundColor3 = if best then A.gold else A.pastel
+		W.set(name, t("p_" .. id))
+		W.set(progress, t("lvShort") .. " " .. row.level .. "   →   ★ " .. row.target)
+		fill.Size = UDim2.fromScale(row.fraction, 1)
+		fill.BackgroundColor3 = if best then A.mint else A.gold
+		W.set(gain, if row.n > 0 then "+" .. short(row.gain) .. "/s" else "")
+		W.set(badge, if best then "★ " .. t("lvBest") else "")
+		button.Position = UDim2.new(0.61, 0, 0, if best then 24 else 16)
+		button.BackgroundColor3 = if row.ready then A.mint else W.grey
+		button.Interactable = row.ready and not disabled
+		W.set(label, if row.n > 0 then W.price(row) elseif row.fraction == 1 then "MAX" else t("lvLocked"))
+	end
+end
+
+return function(gui: PlayerGui, actions: any)
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "LevelUI"
+	screen.DisplayOrder = 40
+	screen.ResetOnSpawn = false
+	screen.AutoLocalize = false
+	screen.Enabled = false
+	screen.Parent = gui
+	local dim = A.box(screen, "Shade", 0, 0, 0, 0, A.ink)
+	dim.Size = UDim2.fromScale(1, 1)
+	dim.Active = true
+	dim.BackgroundTransparency = 0.28
+	local panel = A.box(dim, "Panel", 0, 0, 0, 0, A.ink, 20)
+	A.stroke(panel, A.cream, 3)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.new(1, -18, 1, -14)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(540, 600)
+	limit.Parent = panel
+	local title = W.text(panel, 25, true)
+	title.Position = offset(15, 6)
+	title.Size = UDim2.new(0.46, -18, 0, 42)
+	title.TextColor3 = A.cream
+	local wallet = W.text(panel, 21)
+	wallet.TextColor3 = A.gold
+	wallet.Position = UDim2.new(0.46, 0, 0, 6)
+	wallet.Size = UDim2.new(0.54, -64, 0, 42)
+	local close, x = W.button(panel, "Close", A.pink, 24, actions.close)
+	close.Position = UDim2.new(1, -55, 0, 5)
+	close.Size = offset(46, 44)
+	W.set(x, "×")
+	local modes = {}
+	for i, amount in { 1, 10, -1 } do
+		local b, text = W.button(panel, "Mode" .. i, A.mint, 19, function()
+			actions.mode(amount)
+		end)
+		b.Position = UDim2.new((i - 1) / 3, 12 - (i - 1) * 5, 0, 55)
+		b.Size = UDim2.new(1 / 3, -14, 0, 44)
+		W.set(text, if amount < 0 then "MAX" else "+" .. amount)
+		modes[amount] = b
+	end
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "Items"
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.Position = offset(6, 106)
+	list.Size = UDim2.new(1, -12, 1, -168)
+	list.ScrollBarThickness = 5
+	list.ScrollBarImageColor3 = A.cream
+	list.Parent = panel
+	local all, caption = W.button(panel, "All", A.mint, 19, actions.all)
+	all.Position = UDim2.new(0, 10, 1, -55)
+	all.Size = UDim2.new(1, -20, 0, 46)
+	local cards = {}
+	local function draw(rows: any, best: any, coins: number, mode: number, running: boolean, near: boolean)
+		W.set(title, t("lvTitle"))
+		W.set(wallet, "● " .. short(coins))
+		for amount, b in modes do
+			b.BackgroundColor3 = if amount == mode then A.mint else A.dark
+			b.TextLabel.TextColor3 = if amount == mode then A.ink else A.white
+		end
+		local seen = {}
+		for i, row in rows do
+			local id = row.id
+			seen[id] = true
+			if not cards[id] then
+				cards[id] = card(list, id, actions.buy)
+			end
+			cards[id](row, row == best, (i - 1) * 86, running or not near)
+		end
+		for id, update in cards do
+			if not seen[id] then
+				update(nil, false, 0, true)
+			end
+		end
+		list.CanvasSize = offset(0, #rows * 86)
+		all.Interactable = running or (near and best ~= nil)
+		all.BackgroundColor3 = if running then A.pink elseif best and near then A.mint else W.grey
+		W.set(caption, t(if running then "lvStop" elseif near then "lvAll" else "lvHome"))
+	end
+	return screen, draw
+end
