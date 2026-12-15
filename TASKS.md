@@ -126,7 +126,6 @@
 
 ## W trakcie
 - Zabawki (15.12): GRYWALNOSC pkt 14, zabawki w fabryce w minutach 13–39 (zjeżdżalnia, ogród, dźwignia turbo, dzwon, pomocnicy), moduły `src/*/Toys`, plan w docs/ZABAWKI.md. Wspólne pliki (`Runtime`, `init.client`, `LACZNIK`) tylko przez `.agenci/blokada`, po jednej linii.
-- Odsłona (15.12): GRYWALNOSC pkt 6 (następny smak w okienku celu) i pkt 7 (HUD odsłaniany po kolei z „Nowe!”), moduł `src/client/Reveal`, opis w docs/ODSLONA.md. Wspólne pliki (`App/*`, `Ui/*`, `Guide/*`) tylko przez `.agenci/blokada`, małymi krokami.
 - Szybkie: pięć szybkich poprawek ★1–★5 z docs/GRYWALNOSC.md (stos przy staniu, album bez powtórek, taśma od 5. zakupu, dotknięcie min. 1 moneta, misje wstępu), potem fullbalance i próba w Studio.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
@@ -148,6 +147,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- Odsłona (16.12): GRYWALNOSC pkt 6 i 7 w grze: kółko z potworem i „Chili za 2 zakupy” w okienku celu, zbliżenie 2 s po zakupie maszyny, menu/Pupile/Zadania odsłaniane z podskokiem i „Nowe!”, stary postęp ma wszystko od razu, tabliczki płytek naprzód tylko gdy blisko. Opis, ograniczenia i zrzuty: docs/ODSLONA.md, `.agenci/zrzuty/odslona/`.
 - [x] Prezenty (15.12): GRYWALNOSC pkt 11 i 13: prezenty za 3/8/15/25/40 min gry z podpisaną zawartością (270 s dochodu dziennie, Szał, tęczowa taśma; zapis dzienny, zmiana serwera nie dubluje), tabliczka „★ rebirth · n/24 ◆" i ogłoszenia co najwyżej raz na 20 s; 6 testów Lune, w Studio paczka 1 wypłaciła 60 monet, kadry PC i telefon w `.agenci/zrzuty/prezenty/`, opis docs/PREZENTY.md.
 - [x] Głodomór (15.12): GRYWALNOSC pkt 12: sprzedaż napełnia brzuch do 80%, ostatnie 20% karmią gracze przyciskiem na placu (wspólny pasek i pomocnicy, samotny gracz 40 dotknięć), pełny Głodomór daje deszcz 2× z ogłoszeniem nazwisk pomocników i 25 s łapania cukierków z równą nagrodą z `partyShare`; testy `tests/feed_*.luau`, zrzuty PC `.agenci/zrzuty/glodomor/`, opis docs/GLODOMOR.md. Dwóch klientów i widoku telefonu w Studio nie sprawdzono.
 - Głodomór → Balans: cykl deszczu to teraz 480 s sprzedaży plus karmienie, a `tools/fullbalance.py` dalej liczy samoczynne 600 s; nagroda za łapanie bierze budżet `partyShare` wspólny z piniatą. Szczegóły w docs/GLODOMOR.md.

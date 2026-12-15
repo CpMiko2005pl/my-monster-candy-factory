@@ -77,11 +77,13 @@ S = do kilku godzin jednego agenta, M = ok. dnia, L = kilka dni. ★ = **pięć 
 - **Sprawdzenie:** `tests/missions*.luau` czytają tabelę z konfiguracji; `fullbalance.py` (`load_missions`) z tabelą: misje ≤ 15% monet, aktywny 30–40 min.
 
 ### 6. „Następny smak” w okienku celu (S–M)
+**ZROBIONE (Odsłona 16.12, opis i zrzuty w docs/ODSLONA.md):** kółko z potworem i licznik w okienku celu, druga linia „Chili za 2 zakupy”, zbliżenie 2 s po zakupie maszyny. Reakcja trwa 2–3 s, bez ognia w miniaturze.
 - **Co:** okienko pod portfelem (dziś „Okienko 140 monet”) pokazuje dodatkowo najbliższą **maszynę**: ikonę smaku, 1-sekundową pętlę reakcji (mały potwór z ogniem, lodem itd.) i „jeszcze 2 zakupy”. Po zakupie maszyny: zbliżenie kamery na pierwszego potwora, który ją je (raz na maszynę, 2 s, da się pominąć ruchem).
 - **Pliki:** `src/client/Guide`, `src/client/Monsters` (miniatura w `ViewportFrame` tylko dla jednego potwora), teksty w `Locales`.
 - **Sprawdzenie:** zrzut telefonu i PC, czytelne przy 139 × 29 px; perf `ViewportFrame` < 0,2 ms.
 
 ### 7. HUD odsłaniany po kolei z „Nowe!” (S–M)
+**ZROBIONE (Odsłona 16.12, docs/ODSLONA.md):** menu, Pupile i Zadania odsłaniają się z podskokiem i „Nowe!”, stary postęp ma wszystko od razu, tabliczki płytek naprzód tylko ≤ portfel + 60 s dochodu. Ustawienia zostają od startu.
 - **Co:** na start tylko portfel, misja, kombo, „Ulepsz”. Pozostałe przyciski wyskakują z podskokiem i kropką „Nowe!” w chwili, gdy mają sens: Pupile przy pierwszym pupilu, Album przy pierwszym smakoszu, Prezent po 2 min, Sklep po 9. zakupie (zgodnie z DESIGN.md „w pierwszych 10 minutach gra o sklepie nie mówi”), Przepis po pierwszym rebirth. Tabliczka płytki „naprzód” tylko, gdy cena ≤ portfel + 60 s dochodu (dziś 1,9K wisi przy 87 monetach).
 - **Pliki:** `src/client/App/*` (wspólne, przez `.agenci/blokada`), `src/client/Levels/Pads.luau`, `Ui/Layout` bez zmian (rezerwacje zostają).
 - **Dlaczego:** mniej szumu na starcie i 5 małych „nowości” w pierwszych 10 minutach za darmo.

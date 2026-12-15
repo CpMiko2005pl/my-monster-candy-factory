@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local TO, HOLD, BACK = 0.4, 1.2, 0.4 -- seconds in, still, out: two seconds in all
 local STEP = "RevealCloseup"
+local TIGHT = 42 -- field of view of the close-up
 local Closeup = {}
 local running = false
 
@@ -55,8 +56,10 @@ function Closeup.play(model: Model, blocked: () -> boolean): boolean
 	if toward.Magnitude < 1 or toward.Magnitude > 90 then
 		return false
 	end
-	local far = math.max(size.X, size.Y, size.Z) * 2.7
-	local eye = center.Position + toward.Unit * far + Vector3.new(0, size.Y * 0.35, 0)
+	local far = math.max(size.X, size.Y, size.Z) * 1.7
+	-- a little to the side and from above, so the counter of the window does not hide the monster
+	local side = CFrame.Angles(0, math.rad(35), 0):VectorToWorldSpace(toward.Unit)
+	local eye = center.Position + side * far + Vector3.new(0, size.Y * 0.7, 0)
 	local goal = CFrame.lookAt(eye, center.Position + Vector3.new(0, size.Y * 0.1, 0))
 	local type, fov = camera.CameraType, camera.FieldOfView
 	running = true
@@ -64,6 +67,8 @@ function Closeup.play(model: Model, blocked: () -> boolean): boolean
 	local age = 0
 	local leave = -1 -- age at which the way back started when the player skips
 	local from = home
+	local zoom = 0 -- 0 the player's field of view, 1 the tight close-up one
+	local fromZoom = 0
 	local function finish()
 		RunService:UnbindFromRenderStep(STEP)
 		camera.CFrame = home
@@ -72,10 +77,17 @@ function Closeup.play(model: Model, blocked: () -> boolean): boolean
 		running = false
 	end
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 1, function(dt)
+		if camera.CameraType ~= Enum.CameraType.Scriptable then
+			-- somebody else took the camera: let go of it
+			RunService:UnbindFromRenderStep(STEP)
+			running = false
+			return
+		end
 		age += math.min(dt, 0.1)
 		if leave < 0 and (humanoid.MoveDirection.Magnitude > 0.1 or humanoid.Jump or blocked()) then
 			leave = age
 			from = camera.CFrame
+			fromZoom = zoom
 		end
 		if leave >= 0 then
 			local k = (age - leave) / (BACK * 0.6)
@@ -84,18 +96,23 @@ function Closeup.play(model: Model, blocked: () -> boolean): boolean
 				return
 			end
 			camera.CFrame = from:Lerp(home, ease(k))
+			camera.FieldOfView = fov + (TIGHT - fov) * fromZoom * (1 - ease(k))
 			return
 		end
 		if age < TO then
-			camera.CFrame = home:Lerp(goal, ease(age / TO))
+			zoom = ease(age / TO)
+			camera.CFrame = home:Lerp(goal, zoom)
 		elseif age < TO + HOLD then
+			zoom = 1
 			camera.CFrame = goal
 		elseif age < TO + HOLD + BACK then
-			camera.CFrame = goal:Lerp(home, ease((age - TO - HOLD) / BACK))
+			zoom = 1 - ease((age - TO - HOLD) / BACK)
+			camera.CFrame = goal:Lerp(home, 1 - zoom)
 		else
 			finish()
 			return
 		end
+		camera.FieldOfView = fov + (TIGHT - fov) * zoom
 	end)
 	return true
 end
