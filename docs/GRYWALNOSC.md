@@ -103,7 +103,7 @@ S = do kilku godzin jednego agenta, M = ok. dnia, L = kilka dni. ★ = **pięć 
 - **Pliki:** `src/client/Fx` (`rebirth`), `src/client/Juice`, `src/client/RecipeUi`, teksty `Locales`. Serwer bez zmian.
 - **Sprawdzenie:** arkusz klatek 0,5 / 2 / 4 / 6 s na PC i telefonie, brak błysku całego ekranu (jasność kadru nie skacze o więcej niż 30%), perf w czasie sekwencji < 1,5 ms.
 
-### 11. Prezenty za czas gry z jawną zawartością (M)
+### 11. Prezenty za czas gry z jawną zawartością (M) — ZROBIONE (Prezenty, 15.12; opis w docs/PREZENTY.md, minuty sumowane w dniu UTC w zapisie, więc zmiana serwera nie daje drugiej paczki)
 - **Co:** w jednej sesji paczka na działce po **3, 8, 15, 25 i 40 min** gry. Zawartość stała i podpisana przed otwarciem: 30 s dochodu, potem 60 s, „Szał od razu”, ozdoba (kolor taśmy, czapka pomocnika), na końcu 3 min dochodu. Licznik pokazuje prawdziwy czas do następnej paczki. Bez losowania, bez związku ze sklepem.
 - **Pliki:** nowe `src/shared/Features/Playtime.luau` (czysta logika, czas liczy serwer), obsługa w `src/server` przez Guard (`ClaimPlaytime`), model jak `Surprises` (budżet w `fullbalance.py`, razem ≤ 5% monet przejścia), klient w `src/client/Surprises` lub `QuestUi`.
 - **Sprawdzenie:** test Lune (zegar, odbiór raz, zmiana serwera nie daje drugiej paczki), test nadużyć, `fullbalance.py`.
@@ -113,7 +113,7 @@ S = do kilku godzin jednego agenta, M = ok. dnia, L = kilka dni. ★ = **pięć 
 - **Pliki:** `src/shared/Features/Gobbler.luau`, `src/server` (żądanie `Feed` przez Guard, limit jak `Tap`), `src/server/Surprises`, `src/client/WorldFx`, `Clicks` (dotknięcie Głodomora).
 - **Sprawdzenie:** test Lune (dwóch graczy, limit dotknięć, piniatowy podział), Tester na dwóch klientach Studio, perf deszczu na telefonie ≤ 60 części naraz.
 
-### 13. Chwalenie się bez zawstydzania (S–M)
+### 13. Chwalenie się bez zawstydzania (S–M) — ZROBIONE (Prezenty, 15.12; opis w docs/PREZENTY.md, bez kadru z dwójką graczy)
 - **Co:** nad głową postaci mała tabliczka „★ 3 · 18/24” (rebirth i postęp fabryki) i odznaka pełnego albumu. Krótkie ogłoszenie w strefie `event` dla wszystkich na serwerze przy rzadkich chwilach: pierwsza Galaktyka, rebirth, pełny album („Ola ma Galaktyczną maszynę!”), najwyżej 1 na 20 s. Nigdy o zakupach za Robuxy.
 - **Pliki:** `src/server/Social`, `src/client/Social`, `Locales`.
 - **Sprawdzenie:** zrzut z dwoma graczami, tabliczka czytelna z 20 studów i nie zasłania płytek na telefonie.

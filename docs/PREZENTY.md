@@ -28,11 +28,12 @@ Punkty 11 i 13 z [docs/GRYWALNOSC.md](GRYWALNOSC.md). Bez losowania, bez związk
 ## Sprawdzone
 
 - Testy Lune: `tests/gifts_logic.luau` (zegar, odbiór raz, zmiana serwera, cofnięty zegar, zapis, 9 języków), `tests/gifts_service.luau` (1000 za wczesnych żądań, obcy gracz, ponowne wejście, cały dzień = 5 paczek i 270 s), `tests/gifts_fever.luau` (Szał z prezentu na prawdziwych regułach Klikań, limit, obcy nie zarabia), `tests/gifts_layout.luau` (karta poza strefami sterowania na 5 ekranach, w tym 705×338), `tests/brag_logic.luau` i `tests/brag_service.luau` (tabliczka, przejścia raz, bramka 20 s, zalew przycięty).
-- Studio (PC): wejście od pustego profilu, karta odlicza do 3:00, o 3:00 paczka na działce i `ready=true`, otwarcie prawdziwym żądaniem klienta wypłaciło 60 monet (30 s × 2/s), karta przeszła na paczkę 2 (4:36, „+120 monet"), tabliczka zmieniła się na „★ 0 · 1/24". Zrzuty: `.agenci/zrzuty/prezenty/`.
-- `python tools/check.py`: moje testy OK; całościowo FAIL tylko na cudzych pracach w toku (lint `src/client/Feed` i format) — patrz ostatni raport.
+- Studio (PC): wejście od pustego profilu, karta odlicza do 3:00, o 3:00 paczka na działce i `ready=true`, otwarcie prawdziwym żądaniem klienta wypłaciło 60 monet (30 s × 2/s), karta przeszła na paczkę 2 (4:36, „+120 monet"), tabliczka zmieniła się na „★ 0 · 1/24". Konsola bez błędów (log filtrowany po błędach pusty poza sondami).
+- Studio (telefon, symulator urządzenia 705×280): karta 139×46 czytelna, poza joystickiem i przyciskiem skoku, tabliczka nad głową widoczna. Zrzuty: `.agenci/zrzuty/prezenty/pc_karta.png`, `.agenci/zrzuty/prezenty/tel_karta.png`, `.agenci/zrzuty/prezenty/pc_start.png`.
+- `python tools/check.py`: cały przebieg OK na końcu pracy (format, lint, balans, build i wszystkie testy, w tym soak).
 
 ## Nie sprawdzone / słabe
 
-- Telefon w Studio i ogłoszenie widziane przez drugiego gracza: układ karty jest policzony testem Lune i zmierzony na PC, ale kadru z telefonu i z dwójką graczy nie ma (okno 5 min starczyło na jedną ścieżkę 3-minutową).
+- Ogłoszenie widziane przez drugiego gracza i tabliczka nad cudzą głową z bliska: logika i bramka są w testach Lune, w Studio grał jeden klient (widać własną tabliczkę), więc kadru z dwójką graczy nie ma.
 - Paczki 2–5 w grze na żywo (tylko Lune), tęczowa taśma na żywo (tylko kod klienta + atrybut; pasek rysuje się lokalnie u każdego, kto widzi działkę).
 - Podpis paczki na działce widzi tylko właściciel (BillboardGui u klienta właściciela) — inni widzą samo pudełko.
