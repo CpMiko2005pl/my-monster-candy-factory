@@ -45,7 +45,7 @@ function Clicks.start(progress: (Player) -> any?, onPaid: ((Player, number) -> (
 				and root:IsA("BasePart")
 				and humanoid ~= nil
 				and humanoid.Health > 0
-				and (root.Position - plot:GetPivot().Position).Magnitude <= S.requestRadius
+				and (root.Position - plot:GetPivot().Position).Magnitude <= S.serveRadius
 		end,
 		rate = function(player: any)
 			local income = player:GetAttribute("Income")
@@ -67,13 +67,13 @@ function Clicks.start(progress: (Player) -> any?, onPaid: ((Player, number) -> (
 	})
 	local remote = Instance.new("RemoteEvent")
 	remote.Name = "Tap"
-	remote.OnServerEvent:Connect(function(player: Player, count: any)
+	remote.OnServerEvent:Connect(function(player: Player, ...: any)
+		local count = ...
 		if
-			type(count) == "number"
-			and count % 1 == 0
-			and count >= 1
-			and count <= 50
-			and guard.allow(player.UserId, "Tap")
+			guard.allow(player.UserId, "Tap")
+			and select("#", ...) == 1
+			and Guard.id(count)
+			and count <= Config.maxPerPacket
 		then
 			service.tap(player, count)
 		end

@@ -41,7 +41,21 @@ local function node(path: string): any
 		__index = function(_, key: string): any
 			-- World and Holiday only decorate; the server must run without them.
 			if key == "FindFirstChild" then
-				return function() end
+				return function(_, name)
+					return if path == "server" and name == "Clicks"
+						then {
+							path = "server/Clicks",
+							IsA = function(_, class)
+								return class == "ModuleScript"
+							end,
+						}
+						else nil
+				end
+			end
+			if key == "WaitForChild" then
+				return function(self, name)
+					return self[name]
+				end
 			end
 			if key == "Parent" then
 				return node((string.gsub(path, "/[^/]+$", "")))
@@ -61,6 +75,7 @@ function Harness.new()
 		quotes = 0,
 		plots = plots,
 		players = {} :: { any },
+		onUpdate = nil :: ((any) -> ())?,
 	}
 	local heartbeat = signal()
 	local added, removing = signal(), signal()
@@ -85,7 +100,13 @@ function Harness.new()
 				return tostring(math.random(1, 2 ^ 30))
 			end,
 		},
-		ReplicatedStorage = { Shared = shared },
+		ReplicatedStorage = {
+			Shared = shared,
+			Net = {},
+			WaitForChild = function(self: any, name: string)
+				return self[name]
+			end,
+		},
 		BadgeService = {},
 	}
 	function players.GetPlayerByUserId(_: any, id: number): any
@@ -113,6 +134,9 @@ function Harness.new()
 	function Factory.plot(i: number)
 		local origin = CFrame.Angles(0, 2 * math.pi * (i - 1) / 6, 0) * CFrame.new(0, 0, -94)
 		local plot = attributes({ Name = "Plot" .. i })
+		function plot.IsA(_: any, class: string)
+			return class == "Model"
+		end
 		function plot.GetPivot(_: any)
 			return origin
 		end
@@ -262,6 +286,17 @@ function Harness.new()
 		return cache[path]
 	end
 
+	local session = load(node("server/Session"))
+	local memory = session.memory
+	session.memory = function()
+		local update = memory()
+		return function(key, transform)
+			if world.onUpdate then
+				world.onUpdate(players:GetPlayerByUserId(tonumber(key)))
+			end
+			return update(key, transform)
+		end
+	end
 	local Runtime = load(node("server/Runtime"))
 	Runtime.start()
 	world.runtime = Runtime
