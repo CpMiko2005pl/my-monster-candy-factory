@@ -81,6 +81,7 @@ return function(entries: any, progress: any, inside: any, step: () -> (), refres
 			step()
 			if Levels.up(player, e, a, b) > 0 then
 				step() -- publishes the new Income at once
+				require(server.Missions).record(player, e, "level")
 			end
 		elseif name == "ClaimQuest" or name == "RedeemCode" then
 			if Goals.claim(player, e, name, a) then

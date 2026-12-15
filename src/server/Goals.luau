@@ -42,6 +42,7 @@ function Goals.enter(player: Player, e: any)
 	send(player, e, now, true)
 end
 function Goals.record(player: Player, e: any, event: string, amount: number?)
+	require(script.Parent.Missions).record(player, e, event, amount)
 	local now = os.time()
 	local p = e.session.data
 	local old = p.quests

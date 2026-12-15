@@ -64,6 +64,9 @@ function Service.new(deps: Deps)
 		-- The Frenzy rate applies to taps that arrive while it runs, the one that starts it pays the normal rate.
 		local coins = Logic.pay(s, now, k, deps.rate(player))
 		Logic.tap(s, now, k)
+		if script then
+			require(script.Parent.Parent.Missions).tap(player, k, s.feverUntil > now)
+		end
 		if coins > 0 then
 			deps.pay(player, coins)
 		end

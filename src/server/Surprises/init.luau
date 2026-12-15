@@ -80,6 +80,7 @@ local function finish(player: Player, s: any, v: any)
 		coins = math.floor(math.min(s[key], e.rate * C.seconds[v.kind], C.maxCoins - p.coins))
 		s[key] -= coins
 		p.coins += coins
+		require(script.Parent.Missions).record(player, e, "catch")
 		player:SetAttribute("Coins", p.coins)
 	end
 	send(player, v, if v.hits == 0 then "burst" else "end", coins)

@@ -349,6 +349,7 @@ local function join(player: Player)
 	e.model = Factory.restore(e.plot, session.data)
 	refresh(player, e)
 	Surprises.join(player, e)
+	require(script.Parent.Missions).record(player, e, "enter")
 	player:SetAttribute("Ready", true)
 end
 
