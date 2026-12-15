@@ -174,7 +174,7 @@ return function(layer: ScreenGui, m: Model, c: any, scope: any, actions: any)
 					and x > 30
 					and x < view.X - 30
 					and y < view.Y - 30
-					and Layout.place(used, r, view.Y, view.X, if small then 175 else 124)
+					and Layout.place(used, r, view.Y, view.X, if small then 175 else 190)
 				then
 					if math.abs(r.y - y) > 90 then
 						table.remove(used)
