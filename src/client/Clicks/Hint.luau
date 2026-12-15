@@ -1,9 +1,11 @@
 --!strict
 -- A hand that taps above the first machine until a new player has tapped a few times.
 local Players = game:GetService("Players")
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local Language = require(script.Parent.Parent.Language)
 local Text = require(script.Parent.Text)
+local Layout = require(script.Parent.Parent.Ui.Layout)
 
 export type Hint = {
 	step: (dt: number, machine: Model?) -> (),
@@ -81,6 +83,8 @@ function Hint.new(): Hint
 	local part: BasePart? = nil
 	local height = 0
 	local lastLanguage = ""
+	local lastSize = Vector2.zero
+	local floor = 0
 	local self = {} :: Hint
 	function self.step(dt: number, machine: Model?)
 		if machine ~= cached then
@@ -104,7 +108,15 @@ function Hint.new(): Hint
 		age += dt
 		-- the hand lifts and presses down: |sin| gives a bounce with a soft top and a sharp tap
 		local bounce = math.abs(math.sin(age * math.pi * PER_SECOND))
-		board.Position = UDim2.fromOffset(point.X, point.Y)
+		-- keep the whole hint below the mission card and event row (the board hangs above its anchor)
+		local size = camera.ViewportSize
+		if size ~= lastSize then
+			lastSize = size
+			local inset = GuiService:GetGuiInset()
+			local map = Layout.compute(size.X, size.Y - inset.Y)
+			floor = inset.Y + map.event.y + map.event.h + 6 + board.Size.Y.Offset
+		end
+		board.Position = UDim2.fromOffset(point.X, math.max(point.Y, floor))
 		hand.Position = UDim2.new(0.5, 0, 0, (1 - bounce) * -(if mobile then 16 else 22) + 6)
 		hand.Rotation = -8 + bounce * 6
 		local language = Language.get()
