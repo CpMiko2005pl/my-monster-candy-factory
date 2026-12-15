@@ -17,28 +17,40 @@ local PER_SECOND = 1.6 -- taps of the hand per second, a gentle rhythm
 
 local Hint = {}
 
-local function anchorOf(machine: Model): BasePart?
-	if machine.PrimaryPart then
-		return machine.PrimaryPart
-	end
+-- The body of the machine (its biggest part, not the belt that runs past it) and how high its top is above it.
+local function anchorOf(machine: Model): (BasePart?, number)
+	local body: BasePart? = nil
+	local volume = 0
+	local top = -math.huge
 	for _, d in machine:GetDescendants() do
-		if d:IsA("BasePart") then
-			return d
+		if d:IsA("BasePart") and d.Name ~= "Belt" then
+			local v = d.Size.X * d.Size.Y * d.Size.Z
+			if v > volume then
+				body, volume = d, v
+			end
+			top = math.max(top, d.Position.Y + d.Size.Y / 2)
 		end
 	end
-	return nil
+	return body, if body then math.max(top - body.Position.Y, 0) else 0
 end
 
 function Hint.new(): Hint
-	local board = Instance.new("BillboardGui")
-	board.Name = "TapHint"
-	board.AlwaysOnTop = true
-	board.LightInfluence = 0
-	board.ResetOnSpawn = false
-	board.Active = false
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TapHint"
+	gui.DisplayOrder = 11
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.AutoLocalize = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Enabled = false
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	local board = Instance.new("Frame")
+	board.AnchorPoint = Vector2.new(0.5, 1)
 	board.Size = UDim2.fromOffset(if mobile then 150 else 190, if mobile then 110 else 130)
-	board.StudsOffsetWorldSpace = Vector3.new(0, 0, 0)
-	board.MaxDistance = 140
+	board.BackgroundTransparency = 1
+	board.Active = false
+	board.Parent = gui
 
 	local hand = Instance.new("TextLabel")
 	hand.BackgroundTransparency = 1
@@ -65,24 +77,34 @@ function Hint.new(): Hint
 	caption.Parent = board
 
 	local age = 0
+	local cached: Model? = nil
+	local part: BasePart? = nil
+	local height = 0
 	local lastLanguage = ""
 	local self = {} :: Hint
 	function self.step(dt: number, machine: Model?)
-		local part = if machine then anchorOf(machine) else nil
-		if not machine or not part then
-			board.Parent = nil
-			board.Adornee = nil
+		if machine ~= cached then
+			cached = machine
+			part, height = nil, 0
+			if machine then
+				part, height = anchorOf(machine)
+			end
+		end
+		local camera = workspace.CurrentCamera
+		if not part or not camera then
+			gui.Enabled = false
 			return
 		end
-		age += dt
-		if board.Adornee ~= part then
-			board.Adornee = part
-			local _, size = machine:GetBoundingBox()
-			board.StudsOffsetWorldSpace = Vector3.new(0, size.Y * 0.5 + 2.5, 0)
-			board.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		local point, onScreen = camera:WorldToViewportPoint(part.Position + Vector3.new(0, height + 1, 0))
+		if not onScreen then
+			gui.Enabled = false
+			return
 		end
+		gui.Enabled = true
+		age += dt
 		-- the hand lifts and presses down: |sin| gives a bounce with a soft top and a sharp tap
 		local bounce = math.abs(math.sin(age * math.pi * PER_SECOND))
+		board.Position = UDim2.fromOffset(point.X, point.Y)
 		hand.Position = UDim2.new(0.5, 0, 0, (1 - bounce) * -(if mobile then 16 else 22) + 6)
 		hand.Rotation = -8 + bounce * 6
 		local language = Language.get()
@@ -94,7 +116,7 @@ function Hint.new(): Hint
 		end
 	end
 	function self.destroy()
-		board:Destroy()
+		gui:Destroy()
 	end
 	return self
 end
