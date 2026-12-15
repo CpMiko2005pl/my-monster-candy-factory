@@ -52,3 +52,6 @@ Uzupełniane po każdej zabawce.
 
 ### 2. Pomocnicy do przytulenia (działa, sprawdzone tylko liczbowo)
 - W Studio (PC, zakupy do 22.): podejście do pomocnika odpala przytulenie bez błędów w konsoli; serduszka, pierścień i wiwat potworów są z pul `Fx`/`Juice`, więc 0 nowych części. Na zrzucie `.agenci/zrzuty/zabawki/all_pc.png` widać napis „Przytul mnie!” nad pomocnikiem; samej chwili przytulenia nie sfotografowałem.
+
+### 4. Dźwignia turbo (działa)
+- W Studio (PC, zakupy do 22.): wejście w dźwignię wypłaciło jedną wypłatę (dochód 1 248 670/s, oczekiwane 1,5 s = 1 873 004, w pomiarze +3 204 918 razem z sekundą dochodu z taśmy), gałka przestała świecić (rozładowana), drugie wejście od razu: +0. Turbo przez 10 s to `FactoryFx.fever` (taśma pędzi jak w Szale), nie wyłącza trwającego Cukrowego Szału. Napis „Pociągnij dźwignię!” na `all_pc.png`.
