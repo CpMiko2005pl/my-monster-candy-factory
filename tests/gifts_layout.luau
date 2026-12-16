@@ -12,8 +12,16 @@ local screens = {
 }
 -- Display-only zones (banner, event, rain, center) may pass over the card for a moment;
 -- controls and readouts may not.
-local display: { [string]: boolean } =
-	{ center = true, banner = true, event = true, rain = true, feed = true, feedButton = true, socialHeart = true }
+local display: { [string]: boolean } = {
+	center = true,
+	banner = true,
+	event = true,
+	rain = true,
+	feed = true,
+	feedButton = true,
+	socialHeart = true,
+	socialWide = true,
+}
 for _, size in screens do
 	local wScr, hScr = size[1], size[2]
 	local map = Layout.compute(wScr, hScr)

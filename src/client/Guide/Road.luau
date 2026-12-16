@@ -178,6 +178,11 @@ function Road.new(getPhase: () -> string): Road
 			if side == 0 then
 				box = Layout.slide(map, box, view.X, "sign")
 				x = box.x + box.w / 2
+			else
+				-- off to the side or behind: a small chip with an arrow in the event row, where nothing else lives
+				local slot = map.event
+				x, y = slot.x + slot.w / 2, slot.y + slot.h / 2 + inset.Y
+				box = { x = slot.x, y = slot.y, w = slot.w, h = slot.h }
 			end
 			board.Position = UDim2.fromOffset(x, y)
 			Layout.reserve("sign", box)

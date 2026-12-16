@@ -207,6 +207,7 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 		button.Position = UDim2.fromOffset(map.feedButton.x, map.feedButton.y)
 		button.Size = UDim2.fromOffset(map.feedButton.w, map.feedButton.h)
 		Layout.reserve("feed", if bar.Visible then map.feed else nil)
+		Layout.reserve("feedButton", if button.Visible then map.feedButton else nil)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 
@@ -239,6 +240,7 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 			framed = true
 		end
 		button.Visible = p == "feed"
+		place()
 		button.Text = if near then t("feedMe") else t("goPlaza")
 		button.BackgroundColor3 = if near then PINK else Color3.fromHex("8A7FB8")
 		if p == "catch" then

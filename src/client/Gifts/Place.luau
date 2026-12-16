@@ -16,7 +16,7 @@ function Place.card(map: any, screenWidth: number): Layout.Rect
 		{ x = 10, y = math.min(map.pets.y + map.pets.h + 6, map.joystick.y - h - 6), w = w, h = h },
 		-- over the combo bar, in the middle
 		{
-			x = if map.phone then map.joystick.x + map.joystick.w + 6 else math.floor((screenWidth - w) / 2),
+			x = if map.phone then map.social.x + map.social.w + 8 else math.floor((screenWidth - w) / 2),
 			y = map.combo.y - h - 6,
 			w = w,
 			h = h,

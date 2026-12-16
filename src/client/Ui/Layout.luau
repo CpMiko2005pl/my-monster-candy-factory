@@ -52,7 +52,7 @@ function Layout.compute(width: number, height: number)
 	-- On a phone the button stands on the right of the middle band and the gift card on its left; on a larger
 	-- screen it is centred above the combo bar.
 	local feedButton = if phone
-		then rect(w - side - 6 - 220, h - 62 - 6 - 52, 220, 52)
+		then rect(w - side - 6 - 190, h - 62 - 6 - 52, 190, 52)
 		else rect(x + (comboW - 220) / 2, h - 80 - 68, 220, 60)
 	return {
 		phone = phone,

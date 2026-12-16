@@ -40,7 +40,10 @@ function Layout.reserve(hud: any, x: number, y: number): { Rect }
 		table.insert(used, { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h })
 	end
 	-- what other modules show right now (feeding bar, plaza sign, tap hint, visiting pills)
-	for _, zone in UiLayout.reserved do
+	for key, zone in UiLayout.reserved do
+		if key == "hint" or key == "sign" then
+			continue -- floating hints give way to the tabs, never the other way round
+		end
 		table.insert(used, { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h })
 	end
 	return used
