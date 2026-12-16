@@ -46,7 +46,12 @@ for _ = 1, 6 do
 end
 assert(p.starsEarned == C.rewards.feed and w.progress(b).starsEarned == p.starsEarned)
 local x, z = require("../src/shared/Feed/Logic").candyXZ(1)
-a.root.Position = V.new(x, 3, z)
+local far = V.new(x, 3, z)
+a.root.Position = far * 0.67
+w.fire(a, "FeedCatch", 1)
+assert(p.starsEarned == C.rewards.feed)
+buy("magnet")
+assert(p.items.magnet == 1)
 for _ = 1, 3 do
 	w.tick(1)
 	w.fire(a, "FeedCatch", 1)

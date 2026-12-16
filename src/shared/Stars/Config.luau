@@ -15,6 +15,7 @@ return {
 	cooldown = 0.4,
 	islandRadius = 184,
 	scoopSeconds = 1,
+	candyReach = 5,
 	magnetRadius = 4,
 	turboSeconds = 1,
 	limit = 2 ^ 53 - 1,

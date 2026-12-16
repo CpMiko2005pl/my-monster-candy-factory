@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local feedShared = shared:WaitForChild("Feed")
 local Config = require(feedShared:WaitForChild("Config"))
+local StarConfig = require(shared.Stars.Config)
 local Logic = require(feedShared:WaitForChild("Logic"))
 local Text = require(feedShared:WaitForChild("Text"))
 local World = require(shared:WaitForChild("WorldConfig"))
@@ -263,6 +264,12 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 			end
 			local p = phase()
 			local r = root()
+			local reach = StarConfig.candyReach
+				+ (
+					if p == "catch" and (player:GetAttribute("Star_magnet") or 0) > 0
+						then StarConfig.magnetRadius
+						else 0
+				)
 			for _, candy in candies do
 				if not candy.live then
 					continue
@@ -274,7 +281,7 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 				end
 				local bob = candy.pos + Vector3.new(0, math.sin(clock * 2.4 + candy.id) * 0.35, 0)
 				candy.part.CFrame = CFrame.new(bob) * CFrame.Angles(0, clock * 2 + candy.id, 0)
-				if r and not candy.sent and (r.Position - candy.pos).Magnitude <= 5 then
+				if r and not candy.sent and (r.Position - candy.pos).Magnitude <= reach then
 					candy.sent, candy.live = true, false
 					candy.part.Parent = nil
 					send("FeedCatch", candy.id)
