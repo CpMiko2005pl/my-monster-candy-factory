@@ -10,6 +10,7 @@ local Pets = if script then require(script.Parent.Pets) else require("./Pets/Log
 local Locales = if shared then require(shared.Locales) else require("../shared/Locales")
 local Calendar = if script then require(script.Parent.Holiday.Calendar) else require("./Holiday/Calendar")
 local Holiday = if shared then require(shared.HolidayConfig) else require("../shared/HolidayConfig")
+local Stars = if script then require(script.Parent.Stars) else require("./Stars")
 local Profile = {}
 local function integer(v: any): boolean
 	return type(v) == "number" and v >= 0 and v < 2 ^ 53 and v % 1 == 0
@@ -60,7 +61,7 @@ function Profile.redeem(s: any, save: any, activate: () -> ()): boolean
 	return true
 end
 function Profile.valid(c: any, p: any): boolean
-	if not E.valid(c, p) or not validStore(p) or not Pets.valid(p.pets) then
+	if not E.valid(c, p) or not Stars.valid(p) or not validStore(p) or not Pets.valid(p.pets) then
 		return false
 	end
 	local h = p.holiday
@@ -86,6 +87,9 @@ function Profile.valid(c: any, p: any): boolean
 		)
 end
 function Profile.prepare(p: any, language: string)
+	p.stars = p.stars or 0
+	p.starsEarned = p.starsEarned or 0
+	p.items = p.items or {}
 	p.pets = p.pets or Pets.new()
 	p.holiday = p.holiday or { claimed = 0, lastAt = 0 }
 	p.album = p.album or Album.new()

@@ -1,0 +1,16 @@
+--!strict
+local items: { [string]: { price: number, tradeable: boolean } } = {
+	mint = { price = 4, tradeable = true },
+	scoop = { price = 6, tradeable = false },
+	berry = { price = 8, tradeable = true },
+	magnet = { price = 10, tradeable = false },
+	bow = { price = 12, tradeable = true },
+	lamp = { price = 14, tradeable = true },
+	turbo = { price = 18, tradeable = false },
+	crown = { price = 24, tradeable = true },
+}
+return {
+	items = items,
+	rewards = { feed = 5, catch = 1, gourmet = 1 },
+	limit = 2 ^ 53 - 1,
+}

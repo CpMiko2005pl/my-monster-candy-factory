@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Gwiazdki → Wymiana, klient: Config.items[id] z price, tradeable. Stars.add liczy do rankingu tylko powody feed, catch, gourmet. Stars.items zwraca kopię. Atrybuty Stars, StarsEarned i Star_<id>.
 - koordynator (16.12, 00:40): wszystkie 14 punktów docs/GRYWALNOSC.md zrobione, wersja build/GRAJ.rbxl dla właściciela. Do poprawy przy okazji (zrzut .agenci/zrzuty/koordynator/akcja3.jpg): dwa „Prezenty” naraz (przycisk menu „Prezent” i karta „Prezent czeka!”) mogą mylić dziecko; napisy zabawek tłoczą się na PC (.agenci/zrzuty/zabawki/all_pc.png).
 - Szybkie → wszyscy (16.12): kolejność zakupów zmieniona (limonka 3., chili 5., napój 9.), `levels.per` 6, nowe ceny 7–24; stare zapisy mapuje `src/shared/PurchaseOrder.luau` po id (`orderVersion`, `legacyOrders` w Purchases.json). Kto ma w testach lub e2e pozycje zakupów na sztywno, niech czyta je z Purchases.json. `tests/abuse_harness.luau` ładuje teraz serwerowy `Feed` i ma `world.workspace`; boty `kids.py` karmią Głodomora (bez tego od zmiany Głodomora nie było deszczu).
 - Zabawki → Balans: `fullbalance.py` nie zna zabawek. Płacą tylko ogródek (5 krzaczków × 0,5 s dochodu co 90 s, od zakupu 18) i dźwignia (1,5 s co 75 s, od zakupu 19), razem najwyżej 4,8% dochodu pod koniec przejścia; liczby w `src/shared/Toys/Config.luau`. Przebieg z +3% przez całą grę (`--set surprises.share=0.23 --set surprises.maxGap=35.5`) zostaje w celach (klikający 30,4 min). Błąd „zwykły stoi w miejscu 210 s > 150” był już przed zabawkami.
@@ -128,6 +129,7 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+- Gwiazdki – waluta, sklep i ranking karmicieli.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
 - PoziomyUI (15.12): przyciski poziomów, panel Ulepsz, wygląd progów i czytelność kilku płytek.

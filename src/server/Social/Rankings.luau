@@ -25,6 +25,12 @@ function Rankings.track(player: Player, rebirths: number, peak: number)
 		folder.Name = "leaderstats"
 		folder.Parent = player
 	end
+	local stars = folder:FindFirstChild("⭐") or Instance.new("IntValue")
+	if stars:IsA("IntValue") then
+		stars.Name = "⭐"
+		stars.Value = player:GetAttribute("StarsEarned") or 0
+		stars.Parent = folder
+	end
 	if not saved[key] then
 		saved[key] = {}
 	end
