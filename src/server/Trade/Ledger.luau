@@ -21,6 +21,7 @@ local Config = if script
 	else require("../../shared/Trade/Config")
 
 export type Store = (string, (any) -> any) -> any
+export type Get = (string) -> any
 export type Tx = {
 	id: string,
 	a: number,
@@ -168,7 +169,9 @@ function Ledger.applyTo(profile: any, tx: any, userId: number): boolean
 	return true
 end
 
-function Ledger.new(update: Store, now: () -> number, pause: ((number) -> ())?)
+-- update is the only writer (UpdateAsync in production). get, when given, is a plain
+-- read (GetAsync): reading an index at every login must not spend a profile-style write.
+function Ledger.new(update: Store, now: () -> number, pause: ((number) -> ())?, get: Get?)
 	local self = {}
 
 	local function call(key: string, transform: (any) -> any): boolean
@@ -207,6 +210,37 @@ function Ledger.new(update: Store, now: () -> number, pause: ((number) -> ())?)
 	-- dropped. A missing record reads as empty; a malformed one or a store error gives
 	-- ok=false, and the caller must not let the player act on an unknown ledger.
 	function self.read(userId: number): ({ Tx }, boolean)
+		if get and userOk(userId) then
+			local value: any = nil
+			local read = false
+			for i = 1, Config.ledgerAttempts do
+				local okCall, result = pcall(get, tostring(userId))
+				if okCall then
+					value, read = result, true
+					break
+				end
+				if pause and i < Config.ledgerAttempts then
+					pause(2 ^ (i - 1))
+				end
+			end
+			if not read then
+				return {}, false
+			end
+			if value == nil then
+				return {}, true
+			end
+			local kept, dropped = pruned(value)
+			if kept == nil then
+				return {}, false
+			end
+			if dropped then
+				call(tostring(userId), function(old)
+					local fresh = if old == nil then {} else pruned(old)
+					return if fresh then { v = 1, txs = fresh } else nil
+				end)
+			end
+			return kept, true
+		end
 		local found: { Tx }? = nil
 		local corrupt = false
 		local ok = userOk(userId)

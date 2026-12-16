@@ -42,7 +42,18 @@ end
 
 -- Committed trades waiting for a profile that has not applied them yet live in their
 -- own DataStore (docs/WYMIANA.md, "Trwałość"); Studio keeps them in memory like profiles.
-local tradeUpdate: Session.Store = Session.memory()
+-- Reads go through GetAsync, so settling at join spends no write next to the profile load.
+local tradeRecords: { [string]: any } = {}
+local tradeUpdate: Session.Store = function(key, transform)
+	local result = transform(tradeRecords[key])
+	if result then
+		tradeRecords[key] = result
+	end
+	return result
+end
+local tradeGet: (string) -> any = function(key)
+	return tradeRecords[key]
+end
 if not RunService:IsStudio() then
 	local tradeStore = game:GetService("DataStoreService"):GetDataStore(require(shared.Trade.Config).ledgerStore)
 	tradeUpdate = function(key, transform)
@@ -54,10 +65,13 @@ if not RunService:IsStudio() then
 			return nil
 		end)
 	end
+	tradeGet = function(key)
+		return tradeStore:GetAsync(key)
+	end
 end
 local tradeLedger: any = require(script.Parent.Trade.Ledger).new(tradeUpdate, os.time, function(delay: number)
 	task.wait(delay)
-end)
+end, tradeGet)
 
 type Entry = {
 	session: Session.Session,

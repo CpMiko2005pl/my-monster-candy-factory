@@ -149,4 +149,37 @@ do
 	assert(#list == 0, "the foreign entry is cleaned out")
 end
 
+-- With a plain get (GetAsync in production), reading an index spends no write at all;
+-- a write happens only as the one-time writeback of entries pruned on that read.
+do
+	local records: { [string]: any } = {}
+	local writes = 0
+	local ledger = Ledger.new(
+		function(key: string, transform: (any) -> any)
+			writes += 1
+			local value = transform(records[key])
+			if value then
+				records[key] = value
+			end
+			return value
+		end,
+		function()
+			return 100 + Config.ledgerRetention + 1
+		end,
+		nil,
+		function(key: string)
+			return records[key]
+		end
+	)
+	local fresh = tx("fresh")
+	fresh.at = 100 + Config.ledgerRetention
+	records["1"] = { v = 1, txs = { tx("stale"), fresh } }
+	local list, ok = ledger.read(1)
+	assert(ok and #list == 1 and list[1].id == "fresh" and writes == 1, "pruning writes back once")
+	list, ok = ledger.read(1)
+	assert(ok and #list == 1 and writes == 1, "a clean read spends no write")
+	list, ok = ledger.read(2)
+	assert(ok and #list == 0 and writes == 1, "a missing index reads as empty, still no write")
+end
+
 print("trade_ledger OK")
