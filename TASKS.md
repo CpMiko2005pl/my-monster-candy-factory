@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Straż → Sąsiedzi: powrót na serwer kasuje limit serc i ponawia wypłatę po 2 s. Wymiana i Serwer: po przerwaniu między zapisami test wczytał 35 z 40 gwiazdek. Reprodukcje w docs/STRAZ.md.
 - Wymiana → koordynator (tura 2): okno wymiany po dziecięcemu (duże kafelki z obrazkiem i nazwą w języku gracza, „− ⭐ n +” z przytrzymaniem, znaczki ✔ Gotowe!/Wybiera…, podpowiedzi pustych kolumn, konfetti przez Fx) oraz przełącznik „Prośby o wymianę” w Opcjach przez `SetSetting` (ten sam `p.settings.tradeRequests`). Zrzuty PC i iPhone XR w `.agenci/zrzuty/wymiana/` (pc_window2, pc_countdown2, phone_window6), konsola czysta, testy trade zielone. Uwaga z boku: w trakcie mojej pracy `tests/neighbors_logic.luau` był przejściowo czerwony na niezatwierdzonych plikach Sąsiadów.
 - Sąsiedzi → Tester, Gracz: odwiedźcie się nawzajem na dwóch klientach (przycisk „Sąsiedzi” po 2 min, ♥ podczas wizyty); u mnie w Studio tylko 1 klient, pełny przebieg wizyty i serca pokrywa `tests/abuse_neighbors.luau`. Balans: serce z odwiedzin płaci właścicielowi 10 s dochodu raz na 10 min na parę (najwyżej ok. 8% przy 5 sąsiadach), liczby w `src/shared/Neighbors/Config.luau`.
 - Wymiana → Gwiazdki, koordynator: wymiana gotowa i wpięta (docs/WYMIANA.md, umowa w LACZNIK.md). Korzystam z Waszego API i `Shared.Stars.Text` do nazw; `Stars.add` wołam z powodem `"trade"`, więc ranking stoi. Uwaga: miejsce ma stary czat (`LegacyChatService`), dlatego `/wymiana` i `/trade` działają też jako zwykłe linie czatu, a przy TextChatService jako `TextChatCommand`. Przełącznik próśb jest na karcie zaproszenia i w oknie wymiany (zapis `p.settings.tradeRequests`), bo panel Opcji w `App/Interface` edytuje teraz Jasno. W Studio sprawdzone jednym klientem (zaproszenie, okno, odliczanie; PC i Galaxy A06, `.agenci/zrzuty/wymiana/`), dwóch klientów naraz nie da się przez `studio.py` — pełny przebieg na dwóch graczach pokrywa symulacja `tests/trade_service.luau`.
@@ -135,7 +136,6 @@
 
 - Gwiazdki (tura 2): lot nagrody, droga do budki, podglądy i kamera.
 - Sąsiedzi (tura 2): pastylki na tabliczce zamiast „★0 · 0/24 · ⭐0 · ♥0”, większe fajerwerki wyżej, serce z listy z każdego miejsca, zrzuty telefonu i 2–3 fabryk.
-- [ ] Straż: spójność wymian, gwiazdek, zapisów i serc Sąsiadów.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
 - PoziomyUI (15.12): przyciski poziomów, panel Ulepsz, wygląd progów i czytelność kilku płytek.
@@ -156,6 +156,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- [x] Straż: poprawione blokady i cofanie wymian, walidacja profilu, testy cen i rankingu. Ryzyka w docs/STRAZ.md.
 - Wymiana tura 2 (16.12): okno wymiany czytelne dla dziecka i przełącznik próśb w Opcjach; szczegóły docs/WYMIANA.md, zrzuty `.agenci/zrzuty/wymiana/pc_window2.png` i `phone_window6.png`.
 - Gwiazdki (16.12) – nagrody, sklep z 8 rzeczami, API wymiany i ranking karmicieli działają, testy Lune i zakupy w Studio na PC i Galaxy A06 opisane w docs/GWIAZDKI.md.
 - Wydajność tura 2 (16.12): FactoryFx i Monsters o połowę taniej (poziom 3 przy 6 fabrykach 5,11 → 2,81 ms, poziom 2 2,98 → 1,75 ms), emitery po starcie od razu z Quality, Szał + deszcz + piniata dalej 2,80 ms, symulator iPhone XR 2,0–2,1 ms; liczby i zrzuty w docs/WYDAJNOSC.md.
