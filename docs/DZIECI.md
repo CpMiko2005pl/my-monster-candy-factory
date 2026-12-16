@@ -11,7 +11,7 @@ Boty: **klikacz** (5–8 dotknięć/s, kupuje najtańszą rzecz: zakup fabryki a
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | klikacz | 2,6 min | 44,3 min (4/10) | 23 / 1493 | 50 s / 94 s | 4 | 96 s / 122 s | 37% próbek |
 | ulepszacz | 3,4 min | — (0/10) | 21 / 1295 | 66 s / 95 s | 12 | 130 s / 135 s | 39% próbek |
-| zbieracz | 7,4 min | — (0/10) | 8 / 12 | 110 s / 174 s | 36 | 5 s / 5 s | 100% próbek |
+| zbieracz | 5,9 min | — (0/10) | 15 / 440 | 91 s / 163 s | 30 | 5 s / 19 s | 99% próbek |
 | roztargniony | 5,7 min | — (0/10) | 16 / 690 | 40 s / 47 s | 4 | 13 s / 24 s | 95% próbek |
 | maluch | 4,8 min | — (0/10) | 14 / 450 | 34 s / 39 s | 2 | 2 s / 4 s | 100% próbek |
 
@@ -21,7 +21,7 @@ Najgorsza przerwa bez nowej rzeczy w fazie gry (mediana ziaren, s) i typowa licz
 | --- | --- | --- | --- | --- |
 | klikacz | 12 s / 0 | 17 s / 2 | 24 s / 0 | 26 s / 0 |
 | ulepszacz | 15 s / 0 | 28 s / 1 | 34 s / 1 | 51 s / 1 |
-| zbieracz | 32 s / 3 | 51 s / 4 | 66 s / 6 | 90 s / 8 |
+| zbieracz | 39 s / 3 | 58 s / 5 | 69 s / 8 | 64 s / 12 |
 | roztargniony | 4 s / 2 | 16 s / 6 | 34 s / 9 | 28 s / 12 |
 | maluch | 6 s / 3 | 25 s / 6 | 6 s / 9 | 22 s / 12 |
 
@@ -31,7 +31,7 @@ Zakupy fabryki i utknięcia (mediana ziaren):
 | --- | --- | --- | --- |
 | klikacz | 218 s (najgorzej 232 s) | 60 s (najgorzej 156 s) | 22,4 min, przy 16 zakupach |
 | ulepszacz | 264 s (najgorzej 303 s) | 92 s (najgorzej 123 s) | 20,3 min, przy 14 zakupach |
-| zbieracz | 316 s (najgorzej 376 s) | 1538 s (najgorzej 1563 s) | 0,0 min, przy 1 zakupach |
+| zbieracz | 394 s (najgorzej 520 s) | 84 s (najgorzej 356 s) | 0,0 min, przy 1 zakupach |
 | roztargniony | 148 s (najgorzej 223 s) | 78 s (najgorzej 185 s) | 2,7 min, przy 3 zakupach |
 | maluch | 414 s (najgorzej 534 s) | 244 s (najgorzej 374 s) | 0,0 min, przy 1 zakupach |
 
@@ -41,7 +41,7 @@ Gwiazdki (mediana ziaren; sklep kupowany od najtańszej rzeczy):
 | --- | --- | --- | --- |
 | klikacz | 10 | 8,2 min | nie w 45 min |
 | ulepszacz | 10 | 8,5 min | nie w 45 min |
-| zbieracz | 11 | 7,3 min | nie w 45 min |
+| zbieracz | 10 | 8,3 min | nie w 45 min |
 | roztargniony | 6 | 9,6 min | nie w 45 min |
 | maluch | 8 | 8,5 min | nie w 45 min |
 <!-- KIDS:END -->

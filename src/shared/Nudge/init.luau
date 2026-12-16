@@ -5,7 +5,7 @@
 local Nudge = {}
 
 Nudge.config = {
-	idle = 50, -- seconds without a purchase before the first hint
+	idle = 40, -- seconds without a purchase before the first hint
 	gap = 60, -- minimum seconds between two hints
 	hold = 25, -- a hint that was not acted on fades after this many seconds
 }

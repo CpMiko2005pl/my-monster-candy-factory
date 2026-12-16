@@ -9,6 +9,7 @@ local Feed = require("../../src/shared/Feed/Logic")
 local Harness = require("../abuse_harness")
 local Levels = require("../../src/shared/Levels")
 local Economy = require("../../src/shared/Economy")
+local Nudge = require("../../src/shared/Nudge")
 local serde = require("@lune/serde")
 local roblox = require("@lune/roblox")
 local Vector3 = roblox.Vector3
@@ -53,10 +54,19 @@ end
 -- spend: cheapest = cheapest factory offer or +1 level; upgradeAll = the panel's "Ulepsz wszystko"
 -- (src/client/Levels: budget = whole wallet, then +1 of the best gain/price until the budget runs out);
 -- factory = factory purchases only; random = a random affordable thing.
+-- nudge: chance to act on the "stuck" hint (src/shared/Nudge, the card of src/client/Nudge) when it appears.
 local cfg: any = {
 	klikacz = { taps = range(5, 8), collectEvery = 6, spendEvery = 1.5, spend = "cheapest", catch = 0.7, serve = 0.8 },
 	ulepszacz = { taps = 1.5, collectEvery = 8, spendEvery = 3, spend = "upgradeAll", catch = 0.5, serve = 0.6 },
-	zbieracz = { taps = 0.5, collectEvery = 4, spendEvery = 4, spend = "factory", catch = 0.7, serve = 0.9 },
+	zbieracz = {
+		taps = 0.5,
+		collectEvery = 4,
+		spendEvery = 4,
+		spend = "factory",
+		catch = 0.7,
+		serve = 0.9,
+		nudge = 0.5,
+	},
 	roztargniony = {
 		taps = 2,
 		collectEvery = 10,
@@ -66,7 +76,7 @@ local cfg: any = {
 		serve = 0.7,
 		absent = true,
 	},
-	maluch = { taps = 0, collectEvery = 15, spendEvery = 5, spend = "random", catch = 0.4, serve = 0.4 },
+	maluch = { taps = 0, collectEvery = 15, spendEvery = 5, spend = "random", catch = 0.4, serve = 0.4, nudge = 0.5 },
 }
 local B = assert(cfg[botName], "unknown bot " .. botName)
 
@@ -86,6 +96,8 @@ local stats: any = {
 	beltAt = -1,
 	rebirthAt = -1,
 	maxStuck = 0,
+	nudges = 0,
+	nudgeActs = 0,
 }
 local timeline: { any } = {}
 local novelAt: { number } = { 0 }
@@ -105,6 +117,7 @@ end)
 local function pnow(): number
 	return now() - absentTotal
 end
+local lastBuyAt = 0 -- last purchase (pad, level, star-shop item) in time spent playing: the client's idle clock
 local function novel()
 	local t = pnow()
 	if t > lastNovel then
@@ -225,7 +238,7 @@ local function readMessages()
 end
 
 -- Novelty ("a new thing"): a purchase, a level, a finished mission, a caught surprise, a Frenzy, a rebirth.
-local prev: any = { count = 0, ahead = 0, levels = 0, mission = 0, rebirths = 0, fever = false }
+local prev: any = { count = 0, ahead = 0, levels = 0, items = 0, mission = 0, rebirths = 0, fever = false }
 local function observe()
 	local prog = p()
 	if not prog then
@@ -239,6 +252,20 @@ local function observe()
 	for _ in prog.ahead or {} do
 		ahead += 1
 	end
+	local items = 0
+	for _ in prog.items or {} do
+		items += 1
+	end
+	if
+		prog.count ~= prev.count
+		or ahead ~= prev.ahead
+		or levels ~= prev.levels
+		or items ~= prev.items
+		or prog.rebirths ~= prev.rebirths
+	then
+		lastBuyAt = pnow()
+	end
+	prev.items = items
 	local mission = prog.mission and prog.mission.index or 0
 	local fever = (player:GetAttribute("FeverUntil") or 0) > 0
 	if fever and not prev.fever then
@@ -342,7 +369,11 @@ end
 -- Taps, sent like the real client: a packet every 0.25 s with at most maxPerPacket taps in it.
 local tapAcc = 0
 local maluchRate, maluchRateUntil = 0, 0
+local tapBoostUntil = 0 -- "tap the belt" hint acted on: a few busy seconds
 local function tapsPerSecond(): number
+	if now() < tapBoostUntil then
+		return math.max(3, B.taps)
+	end
 	if botName ~= "maluch" then
 		return B.taps
 	end
@@ -390,10 +421,11 @@ end
 -- after 0.39 s, then a level every 0.5 s, each gap 0.8 times the last down to 0.16 s. The bot keeps its finger down
 -- HOLD seconds or until the level no longer fits the wallet.
 local HOLD = 2
-local function holdLevel(id: string)
+local HINT_HOLD = 6 -- the hand points at the button and "holding buys on": a child follows it for longer
+local function holdLevel(id: string, seconds: number?)
 	tick(0.39)
 	local held, gap = 0.39, 0.5
-	while held <= HOLD and now() < END do
+	while held <= (seconds or HOLD) and now() < END do
 		local prog = p()
 		local option = nil
 		for _, o in levelOptions(prog) do
@@ -411,6 +443,29 @@ local function holdLevel(id: string)
 	end
 end
 
+-- The machine the panel marks "Najbardziej się opłaca": best income gain per coin among levels the wallet pays for.
+local function bestLevel(prog: any, money: number): any
+	local base = Levels.rate(c, prog)
+	local best, bestScore = nil, -1
+	for _, o in levelOptions(prog) do
+		if o.price <= money then
+			local probe = {
+				count = prog.count,
+				rebirths = prog.rebirths,
+				coins = prog.coins,
+				levels = table.clone(prog.levels or {}),
+				ahead = prog.ahead,
+			}
+			probe.levels[o.id] = Levels.get(prog, o.id) + 1
+			local score = (Levels.rate(c, probe) - base) / o.price
+			if score > bestScore then
+				best, bestScore = o, score
+			end
+		end
+	end
+	return best
+end
+
 -- The panel's "Ulepsz wszystko" (Levels/init.advance + Offers.best): budget is the whole wallet,
 -- then levels are bought one at a time, always the best income gain per coin, until nothing fits.
 local function upgradeAll()
@@ -421,25 +476,7 @@ local function upgradeAll()
 		end
 		local prog = p()
 		local money = math.min(prog.coins, budget)
-		local base = Levels.rate(c, prog)
-		local best, bestScore = nil, -1
-		for _, o in levelOptions(prog) do
-			if o.price <= money then
-				local probe = {
-					count = prog.count,
-					rebirths = prog.rebirths,
-					coins = prog.coins,
-					levels = table.clone(prog.levels or {}),
-					ahead = prog.ahead,
-				}
-				probe.levels[o.id] = Levels.get(prog, o.id) + 1
-				local gain = Levels.rate(c, probe) - base
-				local score = gain / o.price
-				if score > bestScore then
-					best, bestScore = o, score
-				end
-			end
-		end
+		local best = bestLevel(prog, money)
 		if not best then
 			return
 		end
@@ -639,6 +676,59 @@ local function stepServe()
 	end
 end
 
+-- The stuck hint (src/shared/Nudge): the same rules as the client card. A bot with `nudge` acts on it with that
+-- chance, after a short look: "level" = holds the Upgrade button of the best machine (like the pointing hand asks),
+-- "feed" = heads for the plaza, "tap" = taps busily for a while. The star shop the bots already visit every tick.
+local lastHintAt = -math.huge
+local hint: any = nil -- {kind, at, act: boolean}
+local function starsWanted(prog: any): boolean
+	local least = math.huge
+	for id, item in Stars.items do
+		if not prog.items[id] then
+			least = math.min(least, item.price)
+		end
+	end
+	return prog.stars >= least
+end
+local function stepNudge(prog: any)
+	if not B.nudge or prog.count < 1 then
+		return
+	end
+	local t = pnow()
+	if hint then
+		if t - hint.at > Nudge.config.hold or lastBuyAt > hint.at then
+			hint = nil
+		elseif hint.act and now() >= hint.actAt and not trip and not chasing and not feeding then
+			hint.act = false
+			stats.nudgeActs += 1
+			if hint.kind == "level" then
+				local o = bestLevel(prog, prog.coins)
+				if o then
+					holdLevel(o.id, HINT_HOLD)
+				end
+			elseif hint.kind == "feed" then
+				nextFeedLook = 0
+			elseif hint.kind == "tap" then
+				tapBoostUntil = now() + 15
+			end
+		end
+		return
+	end
+	local kind = Nudge.decide({
+		idle = t - lastBuyAt,
+		sinceLast = t - lastHintAt,
+		level = bestLevel(prog, prog.coins) ~= nil,
+		stars = starsWanted(prog),
+		feeding = w.workspace:GetAttribute("FeedPhase") == "feed",
+		tapHint = false,
+	})
+	if kind then
+		lastHintAt = t
+		stats.nudges += 1
+		hint = { kind = kind, at = t, act = chance(B.nudge), actAt = now() + range(1, 5) }
+	end
+end
+
 -- Main loop. roztargniony leaves the game running and walks away: present 20-60 s, absent 30-90 s.
 local presentUntil = if B.absent then range(20, 60) else math.huge
 local absentUntil = 0
@@ -734,6 +824,7 @@ while now() < END do
 	stepTrip()
 	stepChase()
 	stepServe()
+	stepNudge(prog)
 	if not chasing then -- a thumb can keep tapping while the other hand walks
 		sendTaps(DT)
 	end
