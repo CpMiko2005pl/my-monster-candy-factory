@@ -208,11 +208,11 @@ function Road.new(getPhase: () -> string): Road
 					Show.play(first)
 				end
 			end
-			-- Big when the plaza is the place to be or far away; small on the way, around the player's own factory,
+			-- Big in the middle of the plaza (next to the Glutton) or far away; small on the way, around the stall and the player's own factory,
 			-- so on a phone it never covers the machines.
 			local r = rootPart()
 			local d = if r then Vector3.new(r.Position.X, 0, r.Position.Z).Magnitude else 999
-			local mid = d > 60 and d < 125
+			local mid = d > 20 and d < 125 -- also the ring of the plaza with the star stall, where the sign hung over the HUD
 			local view = if camera then camera.ViewportSize else Vector2.new(1000, 700)
 			scale.Scale = (if mid then 0.5 else 1) * (if view.Y < 460 then 0.75 else 1)
 			-- the sign grows a little with the phase so it reads from the farthest plot
