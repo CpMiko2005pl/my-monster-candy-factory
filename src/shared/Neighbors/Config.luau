@@ -17,15 +17,17 @@ return table.freeze({
 	gate = { x = -2, y = 6, z = 31 }, -- the spawn spot in front of a plot gate (Runtime uses the same)
 
 	-- A heart for someone else's factory: a small server-counted thank-you, never a ranking.
+	-- It works from anywhere (the ♥ on the neighbors list too): the per-pair cooldown below
+	-- is the whole gate, so a child never has to learn "go there first" to be kind.
 	heartGap = 1, -- seconds between two heart packets of one player (Guard)
 	heartCooldown = 600, -- seconds before the same player may heart the same factory again
 	heartBonusSeconds = 10, -- the owner gets this many seconds of their own income
-	heartReach = 60, -- studs from the target plot origin: anywhere on (or at the gate of) that plot
 
 	-- Distant cheering: a firework over a factory whose owner starts a Sugar Fever or buys a machine.
 	celebrateCooldown = 10, -- seconds: at most one firework per factory
-	fireworkHeight = 20, -- studs above the plot origin
-	fireworkParts = 14, -- pooled client balls per burst at the top quality level
+	fireworkHeight = 29, -- studs above the plot origin: high over the roofs, seen across the town
+	fireworkParts = 14, -- pooled client shapes per burst at the top quality level
+	fireworkSize = 2.6, -- studs across one shape: big candy shapes, readable from the next street
 
 	maxCoins = 2 ^ 53 - 1,
 })

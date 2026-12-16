@@ -9,15 +9,47 @@ local SocialLogic = require("../src/server/Social/Logic")
 -- Config carries the promised numbers.
 assert(Config.heartCooldown == 600, "one heart per pair per 10 minutes")
 assert(Config.heartBonusSeconds == 10, "heart bonus is 10 seconds of income")
+assert(Config.heartReach == nil, "a heart works from anywhere, there is no reach left")
 assert(Config.celebrateCooldown == 10, "one firework per factory per 10 seconds")
+assert(Config.fireworkHeight >= 25 and Config.fireworkSize >= 2, "fireworks fly high and big")
 assert(Config.revealSeconds == 120, "the button is revealed after two minutes")
 
--- Plate second line: rebirths, factory size, stars only when the attribute exists, hearts always.
-assert(Logic.plateSub(3, 18, 24, 40, 12) == "★ 3 · 18/24 · ⭐ 40 · ♥ 12")
-assert(Logic.plateSub(0, 1, 24, nil, 0) == "★ 0 · 1/24 · ♥ 0", "no Stars attribute, no stars on the plate")
-assert(Logic.plateSub(0, 1, 24, 0, 0) == "★ 0 · 1/24 · ⭐ 0 · ♥ 0", "zero stars is still a real count")
-assert(Logic.plateSub(-2, 1.9, 0, 0 / 0, math.huge) == "★ 0 · 1/1 · ♥ 0", "broken numbers read as zero")
-assert(Logic.plateSub("x", {}, nil, true, "y") == "★ 0 · 0/1 · ♥ 0")
+-- Plate pills: one fact each, a word a child reads, zeroes left out except factory size.
+local function pillTexts(pills: { Logic.Pill }): string
+	local out = {}
+	for _, pill in pills do
+		table.insert(out, pill.kind .. "=" .. pill.text)
+	end
+	return table.concat(out, " | ")
+end
+assert(
+	pillTexts(Logic.platePills(3, 18, 24, 40, 12, "Receptura"))
+		== "recipe=🔄 Receptura 3 | factory=🏭 18/24 | stars=⭐ 40 | hearts=♥ 12"
+)
+assert(
+	pillTexts(Logic.platePills(0, 0, 24, 0, 0, "Receptura")) == "factory=🏭 0/24",
+	"a fresh factory shows one pill, not a row of zeroes"
+)
+assert(
+	pillTexts(Logic.platePills(0, 5, 24, nil, 0, "Receptura")) == "factory=🏭 5/24",
+	"no Stars attribute, no star pill"
+)
+assert(
+	pillTexts(Logic.platePills(1, 24, 24, 0, 2, "Recipe")) == "recipe=🔄 Recipe 1 | factory=🏭 24/24 | hearts=♥ 2",
+	"zero stars get no pill"
+)
+assert(
+	pillTexts(Logic.platePills(-2, 1.9, 0, 0 / 0, math.huge, "Recipe")) == "factory=🏭 1/1",
+	"broken numbers read as zero"
+)
+assert(pillTexts(Logic.platePills("x", {}, nil, true, "y", nil)) == "factory=🏭 0/1")
+assert(
+	pillTexts(Logic.platePills(2, 3, 24, nil, 0, "")) == "recipe=🔄 2 | factory=🏭 3/24",
+	"a missing word still leaves the icon and the number"
+)
+for _, pill in Logic.platePills(9, 24, 24, 9, 9, "Recipe") do
+	assert(not string.find(pill.text, "★", 1, true), "no second look-alike star symbol on the plate")
+end
 
 -- Short names: squeezed, trimmed, cut between characters, never mid-UTF-8.
 assert(Logic.shortName("  Ania   Kowalska ") == "Ania Kowalska")
@@ -88,7 +120,7 @@ assert(bumped.total == 5 and bumped.voters["10"] == true and saved.total == 4, "
 assert(SocialLogic.valid(bumped))
 
 -- Nine languages, every key present, the thank-you carries the name.
-local keys = { "neighbors", "visit", "backHome", "likedYou", "heartSent", "freePlot", "alone" }
+local keys = { "neighbors", "visit", "backHome", "likedYou", "heartSent", "freePlot", "alone", "recipe" }
 for _, code in { "en", "pl", "es", "pt", "fr", "de", "tr", "id", "it" } do
 	for _, key in keys do
 		assert(Text(code, key) ~= "", code .. " missing " .. key)

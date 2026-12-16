@@ -1,7 +1,8 @@
 --!strict
 -- Neighbor requests (docs/SASIEDZI.md) attacked like a hacked client would: malformed
--- packets, visits to empty or own plots, hearts from far away, floods, dead or
--- session-less players, and firework spam. The real Service and Guard run on fakes.
+-- packets, visits to empty or own plots, heart floods (a heart works from anywhere,
+-- so its only gates are the pair cooldown and the Guard), dead or session-less
+-- players, and firework spam. The real Service and Guard run on fakes.
 local Config = require("../src/shared/Neighbors/Config")
 local Guard = require("../src/server/Guard")
 local Service = require("../src/server/Neighbors/Service")
@@ -56,9 +57,6 @@ local function world()
 		end,
 		where = function(player: Player)
 			return player.at
-		end,
-		plotPos = function(plot: number)
-			return pos[plot]
 		end,
 		teleport = function(player: Player, plot: number): boolean
 			if not player.at then
@@ -149,13 +147,22 @@ w.clock += 10
 assert(w.service.heart(ania, 4) == false and w.service.heart(ania, 1) == false)
 assert(#ania.moved == 0 and w.counted == 0)
 
--- A heart from far away does nothing, however often it is sent.
+-- A heart from far away works (the ♥ on the neighbors list, sent from your own
+-- factory): once per pair per cooldown, however often it is sent after that.
 ania.at = { X = w.pos[1].X, Z = w.pos[1].Z }
+w.clock += 10
+assert(w.service.heart(ania, 2) == true, "a heart from your own factory should work")
+assert(w.counted == 1 and ben.paid == 1000)
 for _ = 1, 5 do
 	w.clock += 10
-	assert(w.service.heart(ania, 2) == false)
+	assert(w.service.heart(ania, 2) == false, "a repeat inside 10 minutes paid again")
 end
-assert(w.counted == 0 and ben.paid == 0)
+assert(w.counted == 1 and ben.paid == 1000)
+-- Fresh counters and a waited-out cooldown, so the gate heart below starts clean.
+w.clock += Config.heartCooldown
+w.counted = 0
+ben.paid = 0
+ben.p.coins = 0
 
 -- A real visit lands at the neighbor's gate and says so; flooding right after does not move.
 w.clock += 10

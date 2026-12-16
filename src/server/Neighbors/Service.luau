@@ -2,9 +2,6 @@
 -- Server rules of the neighborhood (docs/SASIEDZI.md): visits, hearts and distant fireworks.
 -- No Roblox types are needed, so the Lune abuse tests run the real rules with a fake world.
 -- The client only names a plot; owners, distances, money and cooldowns are decided here.
-local Config = if script
-	then require(game:GetService("ReplicatedStorage").Shared.Neighbors.Config)
-	else require("../../shared/Neighbors/Config")
 local Logic = if script
 	then require(game:GetService("ReplicatedStorage").Shared.Neighbors.Logic)
 	else require("../../shared/Neighbors/Logic")
@@ -16,7 +13,6 @@ export type Deps = {
 	ownerOf: (plot: number) -> any?, -- the player owning that plot right now
 	plotOf: (player: any) -> number?, -- the player's own plot index
 	where: (player: any) -> any?, -- root world position {X, Z}, nil when dead or missing
-	plotPos: (plot: number) -> any?, -- plot origin in the world {X, Z}
 	teleport: (player: any, plot: number) -> boolean,
 	income: (player: any) -> number,
 	pay: (player: any, coins: number) -> (),
@@ -75,6 +71,9 @@ function Service.new(deps: Deps)
 
 	-- NeighborHeart(plot): one heart per pair and cooldown, counted by Social, paid from
 	-- the owner's own income, and said out loud to the owner. No ranking anywhere.
+	-- From anywhere on the server (the neighbors list included): a place check would only
+	-- teach a child that the ♥ button sometimes does nothing. The per-pair cooldown and
+	-- the Guard are the gates; a broken (NaN) position is still refused.
 	function self.heart(player: any, ...: any): boolean
 		local index = ...
 		local plot = Logic.plotIndex(index, deps.plots)
@@ -86,9 +85,7 @@ function Service.new(deps: Deps)
 			return false
 		end
 		local at = deps.where(player)
-		local origin = deps.plotPos(plot)
-		-- written as "not <=" so a NaN position is refused too
-		if not at or not origin or not (Logic.flat(at.X, at.Z, origin.X, origin.Z) <= Config.heartReach) then
+		if not at or at.X ~= at.X or at.Z ~= at.Z then
 			return false
 		end
 		if not Logic.heart(hearts, deps.id(player), deps.id(owner), deps.now()) then

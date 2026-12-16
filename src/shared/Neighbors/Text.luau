@@ -2,6 +2,7 @@
 local Locales = if script then require(script.Parent.Parent.Locales) else require("../Locales")
 local lines: { [string]: { [string]: string } } = {
 	en = {
+		recipe = "Recipe",
 		neighbors = "Neighbors",
 		visit = "Visit",
 		backHome = "Back to my factory",
@@ -11,6 +12,7 @@ local lines: { [string]: { [string]: string } } = {
 		alone = "You are the only one here for now.",
 	},
 	pl = {
+		recipe = "Receptura",
 		neighbors = "Sąsiedzi",
 		visit = "Odwiedź",
 		backHome = "Wróć do siebie",
@@ -20,6 +22,7 @@ local lines: { [string]: { [string]: string } } = {
 		alone = "Na razie jesteś tu sam.",
 	},
 	es = {
+		recipe = "Receta",
 		neighbors = "Vecinos",
 		visit = "Visitar",
 		backHome = "Volver a mi fábrica",
@@ -29,6 +32,7 @@ local lines: { [string]: { [string]: string } } = {
 		alone = "Por ahora estás solo aquí.",
 	},
 	pt = {
+		recipe = "Receita",
 		neighbors = "Vizinhos",
 		visit = "Visitar",
 		backHome = "Voltar à minha fábrica",
@@ -38,6 +42,7 @@ local lines: { [string]: { [string]: string } } = {
 		alone = "Por enquanto, só você está aqui.",
 	},
 	fr = {
+		recipe = "Recette",
 		neighbors = "Voisins",
 		visit = "Visiter",
 		backHome = "Retour à mon usine",
@@ -47,6 +52,7 @@ local lines: { [string]: { [string]: string } } = {
 		alone = "Pour l'instant, tu es seul ici.",
 	},
 	de = {
+		recipe = "Rezept",
 		neighbors = "Nachbarn",
 		visit = "Besuchen",
 		backHome = "Zurück zu meiner Fabrik",
@@ -56,6 +62,7 @@ local lines: { [string]: { [string]: string } } = {
 		alone = "Du bist im Moment allein hier.",
 	},
 	tr = {
+		recipe = "Tarif",
 		neighbors = "Komşular",
 		visit = "Ziyaret Et",
 		backHome = "Fabrikama Dön",
@@ -65,6 +72,7 @@ local lines: { [string]: { [string]: string } } = {
 		alone = "Şimdilik burada yalnızca sen varsın.",
 	},
 	id = {
+		recipe = "Resep",
 		neighbors = "Tetangga",
 		visit = "Kunjungi",
 		backHome = "Kembali ke Pabrikku",
@@ -74,6 +82,7 @@ local lines: { [string]: { [string]: string } } = {
 		alone = "Saat ini hanya kamu di sini.",
 	},
 	it = {
+		recipe = "Ricetta",
 		neighbors = "Vicini",
 		visit = "Visita",
 		backHome = "Torna alla mia fabbrica",

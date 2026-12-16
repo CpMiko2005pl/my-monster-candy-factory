@@ -28,16 +28,36 @@ function Logic.shortName(name: any): string
 	return text
 end
 
--- Second line of the big plate: "★ 3 · 18/24 · ⭐ 40 · ♥ 12". ★ rebirths and the purchase
--- count are the same facts as the Brag head tag; ⭐ appears only when the Stars attribute
--- exists at all, ♥ always (the friendly counter from Social, never a ranking).
-function Logic.plateSub(rebirths: any, count: any, total: any, stars: any, hearts: any): string
-	local text = string.format("★ %d · %d/%d", whole(rebirths), whole(count), math.max(whole(total), 1))
-	if type(stars) == "number" and stars == stars then
-		text ..= string.format(" · ⭐ %d", whole(stars))
+export type Pill = { kind: string, text: string }
+
+-- The pills under the big name on the plate, one fact each, in words a child reads:
+-- "🔄 Recipe 2" (rebirths, the game's own word for them), "🏭 12/24" (factory size,
+-- always there), "⭐ 5", "♥ 3". A zero gets no pill, except the factory size, so a
+-- fresh factory shows a name and one pill instead of a row of bare zeroes. One star
+-- symbol only: ⭐ for the star currency, never a second look-alike for rebirths.
+function Logic.platePills(rebirths: any, count: any, total: any, stars: any, hearts: any, recipe: any): { Pill }
+	local pills: { Pill } = {}
+	local born = whole(rebirths)
+	if born > 0 then
+		local word = if type(recipe) == "string" then recipe else ""
+		table.insert(pills, {
+			kind = "recipe",
+			text = if word ~= "" then string.format("🔄 %s %d", word, born) else string.format("🔄 %d", born),
+		})
 	end
-	text ..= string.format(" · ♥ %d", whole(hearts))
-	return text
+	table.insert(pills, {
+		kind = "factory",
+		text = string.format("🏭 %d/%d", whole(count), math.max(whole(total), 1)),
+	})
+	local starCount = whole(stars)
+	if type(stars) == "number" and stars == stars and starCount > 0 then
+		table.insert(pills, { kind = "stars", text = string.format("⭐ %d", starCount) })
+	end
+	local heartCount = whole(hearts)
+	if heartCount > 0 then
+		table.insert(pills, { kind = "hearts", text = string.format("♥ %d", heartCount) })
+	end
+	return pills
 end
 
 -- The neighbors button joins the HUD after two minutes; a factory with a past sees it at once.

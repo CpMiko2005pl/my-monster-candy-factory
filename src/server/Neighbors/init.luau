@@ -75,10 +75,6 @@ function Neighbors.start(progress: (Player) -> any?)
 			local root = rootOf(player)
 			return if root then root.Position else nil
 		end,
-		plotPos = function(index: number)
-			local plot = plotModel(index)
-			return if plot then plot:GetPivot().Position else nil
-		end,
 		teleport = function(player: Player, index: number): boolean
 			local plot = plotModel(index)
 			local char = player.Character
@@ -103,7 +99,8 @@ function Neighbors.start(progress: (Player) -> any?)
 			end
 		end,
 		countHeart = function(voter: Player, index: number): boolean
-			return Social.visitHeart(voter, index, Config.heartReach)
+			-- math.huge: a neighbor heart works from anywhere; the per-pair cooldown paces it.
+			return Social.visitHeart(voter, index, math.huge)
 		end,
 		allow = function(player: Player, kind: string): boolean
 			return guard.allow(player.UserId, kind)

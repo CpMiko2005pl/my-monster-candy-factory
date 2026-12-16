@@ -1,8 +1,9 @@
 --!strict
 -- The town from far away, client side only: a big plate over every occupied factory
--- (owner name, rebirths and factory size, ⭐ when the player has any, ♥ from Social),
--- a friendly board and light balloons on free plots, and pooled fireworks when a
--- neighbor starts a Sugar Fever or buys a machine. Nothing here touches money.
+-- (a big owner name, under it small pills with an icon and a word: recipes, factory
+-- size, ⭐ and ♥, zeroes left out), a friendly board and light balloons on free plots,
+-- and pooled fireworks when a neighbor starts a Sugar Fever or buys a machine.
+-- Nothing here touches money.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -22,15 +23,24 @@ local TOTAL = #Purchases.purchases
 local PALETTE =
 	{ Color3.fromHex("FF6FB5"), Color3.fromHex("5FE3B4"), Color3.fromHex("FFCA44"), Color3.fromHex("965AEB") }
 
+type Pill = { frame: Frame, text: TextLabel, stroke: UIStroke }
+
 type Site = {
 	plot: Model,
 	plate: BillboardGui,
 	name: TextLabel,
-	sub: TextLabel,
+	pills: { Pill },
 	free: BillboardGui,
 	freeText: TextLabel,
 	decor: { BasePart },
 	ownerConns: { RBXScriptConnection },
+}
+
+local PILL_COLOR: { [string]: Color3 } = {
+	recipe = Color3.fromHex("5FE3B4"),
+	factory = Color3.fromHex("FFF1DC"),
+	stars = Color3.fromHex("FFCC54"),
+	hearts = Color3.fromHex("FF6FB5"),
 }
 
 local function anchor(parent: Instance, at: CFrame): Part
@@ -70,20 +80,32 @@ function Plates.start()
 	local sites: { [Model]: Site } = {}
 	local rng = Random.new()
 
-	-- A fixed pool of firework balls: a burst never creates a part, it borrows some.
+	-- A fixed pool of firework shapes: a burst never creates a part, it borrows some.
+	-- Big candy shapes (balls, flat discs, cubes) tossed high, turning slowly as they
+	-- fall and fade: readable from the next street, never a flash.
 	local fxFolder = Instance.new("Folder")
 	fxFolder.Name = "NeighborFx"
 	fxFolder.Parent = workspace
 	scope.add(function()
 		fxFolder:Destroy()
 	end)
-	type Ball = { part: Part, vel: Vector3, life: number, span: number }
+	type Ball = { part: Part, vel: Vector3, life: number, span: number, spin: number }
 	local balls: { Ball } = {}
+	local size = Config.fireworkSize
 	for i = 1, Config.fireworkParts * 2 do
 		local p = Instance.new("Part")
 		p.Name = "Firework"
-		p.Shape = Enum.PartType.Ball
-		p.Size = Vector3.new(1.05, 1.05, 1.05)
+		local shape = (i - 1) % 3
+		if shape == 0 then
+			p.Shape = Enum.PartType.Ball
+			p.Size = Vector3.new(size, size, size)
+		elseif shape == 1 then
+			p.Shape = Enum.PartType.Cylinder
+			p.Size = Vector3.new(size * 0.45, size, size)
+		else
+			p.Shape = Enum.PartType.Block
+			p.Size = Vector3.new(size * 0.8, size * 0.8, size * 0.8)
+		end
 		p.Material = Enum.Material.Neon
 		p.Anchored = true
 		p.CanCollide = false
@@ -93,7 +115,7 @@ function Plates.start()
 		p.Transparency = 1
 		p.Color = PALETTE[(i - 1) % #PALETTE + 1]
 		p.Parent = fxFolder
-		balls[i] = { part = p, vel = Vector3.zero, life = 0, span = 1 }
+		balls[i] = { part = p, vel = Vector3.zero, life = 0, span = 1, spin = 0 }
 	end
 	local fxConn: RBXScriptConnection? = nil
 	local function fxStop()
@@ -114,9 +136,9 @@ function Plates.start()
 				if b.life > 0 then
 					alive = true
 					b.life -= step
-					b.vel = Vector3.new(b.vel.X, b.vel.Y - 16 * step, b.vel.Z)
+					b.vel = Vector3.new(b.vel.X, b.vel.Y - 11 * step, b.vel.Z)
 					local part = b.part
-					part.CFrame = part.CFrame + b.vel * step
+					part.CFrame = (part.CFrame + b.vel * step) * CFrame.Angles(0, b.spin * step, b.spin * 0.6 * step)
 					part.Transparency = if b.life > 0 then 1 - math.max(b.life / b.span, 0) else 1
 				end
 			end
@@ -146,11 +168,12 @@ function Plates.start()
 			if b.life <= 0 then
 				used += 1
 				local angle = rng:NextNumber(0, math.pi * 2)
-				local flat = rng:NextNumber(2, 8)
-				b.vel = Vector3.new(math.cos(angle) * flat, rng:NextNumber(6, 12), math.sin(angle) * flat)
-				b.span = rng:NextNumber(0.9, 1.4)
+				local flat = rng:NextNumber(3, 11)
+				b.vel = Vector3.new(math.cos(angle) * flat, rng:NextNumber(9, 16), math.sin(angle) * flat)
+				b.span = rng:NextNumber(1.5, 2.2)
 				b.life = b.span
-				b.part.CFrame = at
+				b.spin = rng:NextNumber(1.5, 3.5) * (if rng:NextInteger(0, 1) == 0 then -1 else 1)
+				b.part.CFrame = at * CFrame.Angles(0, angle, 0)
 				b.part.Transparency = 0
 			end
 		end
@@ -181,14 +204,25 @@ function Plates.start()
 			local name = Logic.shortName(who.DisplayName)
 			site.name.Text = if name ~= "" then name else who.Name
 			site.name.Font = Language.font(site.name.Text)
-			site.sub.Text = Logic.plateSub(
+			local pills = Logic.platePills(
 				who:GetAttribute("Rebirths"),
 				if factory then factory:GetAttribute("Count") else 0,
 				TOTAL,
 				who:GetAttribute("Stars"),
-				site.plot:GetAttribute("Likes")
+				site.plot:GetAttribute("Likes"),
+				Text(Language.get(), "recipe")
 			)
-			site.sub.Font = Language.font(site.sub.Text)
+			for i, pill in site.pills do
+				local fact = pills[i]
+				pill.frame.Visible = fact ~= nil
+				if fact then
+					pill.text.Text = fact.text
+					pill.text.Font = Language.font(fact.text)
+					local color = PILL_COLOR[fact.kind] or A.cream
+					pill.text.TextColor3 = color
+					pill.stroke.Color = color
+				end
+			end
 		end
 		draw()
 		for _, attr in { "Rebirths", "Stars" } do
@@ -233,7 +267,7 @@ function Plates.start()
 		local plate = Instance.new("BillboardGui")
 		plate.Name = "Plate"
 		plate.Adornee = plateAnchor
-		plate.Size = UDim2.fromOffset(250, 64)
+		plate.Size = UDim2.fromOffset(320, 94)
 		plate.MaxDistance = Config.plateDistance
 		plate.LightInfluence = 0
 		plate.AlwaysOnTop = false
@@ -246,8 +280,52 @@ function Plates.start()
 		back.Parent = plate
 		A.round(back, 14)
 		A.stroke(back, A.pink, 2)
-		local name = label(back, 0.04, 0.52, A.cream, 22)
-		local sub = label(back, 0.56, 0.4, A.gold, 16)
+		local name = label(back, 0.03, 0.5, A.cream, 30)
+
+		-- Four ready pill slots in one centred row; draw() fills or hides them.
+		local row = Instance.new("Frame")
+		row.Name = "Pills"
+		row.BackgroundTransparency = 1
+		row.Position = UDim2.fromScale(0, 0.55)
+		row.Size = UDim2.fromScale(1, 0.4)
+		row.Parent = back
+		local layout = Instance.new("UIListLayout")
+		layout.FillDirection = Enum.FillDirection.Horizontal
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layout.VerticalAlignment = Enum.VerticalAlignment.Center
+		layout.Padding = UDim.new(0, 6)
+		layout.Parent = row
+		local pills: { Pill } = {}
+		for i = 1, 4 do
+			local frame = Instance.new("Frame")
+			frame.Name = "Pill" .. i
+			frame.AutomaticSize = Enum.AutomaticSize.X
+			frame.Size = UDim2.fromOffset(20, 30)
+			frame.BackgroundColor3 = A.dark
+			frame.BackgroundTransparency = 0.25
+			frame.BorderSizePixel = 0
+			frame.LayoutOrder = i
+			frame.Visible = false
+			frame.Parent = row
+			A.round(frame, 12)
+			local stroke = Instance.new("UIStroke")
+			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			stroke.Thickness = 2
+			stroke.Color = A.cream
+			stroke.Parent = frame
+			local pad = Instance.new("UIPadding")
+			pad.PaddingLeft = UDim.new(0, 9)
+			pad.PaddingRight = UDim.new(0, 9)
+			pad.Parent = frame
+			local text = Instance.new("TextLabel")
+			text.BackgroundTransparency = 1
+			text.AutomaticSize = Enum.AutomaticSize.X
+			text.Size = UDim2.fromOffset(0, 30)
+			text.TextSize = 17
+			text.AutoLocalize = false
+			text.Parent = frame
+			pills[i] = { frame = frame, text = text, stroke = stroke }
+		end
 
 		local freeAnchor = anchor(model, pivot * CFrame.new(-14, Config.freeHeight, 20.4))
 		local free = Instance.new("BillboardGui")
@@ -291,7 +369,7 @@ function Plates.start()
 			plot = plot,
 			plate = plate,
 			name = name,
-			sub = sub,
+			pills = pills,
 			free = free,
 			freeText = freeText,
 			decor = decor,
