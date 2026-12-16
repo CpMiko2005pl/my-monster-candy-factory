@@ -46,6 +46,10 @@ local toys = script:FindFirstChild("Toys") -- slide, garden and other toys of th
 if toys and toys:IsA("ModuleScript") then
 	scope.add(require(toys).start(net.send))
 end
+local neighbors = script:FindFirstChild("Neighbors") -- factory plates, visits and hearts, see docs/SASIEDZI.md
+if neighbors and neighbors:IsA("ModuleScript") then
+	scope.add(require(neighbors).start())
+end
 scope.add(require(app:WaitForChild("World"))(interface.hud).destroy)
 local function ready()
 	if loading and player:GetAttribute("Ready") then

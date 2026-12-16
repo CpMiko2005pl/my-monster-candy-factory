@@ -435,6 +435,10 @@ function Runtime.start()
 	if toys and toys:IsA("ModuleScript") then
 		require(toys).start(Runtime.progress)
 	end
+	local neighbors = script.Parent:FindFirstChild("Neighbors") -- visits and hearts, see docs/SASIEDZI.md
+	if neighbors and neighbors:IsA("ModuleScript") then
+		require(neighbors).start(Runtime.progress)
+	end
 	for i = 1, S.plots do
 		local plot = Factory.plot(i)
 		plot:SetAttribute("Theme", "default")
