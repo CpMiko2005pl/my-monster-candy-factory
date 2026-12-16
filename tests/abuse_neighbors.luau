@@ -226,11 +226,14 @@ w.clock += 10
 assert(w.service.heart(cid, 5) == false, "a frozen session took a heart")
 assert(w.counted == 4)
 
--- Removing a player forgets their heart pairs and their baseline.
+-- Removing a player forgets their baseline, but not their heart pairs: leaving and
+-- rejoining this server inside the cooldown must not pay the same owner again.
 w.service.remove(ania)
 ania.at = { X = w.pos[2].X, Z = w.pos[2].Z + 5 }
 w.clock += 10
-assert(w.service.heart(ania, 2) == true, "a rejoined giver may heart again")
+assert(w.service.heart(ania, 2) == false, "a rejoin reset the heart cooldown")
+w.clock += Config.heartCooldown
+assert(w.service.heart(ania, 2) == true, "after the cooldown the heart works again")
 
 -- Fireworks: joining is silent, a fever start bursts once, a machine inside 10 seconds
 -- waits, a later machine bursts, small purchases and a rebirth rollback stay quiet.

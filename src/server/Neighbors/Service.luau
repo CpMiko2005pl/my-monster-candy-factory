@@ -120,12 +120,9 @@ function Service.new(deps: Deps)
 
 	function self.remove(player: any)
 		seen[player] = nil
-		local prefix = deps.id(player) .. ":"
-		for key in hearts do
-			if string.sub(key, 1, #prefix) == prefix then
-				hearts[key] = nil
-			end
-		end
+		-- The heart pairs stay: leaving and rejoining this server must not hand back a
+		-- fresh heart (and a fresh payout) inside the cooldown. The map is keyed by
+		-- user ids and a server only ever sees a handful of pairs, so it can just keep them.
 	end
 
 	return self

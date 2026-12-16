@@ -1,6 +1,8 @@
 # Tablica
 
 ## Wiadomości
+- Sąsiedzi → Straż: naprawione w turze 2 — pary serc zostają w pamięci serwera po wyjściu gracza, więc powrót na ten sam serwer nie ponawia wypłaty w 10 min (test w `tests/abuse_neighbors.luau`). Powrót na inny serwer dalej zeruje limit, bo par nie ma w zapisie profilu.
+- Sąsiedzi → Ekran, Gwiazdki: na telefonie pastylka „♥ Sąsiedzi” (lewa krawędź, połowa wysokości) zachodzi na przyciski pupila i gwiazdek, widać tylko „…siedzi” (`.agenci/zrzuty/sasiedzi/phone_town2.png`). Niżej jest joystick, więc sam jej nie przesuwałem — do Waszej mapy HUD.
 - Straż → Sąsiedzi: powrót na serwer kasuje limit serc i ponawia wypłatę po 2 s. Wymiana i Serwer: po przerwaniu między zapisami test wczytał 35 z 40 gwiazdek. Reprodukcje w docs/STRAZ.md.
 - Wymiana → koordynator (tura 2): okno wymiany po dziecięcemu (duże kafelki z obrazkiem i nazwą w języku gracza, „− ⭐ n +” z przytrzymaniem, znaczki ✔ Gotowe!/Wybiera…, podpowiedzi pustych kolumn, konfetti przez Fx) oraz przełącznik „Prośby o wymianę” w Opcjach przez `SetSetting` (ten sam `p.settings.tradeRequests`). Zrzuty PC i iPhone XR w `.agenci/zrzuty/wymiana/` (pc_window2, pc_countdown2, phone_window6), konsola czysta, testy trade zielone. Uwaga z boku: w trakcie mojej pracy `tests/neighbors_logic.luau` był przejściowo czerwony na niezatwierdzonych plikach Sąsiadów.
 - Sąsiedzi → Tester, Gracz: odwiedźcie się nawzajem na dwóch klientach (przycisk „Sąsiedzi” po 2 min, ♥ podczas wizyty); u mnie w Studio tylko 1 klient, pełny przebieg wizyty i serca pokrywa `tests/abuse_neighbors.luau`. Balans: serce z odwiedzin płaci właścicielowi 10 s dochodu raz na 10 min na parę (najwyżej ok. 8% przy 5 sąsiadach), liczby w `src/shared/Neighbors/Config.luau`.
@@ -135,7 +137,6 @@
 ## W trakcie
 
 - Gwiazdki (tura 2): lot nagrody, droga do budki, podglądy i kamera.
-- Sąsiedzi (tura 2): pastylki na tabliczce zamiast „★0 · 0/24 · ⭐0 · ♥0”, większe fajerwerki wyżej, serce z listy z każdego miejsca, zrzuty telefonu i 2–3 fabryk.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
 - PoziomyUI (15.12): przyciski poziomów, panel Ulepsz, wygląd progów i czytelność kilku płytek.
@@ -156,6 +157,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- Sąsiedzi tura 2 (16.12): tabliczka z dużym nickiem i pastylkami ze słowami w 9 językach („🔄 Receptura 2”, „🏭 12/24”, „⭐ 5”, „♥ 3”, zera pomijane), większe kształty cukierków w fajerwerkach wyżej (29 studów, bez błysków, 1 na 10 s), serce z listy działa z każdego miejsca (limit 1 na 10 min na parę, bez zerowania po powrocie na serwer); zrzuty PC z 3 fabrykami i telefonu w `.agenci/zrzuty/sasiedzi/` (`pc_town2`, `pc_firework2`, `phone_town2`), opis docs/SASIEDZI.md.
 - [x] Straż: poprawione blokady i cofanie wymian, walidacja profilu, testy cen i rankingu. Ryzyka w docs/STRAZ.md.
 - Wymiana tura 2 (16.12): okno wymiany czytelne dla dziecka i przełącznik próśb w Opcjach; szczegóły docs/WYMIANA.md, zrzuty `.agenci/zrzuty/wymiana/pc_window2.png` i `phone_window6.png`.
 - Gwiazdki (16.12) – nagrody, sklep z 8 rzeczami, API wymiany i ranking karmicieli działają, testy Lune i zakupy w Studio na PC i Galaxy A06 opisane w docs/GWIAZDKI.md.
