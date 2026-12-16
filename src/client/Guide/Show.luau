@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local TO, HOLD, BACK = 0.6, 2.2, 0.6
+local GRACE = 1.8
 local STEP = "GuideShowMachine"
 local Show = {}
 local running = false
@@ -30,8 +31,9 @@ local function bounds(machine: Model): { center: Vector3, size: Vector3 }?
 	return nil
 end
 
--- Back off to `far` studs from `center` for a moment, looking at it.
-function Show.at(center: Vector3, far: number): boolean
+-- Back off to `far` studs from `center` for a moment, looking at it. `turn` swings the camera around the target
+-- (radians, around Y) away from the straight line to where it was, so the player does not stand in front of it.
+function Show.at(center: Vector3, far: number, turn: number?): boolean
 	local camera = workspace.CurrentCamera
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -43,7 +45,8 @@ function Show.at(center: Vector3, far: number): boolean
 	if toward.Magnitude < 1 then
 		toward = Vector3.new(0, 0, 1)
 	end
-	local goal = CFrame.lookAt(center + toward.Unit * far + Vector3.new(0, far * 0.4, 0), center)
+	local side = (CFrame.Angles(0, turn or 0, 0) * toward.Unit) * far
+	local goal = CFrame.lookAt(center + side + Vector3.new(0, far * 0.35, 0), center)
 	local fov = camera.FieldOfView
 	running = true
 	camera.CameraType = Enum.CameraType.Scriptable
@@ -62,7 +65,9 @@ function Show.at(center: Vector3, far: number): boolean
 			return
 		end
 		age += math.min(dt, 0.1)
-		if leave < 0 and (humanoid.MoveDirection.Magnitude > 0.1 or humanoid.Jump) then
+		-- the purchase happens while the player is still walking onto the pad, so moving only counts once the machine
+		-- has been on screen for a moment
+		if leave < 0 and age > GRACE and (humanoid.MoveDirection.Magnitude > 0.1 or humanoid.Jump) then
 			leave, from = age, camera.CFrame
 		end
 		if leave >= 0 then
@@ -90,7 +95,16 @@ function Show.play(machine: Model): boolean
 	if not box then
 		return false
 	end
-	return Show.at(box.center, math.clamp(math.max(box.size.X, box.size.Y, box.size.Z) * 2.6, 22, 40))
+	-- close enough to fill the picture (the machine is about 14 studs tall), from the side away from the plot centre
+	local plot = machine.Parent and machine.Parent.Parent
+	local middle = if plot and plot:IsA("Model") then plot:GetPivot().Position else box.center
+	local camera = workspace.CurrentCamera
+	local from = if camera then camera.CFrame.Position else box.center + Vector3.new(0, 0, 1)
+	local line = Vector3.new(from.X - box.center.X, 0, from.Z - box.center.Z)
+	local inward = Vector3.new(middle.X - box.center.X, 0, middle.Z - box.center.Z)
+	local sign = if line:Cross(inward).Y > 0 then 1 else -1
+	local far = math.clamp(math.max(box.size.X, box.size.Y, box.size.Z) * 1.5, 18, 26)
+	return Show.at(box.center, far, -sign * math.rad(40))
 end
 
 return Show

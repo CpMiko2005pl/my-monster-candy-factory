@@ -260,7 +260,11 @@ return function(anchor: BasePart, info: Info): Handle
 		-- whoever stands on the pad is inside the icon, so it fades away and the player stays visible
 		local character = game:GetService("Players").LocalPlayer.Character
 		local away = if character then (character:GetPivot().Position - anchor.Position) * V(1, 0, 1) else V(99, 0, 0)
-		faded = Kit.damp(faded, if away.Magnitude < 5 then 0.88 else 0, 10, dt)
+		-- the same for a camera close to the icon (it is a dark silhouette when unaffordable and filled the lower
+		-- corner of the first view, hiding the machine): fully solid from 26 studs, nearly gone at 12
+		local view = workspace.CurrentCamera
+		local near = if view then math.clamp((26 - (view.CFrame.Position - pivot.Position).Magnitude) / 14, 0, 1) else 0
+		faded = Kit.damp(faded, math.max(if away.Magnitude < 5 then 0.88 else 0, 0.92 * near), 10, dt)
 		for _, item in icon do
 			item.part.CFrame = pivot * item.offset
 			item.part.Transparency = faded
