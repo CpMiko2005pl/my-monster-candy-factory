@@ -11,11 +11,29 @@ local Locales = if shared then require(shared.Locales) else require("../shared/L
 local Calendar = if script then require(script.Parent.Holiday.Calendar) else require("./Holiday/Calendar")
 local Holiday = if shared then require(shared.HolidayConfig) else require("../shared/HolidayConfig")
 local Stars = if script then require(script.Parent.Stars) else require("./Stars")
+local Trade = if shared then require(shared.Trade.Config) else require("../shared/Trade/Config")
+local Guard = if script then require(script.Parent.Guard) else require("./Guard")
 local Profile = {}
 local function integer(v: any): boolean
 	return type(v) == "number" and v >= 0 and v < 2 ^ 53 and v % 1 == 0
 end
 local function validStore(p: any): boolean
+	if p.tradeLog ~= nil then
+		local log = p.tradeLog
+		if type(log) ~= "table" or #log > Trade.journalCap then
+			return false
+		end
+		local count = 0
+		for i, id in log do
+			if not Guard.id(i) or i > #log or not Guard.text(id, 64) then
+				return false
+			end
+			count += 1
+		end
+		if count ~= #log then
+			return false
+		end
+	end
 	if
 		(p.archived ~= nil and type(p.archived) ~= "boolean") or (p.rainCredits ~= nil and not integer(p.rainCredits))
 	then

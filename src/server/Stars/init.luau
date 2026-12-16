@@ -64,6 +64,9 @@ function Stars.add(player: Player, n: number, reason: string): boolean
 	if not p or not positive(n) or type(reason) ~= "string" or n > C.limit - p.stars then
 		return false
 	end
+	if not C.rewards[reason] and reason ~= "trade" and reason ~= "refund" then
+		return false
+	end
 	if C.rewards[reason] then
 		if n > C.limit - p.starsEarned then
 			return false

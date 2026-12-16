@@ -88,6 +88,16 @@ local function transact(s: Session, transform: (any) -> any, durable: boolean?):
 	return nil, "error"
 end
 
+local function copyProfile(data: any)
+	local copy = table.clone(data)
+	for _, key in { "items", "tradeLog" } do
+		if type(data[key]) == "table" then
+			copy[key] = table.clone(data[key])
+		end
+	end
+	return copy
+end
+
 function Session.save(s: Session, release: boolean, durable: boolean?): boolean
 	if s.state ~= "active" then
 		return false
@@ -96,7 +106,7 @@ function Session.save(s: Session, release: boolean, durable: boolean?): boolean
 	if s.data.offline then
 		s.data.offline = Offline.checkpoint(s.data.offline, s.now())
 	end
-	local snapshot = table.clone(s.data)
+	local snapshot = copyProfile(s.data)
 	local result, status = transact(s, function(old)
 		if not old or old.owner ~= s.token or old.expires <= s.now() then
 			return nil
@@ -147,7 +157,7 @@ function Session.load(s: Session, create: () -> any, valid: (any) -> boolean, pr
 		s.state = "closed"
 		return false
 	end
-	s.data = table.clone(result.data)
+	s.data = copyProfile(result.data)
 	s.expires = result.expires
 	s.state = "active"
 	if not present() then
