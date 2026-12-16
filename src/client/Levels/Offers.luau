@@ -13,6 +13,27 @@ function Offers.progress(c: any, level: number)
 	return c.levels.max, 1
 end
 
+-- What the client knows about one factory: count, wallet, levels and the extra pads bought early.
+function Offers.snapshot(c: any, m: Model, player: Player)
+	local p = {
+		count = m:GetAttribute("Count") or 0,
+		coins = player:GetAttribute("Coins") or 0,
+		rebirths = player:GetAttribute("Rebirths") or 0,
+		levels = {},
+		ahead = {},
+	}
+	for i, item in c.purchases do
+		local level = m:GetAttribute("Lv_" .. item.id)
+		if level then
+			p.levels[item.id] = level
+			if i > p.count then
+				p.ahead[item.id] = true
+			end
+		end
+	end
+	return p
+end
+
 -- Simulate the same partial batch as the server. An unaffordable offer shows the first price.
 function Offers.list(c: any, p: any, amount: number, discount: number, income: number)
 	local rows = {}

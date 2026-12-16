@@ -21,23 +21,7 @@ local UiLayout = require(client.Ui.Layout)
 local interval = S.cooldowns.LevelUp * 1.35
 
 local function progress(m: Model)
-	local p = {
-		count = m:GetAttribute("Count") or 0,
-		coins = player:GetAttribute("Coins") or 0,
-		rebirths = player:GetAttribute("Rebirths") or 0,
-		levels = {},
-		ahead = {},
-	}
-	for i, item in c.purchases do
-		local level = m:GetAttribute("Lv_" .. item.id)
-		if level then
-			p.levels[item.id] = level
-			if i > p.count then
-				p.ahead[item.id] = true
-			end
-		end
-	end
-	return p
+	return Offers.snapshot(c, m, player)
 end
 local function near(plot: Model)
 	local root = player.Character and player.Character.PrimaryPart

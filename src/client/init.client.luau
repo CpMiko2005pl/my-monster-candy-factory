@@ -22,6 +22,10 @@ scope.add(guests.destroy)
 scope.add(require(app:WaitForChild("Chat"))().destroy)
 scope.add(factories.destroy)
 scope.add(require(script:WaitForChild("Missions")).start())
+local nudge = script:FindFirstChild("Nudge") -- hint for a stuck child, see docs/DZIECI.md
+if nudge and nudge:IsA("ModuleScript") then
+	scope.add(require(nudge).start())
+end
 local clicks = script:FindFirstChild("Clicks")
 if clicks and clicks:IsA("ModuleScript") then
 	scope.add(require(clicks).start(net.send))
