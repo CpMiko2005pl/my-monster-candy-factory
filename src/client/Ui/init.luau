@@ -187,7 +187,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 	local owned: { [string]: boolean } = {}
 	local quotes: { [string]: number } = {}
 	local album: { [number]: Entry } = {}
-	local settings: { [string]: boolean } = { music = true, effects = true }
+	local settings: { [string]: boolean } = { music = true, effects = true, tradeRequests = true }
 	local prices: { [string]: number } = {}
 	local requested: { [string]: boolean } = {}
 	local active = ""
@@ -365,12 +365,12 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 		label(p, string.format(t("bonus"), percent(features.pageBonus)), 54, h - 22, w - 108, 21, 15, A.dark)
 	end
 	local function drawSettings(p: Frame, w: number, h: number, refresh: () -> ())
-		local step = math.min(80, math.floor(h / 3))
-		for i, key in { "music", "effects", "language" } do
-			local y = (h - 3 * step) / 2 + (i - 1) * step
+		local step = math.min(80, math.floor(h / 4))
+		for i, key in { "music", "effects", "tradeRequests", "language" } do
+			local y = (h - 4 * step) / 2 + (i - 1) * step
 			local row = box(p, key, 0, y, w, step - 5, white, 16)
 			label(row, t(key), 14, 0, w - 150, step - 5, 21, ink, true)
-			local value = if i == 3 then "lang" elseif settings[key] then "on" else "off"
+			local value = if key == "language" then "lang" elseif settings[key] then "on" else "off"
 			button(
 				row,
 				"Toggle",
@@ -379,9 +379,9 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 				(step - 49) / 2,
 				114,
 				44,
-				if i == 3 then purple elseif settings[key] then mint else A.pastel,
+				if key == "language" then purple elseif settings[key] then mint else A.pastel,
 				function()
-					if i == 3 then
+					if key == "language" then
 						local codes = locale.languages
 						lang = codes[(table.find(codes, lang) or 0) % #codes + 1]
 						Language.set(lang)
@@ -390,7 +390,7 @@ function Ui.mount(playerGui: PlayerGui, actions: Actions)
 						settings[key] = not settings[key]
 					end
 					refresh()
-					actions.setSetting(key, if i == 3 then lang else settings[key])
+					actions.setSetting(key, if key == "language" then lang else settings[key])
 				end
 			)
 		end

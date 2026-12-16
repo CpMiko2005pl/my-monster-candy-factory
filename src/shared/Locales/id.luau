@@ -1,5 +1,6 @@
 --!strict
 local text: { [string]: string } = {
+	tradeRequests = "Permintaan tukar",
 	lvTitle = "Tingkatkan",
 	lvShort = "Lv.",
 	lvBest = "Paling untung",

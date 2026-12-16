@@ -592,10 +592,14 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 			card.Visible = false
 			cardMode = ""
 			iCancelled = false
+			local opening = not window.Visible
 			state = data
 			window.Visible = true
 			layout()
 			render()
+			if opening then
+				send("Trade", "sync") -- the requests toggle may have changed in Options meanwhile
+			end
 		elseif kind == "done" then
 			hideAll()
 			showToast("🎉 " .. t("done"))

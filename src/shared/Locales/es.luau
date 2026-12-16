@@ -1,5 +1,6 @@
 --!strict
 local text: { [string]: string } = {
+	tradeRequests = "Intercambios",
 	lvTitle = "Mejorar",
 	lvShort = "Niv.",
 	lvBest = "Más rentable",

@@ -27,9 +27,9 @@ function Requests.valid(name: string, ...: any): boolean
 		return count == 1 and Pets.request(a)
 	elseif name == "SetSetting" then
 		return count == 2
-			and Guard.text(a, 8)
+			and Guard.text(a, 13)
 			and (
-				((a == "music" or a == "effects") and type(b) == "boolean")
+				((a == "music" or a == "effects" or a == "tradeRequests") and type(b) == "boolean")
 				or (a == "language" and Locales.isSupported(b))
 			)
 	elseif name == "LevelUp" then
