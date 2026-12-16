@@ -78,6 +78,74 @@ local function decorate(folder: Instance, belt: BasePart, owner: Player)
 	end
 end
 
+function World.preview(card: Frame, id: string, middle: number)
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Preview"
+	view.Size = UDim2.fromOffset(40, 40)
+	view.Position = UDim2.fromOffset(0, middle - 20)
+	view.BackgroundTransparency = 1
+	view.Ambient = Color3.fromRGB(193, 189, 213)
+	view.LightDirection = V(-1, -2, -2)
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 35
+	camera.CFrame = CFrame.lookAt(V(0, 0, 9), Vector3.zero)
+	camera.Parent = view
+	view.CurrentCamera = camera
+	if id == "lamp" then
+		part(view, CFrame.new(0, -1, 0), V(0.7, 3, 0.7), A.purple)
+		part(view, CFrame.new(0, 0.6, 0), Vector3.one * 3, A.gold, true)
+		part(view, CFrame.new(0, 2, 0), Vector3.one, A.pink, true)
+	elseif id == "crown" then
+		part(view, CFrame.new(0, -0.8, 0), V(4, 1.3, 1), A.gold)
+		for i = -1, 1 do
+			part(view, CFrame.new(i * 1.6, 0.5, 0) * CFrame.Angles(0, 0, -i * 0.25), V(0.85, 2.4, 1), A.gold)
+		end
+		part(view, CFrame.new(0, -0.6, 0.5), Vector3.one, A.pink, true)
+	elseif id == "bow" then
+		for i = -1, 1, 2 do
+			part(view, CFrame.new(1.3 * i, 0.35, 0), Vector3.one * 2.35, A.pink, true)
+			part(view, CFrame.new(0.77 * i, -0.98, 0) * CFrame.Angles(0, 0, i * 0.45), V(0.88, 2, 0.48), A.purple)
+		end
+		part(view, CFrame.new(0, 0, 0.7), Vector3.one * 1.5, A.gold, true)
+	else
+		camera.CFrame = CFrame.lookAt(V(3, 6, 6), Vector3.zero)
+		part(view, CFrame.identity, V(4, 0.65, 2.4), A.ink)
+		for i = -1, 1, 2 do
+			part(view, CFrame.new(0, 0.2, 1.2 * i), V(4, 1, 0.48), if id == "mint" then A.mint else A.pink)
+		end
+		part(view, CFrame.new(0, 1, 0), Vector3.one * 1.5, if id == "mint" then A.blue else A.purple, true)
+	end
+	view.Parent = card
+end
+
+function World.focus(id: string): (BasePart?, Vector3, Vector3)
+	local hat = id == "bow" or id == "crown"
+	local pets = workspace:FindFirstChild("Pets")
+	if hat and pets then
+		for _, pet in pets:GetChildren() do
+			local mark = pet:FindFirstChild("StarBadge")
+			if mark and mark:IsA("BillboardGui") and mark.Adornee and mark.Adornee:IsA("BasePart") then
+				return mark.Adornee, V(0, 0.25, 0), V(1, 1, -4)
+			end
+		end
+	end
+	for _, plot in workspace:GetChildren() do
+		if plot:GetAttribute("Owner") == players.LocalPlayer.UserId and string.match(plot.Name, "^Plot%d+$") then
+			local factory = plot:FindFirstChild("Factory")
+			local belt = factory and factory:FindFirstChild("Belt", true)
+			if belt and belt:IsA("BasePart") then
+				if hat then
+					return belt, V(-belt.Size.X / 2, 2, if id == "bow" then -3 else 3), V(5, 5, 6)
+				elseif id == "lamp" then
+					return belt, V(belt.Size.X / 2 - 1, 3, 0), V(-8, 6, 7)
+				end
+				return belt, V(0, 0.4, 0), V(-6, 12, 8)
+			end
+		end
+	end
+	return nil, Vector3.zero, Vector3.zero
+end
+
 function World.start(gui: PlayerGui, open: () -> ())
 	local scope = Scope.new()
 	local booth = Instance.new("Model")

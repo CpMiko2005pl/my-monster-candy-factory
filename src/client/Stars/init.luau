@@ -11,6 +11,8 @@ local A = require(client.Ui.Art)
 local Layout = require(client.Ui.Layout)
 local Flag = require(client.Reveal.Flag)
 local World = require(script.World)
+local closeup = require(script.Closeup)
+local tween = game:GetService("TweenService")
 local ids = {}
 for id in C.items do
 	table.insert(ids, id)
@@ -91,13 +93,16 @@ return function(gui: PlayerGui, net: any)
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.BackgroundTransparency = 0.25
 	shade.Active = true
+	local pending: { [string]: number } = {}
 	local function close()
+		table.clear(pending)
 		shop.Enabled = false
 	end
 	local dimensions: Vector2? = nil
 	local language = ""
 	local prices: { [string]: TextButton } = {}
 	local balance: TextLabel? = nil
+	local tips: { [string]: TextLabel } = {}
 	local function updatePrices()
 		local bal = player:GetAttribute("Stars") or 0
 		if balance then
@@ -107,8 +112,12 @@ return function(gui: PlayerGui, net: any)
 			local cost = C.items[id].price
 			local owned = (player:GetAttribute("Star_" .. id) or 0) > 0
 			local can = not owned and bal >= cost
-			button.Text = if owned then "✓ " .. cost .. " ⭐" else "⭐ " .. cost
+			button.Text = if owned
+				then "✓ " .. cost .. " ⭐"
+				elseif can then "⭐ " .. cost .. "\n "
+				else "⭐ " .. cost
 			button.BackgroundColor3 = if can then A.gold elseif owned then A.mint else Color3.fromHex("E1DBEC")
+			tips[id].Visible = can
 			button.AutoButtonColor = can
 			button.Active = can
 		end
@@ -180,7 +189,11 @@ return function(gui: PlayerGui, net: any)
 				12
 			)
 			local m = (rh - 4) / 2
-			words(card, "Icon", icons[id], 3, m - 19, 34, 38, 27, A.ink, nil)
+			if item.tradeable then
+				World.preview(card, id, m)
+			else
+				words(card, "Icon", icons[id], 3, m - 19, 34, 38, 27, A.ink, nil)
+			end
 			local label = words(card, "Name", t(id), 39, m - 22, cw - 119, 25, 19, A.ink, nil)
 			label.TextXAlignment = Enum.TextXAlignment.Left
 			local detail = words(
@@ -198,8 +211,21 @@ return function(gui: PlayerGui, net: any)
 			detail.TextXAlignment = Enum.TextXAlignment.Left
 			local price = words(card, "Buy", "⭐", cw - 76, m - 22, 66, 44, 18, A.ink, A.gold) :: TextButton
 			prices[id] = price
+			local caption =
+				words(price, "Affordable", t("afford"), 2, 23, 62, 18, 14, Color3.fromHex("00642C"), nil) :: TextLabel
+			caption.Visible = false
+			tips[id] = caption
+			tween
+				:Create(
+					caption,
+					TweenInfo.new(0.68, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ Position = UDim2.fromOffset(2, 20) }
+				)
+				:Play()
+
 			price.Activated:Connect(function()
 				if price.Active then
+					pending[id] = os.clock()
 					net.send("StarBuy", id)
 				end
 			end)
@@ -298,7 +324,21 @@ return function(gui: PlayerGui, net: any)
 	scope.listen(player:GetAttributeChangedSignal("Stars"), synced)
 	scope.listen(player:GetAttributeChangedSignal("StarsEarned"), synced)
 	for _, id in ids do
-		scope.listen(player:GetAttributeChangedSignal("Star_" .. id), redraw)
+		scope.listen(player:GetAttributeChangedSignal("Star_" .. id), function()
+			redraw()
+			local sent = pending[id]
+			pending[id] = nil
+			if sent and os.clock() - sent < 5 and shop.Enabled and (player:GetAttribute("Star_" .. id) or 0) > 0 then
+				require(client.Fx).notify()
+				if C.items[id].tradeable then
+					task.defer(function()
+						if shop.Parent and shop.Enabled then
+							closeup(id, shop)
+						end
+					end)
+				end
+			end
+		end)
 	end
 	scope.add(World.start(gui, open))
 	refresh()
