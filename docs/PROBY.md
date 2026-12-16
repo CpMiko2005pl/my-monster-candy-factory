@@ -114,3 +114,28 @@ Gwiazdki są w grze tylko jako „★ 0” w tabliczce i nad głową; sklepu gwi
 3. Jeden prezent zamiast dwóch (przycisk „Prezent” i karta „Paczka czeka!”) (`src/client/App/Interface.luau`, `src/client/Gifts`).
 4. Tabliczka nad fabryką „★ 0 · 1/24 · ★ 0 · ♥ 0”: podpisać każdą liczbę albo ukryć dwie na starcie (`src/client/Social`, `src/client/Stars`).
 5. Po zakupie pierwszej maszyny kamera ma pokazać maszynę (odsunięcie na kilka sekund), na telefonie też (`src/client/Guide`).
+
+## Gracz, runda 3 — 16.12, telefon (Galaxy A06 800×360) i komputer, kod do `8f5296d` (Jasno2: kliki w taśmę, strzałka Głodomora, odsunięcie kamery) i `4487980` (stragan Gwiazdek), zrzuty `.agenci/zrzuty/gracz2/r3_*`
+
+**Błędy:** konsola czysta w obu przejściach. Jedna rzecz do ponownego sprawdzenia: **klik w taśmę na komputerze dalej nie liczy się** do misji „Klikaj taśmę i maszyny”, mimo commitu „belt taps count”. Kroki: wejdź, kup pierwszą maszynę (W 1,2 s, D 1,4 s), 5 razy kliknij środek fioletowej taśmy (400,395), potem tuż przy maszynie (60,395), potem czarny blok (150,520): licznik ciągle 0/30 (`r3_01_02c.png`, `r3_03c.png`). Na telefonie ten sam typ kliku w taśmę przy lewej krawędzi dał 5/30 (`r3_t02.png`), więc może liczy się tylko taśma blisko maszyny albo tylko w jej rzucie na ekran. Trzecie podejście wyczerpane; mysz syntetyczna klika samą maszynę poprawnie, więc to nie wina narzędzia.
+
+**Co jest lepsze niż w rundzie 2:**
+- Na starcie, z poziomu postaci, widać napis **„GŁODOMÓR – Tu jest plac Głodomora” ze strzałką na krawędzi ekranu** (telefon `r3_t00.png`, komputer `r3_00.png`). Strzałka obraca się w stronę placu. Ocena widoczności Głodomora skoczyła z 1 do 4.
+- Z samego początku nie ma już dwóch prezentów: jest jedna karta „Paczka za 2:45 / 30 s dochodu” (przycisk „Prezent” pojawia się później).
+- Przy fabryce widać „Sąsiedzi” i duży napis z nazwą gracza; stragan gwiazdkowy na placu jest ładny (miętowy sprzedawca, gwiazda, markiza, ranking „Najlepsi karmiciele”, `r3_04_sklep.png`) i podpis „Wolne miejsce – zaproś znajomego!” jest zrozumiały.
+
+**Co nadal albo nowo źle:**
+- **Napis Głodomora jest ogromny i zasłania fabrykę.** Na telefonie siedzi na środku ekranu, nad taśmą i postacią, a „Tu jest plac Głodomora” nachodzi na głowę postaci (`r3_t01.png`, `r3_t02.png`). Po zrobieniu kliku w taśmę przy maszynie nie widzę, w co klikam. Napis ma być mniejszy i przy krawędzi, a gdy dziecko jest przy własnej maszynie, tylko sama strzałka.
+- **Odsunięcie kamery po pierwszej maszynie nie zadziałało** (ani na telefonie, ani na komputerze): maszyna dalej stoi na lewej krawędzi, widać czarny blok (`r3_00.png`, `r3_t01.png`). Dłoń „Dotykaj maszyn” widać dopiero po oddaleniu kółkiem, na telefonie nie ma jak.
+- **Stragan gwiazdek**: stoję przy nim (`r3_05.png`), klikam sprzedawcę i nic się nie otwiera, nie ma napisu „Sklep” ani ceny, nie ma strzałki „kliknij”. Mogło być tak, bo mam 0 gwiazdek, ale dziecko nie wie ani że to sklep, ani że potrzebuje gwiazdek. Środkowy napis „Złoty smakosz” zawisł przed postacią, gdy klikałem (`r3_06.png`).
+- Wymiany i sąsiadów (okno prośby) nie dało się sprawdzić, bo gram sam na serwerze Studio. Nie ma też komu kliknąć w gracza.
+- Nie zdążyłem do taśmy do kasy ani do rebirth (5 minut okna na rundę).
+
+**Oceny 1–5:** wiem, co klikać: komputer 3, telefon 3 (belt tap działa, ale maszyny nie widać); ciągle coś się dzieje 4 / 4; jest co kupić 4 / 4; widzę Głodomora i plac 4 / 3 (na telefonie napis zasłania fabrykę); nowe rzeczy (gwiazdki, wymiana, sąsiedzi) 2 / 2 (stragan bez podpisu, wymiana i sąsiedzi nie do sprawdzenia solo); psuje się lub tnie 5 / 5 (zero błędów w konsoli; trzy próby w tej rundzie bez MCP timeout).
+
+**5 najważniejszych poprawek:**
+1. Zmniejszyć napis Głodomora i przesunąć go z centrum ekranu; przy własnej fabryce tylko strzałka (`src/client/Guide/Road.luau`, `Lead.luau`).
+2. Naprawdę odsunąć kamerę po pierwszej maszynie albo odwrócić ją na maszynę, także na telefonie (`src/client/Guide/*`).
+3. Klik w taśmę na komputerze (każdy kawałek taśmy) ma liczyć się tak samo jak na telefonie (`src/client/Clicks/init.luau`).
+4. Stragan gwiazdek: podpis „Sklep gwiazdek ⭐”, tekst „Zdobywaj gwiazdki, karmiąc Głodomora” i reakcja na klik także z 0 gwiazdek (`src/client/Stars/World.luau`, `init.luau`).
+5. Wyjaśnić liczby nad fabryką „★ 0 · 1/24 · ★ 0 · ♥ 0” albo ukryć je na starcie (`src/client/Social`).
