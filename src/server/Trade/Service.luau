@@ -42,7 +42,7 @@ type Session = {
 	b: any,
 	offers: { [any]: Logic.Offer },
 	ready: { [any]: boolean },
-	phase: string, -- "offer" | "countdown"
+	phase: string, -- "offer" | "countdown" | "saving"
 	countdownEnd: number,
 	shown: number,
 	startedAt: number,
@@ -241,8 +241,10 @@ function Service.new(deps: Deps)
 		end
 		deps.journalAdd(a, id)
 		deps.journalAdd(b, id)
+		-- Both saves can yield across another heartbeat or PlayerRemoving.
+		session.phase = "saving"
 		local savedA = deps.save(a)
-		local savedB = deps.save(b)
+		local savedB = savedA and deps.save(b)
 		if not savedA or not savedB then
 			-- The journal keeps the id, so this trade can never be replayed; put the wallets back
 			-- and try to persist that too. What stays consistent is each profile on its own.
@@ -299,7 +301,7 @@ function Service.new(deps: Deps)
 			note(from, "reasonOff")
 			return false
 		end
-		if near and deps.distance(from, target) > Config.requestRadius then
+		if near and not (deps.distance(from, target) <= Config.requestRadius) then
 			note(from, "reasonFar")
 			return false
 		end
@@ -341,7 +343,7 @@ function Service.new(deps: Deps)
 			note(player, "reasonGone")
 			return false
 		end
-		if deps.distance(from, player) > Config.tradeRadius then
+		if not (deps.distance(from, player) <= Config.tradeRadius) then
 			note(from, "reasonFar")
 			note(player, "reasonFar")
 			return false
@@ -365,7 +367,7 @@ function Service.new(deps: Deps)
 
 	function self.setOffer(player: any, stars: any, items: any): boolean
 		local session = sessions[player]
-		if session == nil or not deps.allowed(player) then
+		if session == nil or session.phase == "saving" or not deps.allowed(player) then
 			return false
 		end
 		local offer =
@@ -388,7 +390,7 @@ function Service.new(deps: Deps)
 
 	function self.setReady(player: any, ready: any): boolean
 		local session = sessions[player]
-		if session == nil or type(ready) ~= "boolean" or not deps.allowed(player) then
+		if session == nil or session.phase == "saving" or type(ready) ~= "boolean" or not deps.allowed(player) then
 			return false
 		end
 		if session.phase == "countdown" then
@@ -434,6 +436,9 @@ function Service.new(deps: Deps)
 	function self.cancel(player: any): boolean
 		local session = sessions[player]
 		if session ~= nil then
+			if session.phase == "saving" then
+				return false
+			end
 			close(session, "reasonCancel")
 			return true
 		end
@@ -516,7 +521,7 @@ function Service.new(deps: Deps)
 				continue
 			end
 			seen[session] = true
-			if sessions[session.a] ~= session then
+			if sessions[session.a] ~= session or session.phase == "saving" then
 				continue
 			end
 			if now - session.startedAt > Config.sessionSeconds then
@@ -527,7 +532,7 @@ function Service.new(deps: Deps)
 				deps.mark(session.a) ~= session.marks[session.a] or deps.mark(session.b) ~= session.marks[session.b]
 			then
 				close(session, "reasonCancel") -- rebirth or a world change resets the player
-			elseif deps.distance(session.a, session.b) > Config.tradeRadius then
+			elseif not (deps.distance(session.a, session.b) <= Config.tradeRadius) then
 				close(session, "reasonFar")
 			elseif session.phase == "countdown" then
 				if now >= session.countdownEnd then
@@ -545,7 +550,7 @@ function Service.new(deps: Deps)
 
 	function self.leave(player: any)
 		local session = sessions[player]
-		if session ~= nil then
+		if session ~= nil and session.phase ~= "saving" then
 			close(session, "reasonGone")
 		end
 		local invite = outgoing[player] or incoming[player]
