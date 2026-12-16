@@ -118,34 +118,6 @@ function World.preview(card: Frame, id: string, middle: number)
 	view.Parent = card
 end
 
-function World.focus(id: string): (BasePart?, Vector3, Vector3)
-	local hat = id == "bow" or id == "crown"
-	local pets = workspace:FindFirstChild("Pets")
-	if hat and pets then
-		for _, pet in pets:GetChildren() do
-			local mark = pet:FindFirstChild("StarBadge")
-			if mark and mark:IsA("BillboardGui") and mark.Adornee and mark.Adornee:IsA("BasePart") then
-				return mark.Adornee, V(0, 0.25, 0), V(1, 1, -4)
-			end
-		end
-	end
-	for _, plot in workspace:GetChildren() do
-		if plot:GetAttribute("Owner") == players.LocalPlayer.UserId and string.match(plot.Name, "^Plot%d+$") then
-			local factory = plot:FindFirstChild("Factory")
-			local belt = factory and factory:FindFirstChild("Belt", true)
-			if belt and belt:IsA("BasePart") then
-				if hat then
-					return belt, V(-belt.Size.X / 2, 2, if id == "bow" then -3 else 3), V(5, 5, 6)
-				elseif id == "lamp" then
-					return belt, V(belt.Size.X / 2 - 1, 3, 0), V(-8, 6, 7)
-				end
-				return belt, V(0, 0.4, 0), V(-6, 12, 8)
-			end
-		end
-	end
-	return nil, Vector3.zero, Vector3.zero
-end
-
 function World.start(gui: PlayerGui, open: () -> ())
 	local scope = Scope.new()
 	local booth = Instance.new("Model")
@@ -277,37 +249,7 @@ function World.start(gui: PlayerGui, open: () -> ())
 		end
 	end)
 
-	scope.observe(workspace, "Pets", function(pets)
-		local sub = Scope.new()
-		local me = players.LocalPlayer
-		local function hats()
-			for _, pet in pets:GetChildren() do
-				if not pet:IsA("Model") or pet:FindFirstChild("Tag") then
-					continue
-				end
-				local head = pet:FindFirstChild("Head") or pet.PrimaryPart
-				if not head or not head:IsA("BasePart") then
-					continue
-				end
-				for _, child in pet:GetChildren() do
-					if child.Name == "StarBadge" then
-						child:Destroy()
-					end
-				end
-				if (me:GetAttribute("Star_crown") or 0) > 0 then
-					badge(pet, head, "👑", head.Size.Y / 2 + 0.16, 1.1)
-				end
-				if (me:GetAttribute("Star_bow") or 0) > 0 then
-					badge(pet, head, "🎀", -head.Size.Y / 3, 0.72)
-				end
-			end
-		end
-		sub.listen(pets.ChildAdded, hats)
-		sub.listen(me:GetAttributeChangedSignal("Star_crown"), hats)
-		sub.listen(me:GetAttributeChangedSignal("Star_bow"), hats)
-		hats()
-		return sub.destroy
-	end)
+	-- The bow and the crown on pets are real pieces of the pet (client/Pets/Decor), nothing to add here.
 	return scope.destroy
 end
 return World
