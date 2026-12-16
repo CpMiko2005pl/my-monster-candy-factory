@@ -208,9 +208,11 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 	strip.Parent = window
 	local minusButton = button(strip, UDim2.fromOffset(52, 52), UDim2.fromOffset(0, 4), GOLD)
 	minusButton.Text = "−"
+	(minusButton:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 36
 	local starValue = label(strip, UDim2.fromOffset(96, 52), UDim2.fromOffset(56, 4), GOLD)
 	local plusButton = button(strip, UDim2.fromOffset(52, 52), UDim2.fromOffset(156, 4), GOLD)
 	plusButton.Text = "+"
+	(plusButton:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint).MaxTextSize = 36
 	local packTiles = Instance.new("ScrollingFrame")
 	packTiles.Position = UDim2.fromOffset(216, 0)
 	packTiles.Size = UDim2.new(1, -216, 1, 0)
