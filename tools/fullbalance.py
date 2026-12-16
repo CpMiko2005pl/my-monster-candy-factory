@@ -12,6 +12,7 @@ read from the real files: the click bonus is measured by a port of the server ru
 missions are played card by card (goal kinds, timeouts, rewards).
 Bonuses: rebirth, Golden Recipes (incl. mastery), pets, album, friends, 2x pass, VIP, Gobbler rain (paid and free),
 gourmet tips, daily gift, holiday calendar, daily quests, offline income, coin packs.
+--scale price=1.05 multiplies that field (price, level) of every purchase.
 --set takes group.path=value, groups: purchases (rebirth.*, <order>.price), feature, recipes, pets, social, benefits,
 catalog.<id>.minutes, missions.<reward|gift|every|timeout>, clicks.<key>, surprises.<key>. Exit code 1 when a target is missed.
 """
@@ -38,17 +39,32 @@ BIG_SHARE = 0.34  # biggest number after 50 rebirths (worst case, every bonus at
 # surprises he reaches in time. The income factors "click" and "surprise" are derived from the real config in derive().
 # Assumed behaviour, not data. level_gap: seconds per level buying moment (one machine, up to 5 levels); the casual
 # player buys everything worth it at each visit.
+# Holding the Upgrade button (src/client/Levels/Widgets.luau, hold = true) buys a level again and again, faster and faster:
+# `hold` is how many seconds a player keeps his finger down per buying moment, `aim` the seconds to find the next machine.
+# taps: tapping works on the belt and on the machines, holding a finger taps Clicks.holdPerSecond times a second, so the
+# calmer players now tap a little more than before (casual 1 -> 1.5, calm 1.5 -> 2 taps/s; assumption, not data).
+# hearts: hearts per 10 minutes the player receives from neighbours (Neighbors/Config: heartBonusSeconds of income each).
 PROFILES = {
-    "casual": dict(name="zwykly", visit=30, walk=8, tips=0.5, strat="rowny", taps=1, catch=0.4, level_gap=30, level_items=99),
-    "calm": dict(name="aktywny spokojny", visit=0, walk=5, tips=1.0, strat="szybki", taps=1.5, catch=0.6, level_gap=4, level_items=1),
-    "active": dict(name="aktywny klikajacy", visit=0, walk=5, tips=1.0, strat="szybki", taps=3, catch=0.85, level_gap=4, level_items=1),
-    "friends": dict(name="aktywny+3 znajomych", visit=0, walk=5, tips=1.0, strat="szybki", friends=3, taps=3, catch=0.85, level_gap=4, level_items=1),
-    "payer": dict(name="placacy (wszystko)", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain", "small", "large"), taps=3, catch=0.85, level_gap=4, level_items=1),
-    "payer_np": dict(name="placacy bez paczek", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain",), taps=3, catch=0.85, level_gap=4, level_items=1),
+    "casual": dict(name="zwykly", visit=30, walk=8, tips=0.5, strat="rowny", taps=1.5, catch=0.4, level_gap=30, level_items=99, hold=2.0, aim=1.0),
+    "calm": dict(name="aktywny spokojny", visit=0, walk=5, tips=1.0, strat="szybki", taps=2, catch=0.6, level_gap=4, level_items=1, hold=2.0, aim=2.0),
+    "active": dict(name="aktywny klikajacy", visit=0, walk=5, tips=1.0, strat="szybki", taps=3, catch=0.85, level_gap=4, level_items=1, hold=2.0, aim=1.0),
+    "friends": dict(name="aktywny+3 znajomych", visit=0, walk=5, tips=1.0, strat="szybki", friends=3, hearts=1.5, taps=3, catch=0.85, level_gap=4, level_items=1, hold=2.0, aim=1.0),
+    "payer": dict(name="placacy (wszystko)", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain", "small", "large"), taps=3, catch=0.85, level_gap=4, level_items=1, hold=2.0, aim=1.0),
+    "payer_np": dict(name="placacy bez paczek", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, shop=("rain",), taps=3, catch=0.85, level_gap=4, level_items=1, hold=2.0, aim=1.0),
     # Opens the shop right after each rebirth and buys both packs: shows what the saved quote floor is worth.
-    "payer_start": dict(name="placacy: paczki od razu", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, start_shop=("small", "large"), taps=3, catch=0.85, level_gap=4, level_items=1),
-    "daily": dict(name="raz dziennie 20 min", visit=0, walk=5, tips=1.0, strat="szybki", sessions=14, length=1200, taps=3, catch=0.85, level_gap=4, level_items=1),
+    "payer_start": dict(name="placacy: paczki od razu", visit=0, walk=5, tips=1.0, strat="szybki", passes=True, peek=120, start_shop=("small", "large"), taps=3, catch=0.85, level_gap=4, level_items=1, hold=2.0, aim=1.0),
+    "daily": dict(name="raz dziennie 20 min", visit=0, walk=5, tips=1.0, strat="szybki", sessions=14, length=1200, taps=3, catch=0.85, level_gap=4, level_items=1, hold=2.0, aim=1.0),
 }
+
+
+def hold_levels(seconds, delay=0.39, gap=0.5, speedup=0.8, floor=0.16):
+    """Levels bought by holding the Upgrade button for `seconds`: the schedule of src/client/Levels/Widgets.luau."""
+    t, n = delay, 0
+    while t <= seconds:
+        n += 1
+        t += gap
+        gap = max(floor, gap * speedup)
+    return max(1, n)
 
 
 def read(*path):
@@ -172,7 +188,8 @@ def load_config():
         purchases=data,
         feature=feature,
         stars=dict(luau_numbers(read("Stars", "Config.luau")),
-                   prices={k: int(v) for k, v in re.findall(r"(\w+) = \{ price = (\d+), tradeable = false", read("Stars", "Config.luau"))}),
+                   prices={k: int(v) for k, v in re.findall(r"(\w+) = \{ price = (\d+), tradeable = (?:true|false)", read("Stars", "Config.luau"))}),
+        neighbors=luau_numbers(read("Neighbors", "Config.luau")),
         feed=luau_numbers(read("Feed", "Config.luau")),
         recipes=recipes,
         pets=dict(bonus=float(re.search(r"bonus = ([\d.]+)", pets).group(1)),
@@ -231,6 +248,8 @@ class Player:
         self.star_rng = random.Random(seed + 500)
         self.star_items = set()
         self.stars = self.stars10 = self.feeds = 0
+        self.shop_first = self.shop_done = None
+        self.next_heart = self.rnd.uniform(0.5, 1.5) * 600 / cfg_hearts if (cfg_hearts := PROFILES[kind].get("hearts")) else math.inf
         self.items = cfg["purchases"]["purchases"]
         self.r = cfg["purchases"]["rebirth"]
         self.f = cfg["feature"]
@@ -341,7 +360,7 @@ class Player:
                 break
             _, i, _ = min(opts)
             n = 0
-            while n < 5 and self.lv[i] < self.cap(i) and self.level_cost(i, self.lv[i]) <= self.coins:
+            while n < hold_levels(self.style["hold"]) and self.lv[i] < self.cap(i) and self.level_cost(i, self.lv[i]) <= self.coins:
                 self.coins -= self.level_cost(i, self.lv[i])
                 self.lv[i] += 1
                 n += 1
@@ -448,11 +467,16 @@ class Player:
         self.feeds += int(source == "feed")
         if self.clock <= 600:
             self.stars10 += cfg[source]
+        # The kid buys the shop in price order (the catalogue order): decorations first, then the useful ones.
         for item, price in cfg["prices"].items():
             if item not in self.star_items:
                 if self.stars >= price:
                     self.stars -= price
                     self.star_items.add(item)
+                    if self.shop_first is None:
+                        self.shop_first = self.clock
+                    if len(self.star_items) == len(cfg["prices"]):
+                        self.shop_done = self.clock
                 break
 
     def click_and_surprise(self, dt):
@@ -614,7 +638,10 @@ class Player:
                     if t >= self.feed_at:
                         self.fill, self.feed_at = 0.0, None
                         self.award_star("feed")
-                        if self.star_rng.random() < st["catch"]:
+                        # Magnet: candies of the rain are caught from candyReach + magnetRadius studs instead of candyReach;
+                        # a kid who missed a third of them at 5 studs misses far fewer at 9 (reach grows, so the miss share shrinks by 5/9).
+                        miss = (1 - st["catch"]) * (self.cfg["stars"]["candyReach"] / (self.cfg["stars"]["candyReach"] + self.cfg["stars"]["magnetRadius"]) if "magnet" in self.star_items else 1.0)
+                        if self.star_rng.random() < 1 - miss:
                             self.award_star("catch")
                         self.rain_end = max(t, self.rain_end) + f["rainSeconds"] + self.fx["rainSecondsAdd"]
             if self.machines and (self.next_order is None or t >= self.next_order):
@@ -624,6 +651,9 @@ class Player:
                     self.album.add(self.gourmet_species())
                 gap = self.rnd.randint(int(f["orderMin"]), int(f["orderMax"])) * self.fx["orderMult"]
                 self.next_order = t + max(gap, f["orderLifetime"] + 1)
+            if t >= self.next_heart:
+                self.next_heart = t + self.rnd.uniform(0.5, 1.5) * 600 / st["hearts"]
+                self.gain("heart", math.floor(rate * self.cfg["neighbors"]["heartBonusSeconds"]))
             if st.get("peek") and t >= self.next_peek:
                 self.next_peek = t + st["peek"]
                 self.open_shop(rate)
@@ -679,7 +709,7 @@ class Player:
                     if not levelled and rate > 0 and (cost - self.coins) / rate > 60:
                         self.shop(t, rate)
                 if levelled:
-                    ready = t + max(st["level_gap"], dt)
+                    ready = t + max(st["level_gap"] if st["visit"] else st["hold"] + st["aim"], dt)
                     continue
             ready = t + (self.walk() if bought else max(st["visit"], dt))
         return self.clock - session_start
@@ -738,12 +768,18 @@ def main():
     ap.add_argument("--runs", type=int, default=15)
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--set", action="append", default=[], metavar="PATH=VALUE")
+    ap.add_argument("--scale", action="append", default=[], metavar="FIELD=FACTOR", help="multiply a field of every purchase (price or level)")
     ap.add_argument("--quote-floor", choices=["keep", "reset"], default="keep")
     ap.add_argument("--packs", action="store_true", help="play the coin packs even when ShopCatalog has enabled = false")
     args = ap.parse_args()
     cfg = load_config()
     for spec in args.set:
         override(cfg, spec)
+    for spec in args.scale:
+        field, factor = spec.split("=")
+        for item in cfg["purchases"]["purchases"]:
+            if item.get(field):
+                item[field] = item[field] * float(factor)
     cfg["purchases"]["purchases"].sort(key=lambda p: p["order"])
     derive(cfg)
     packs = [k for k, v in cfg["catalog"].items() if v["enabled"] or args.packs]
@@ -847,6 +883,18 @@ def main():
         sum(p.runs[0] for p in base) / len(base), speed * 100))
     if speed > 0.10:
         bad.append("Stars accelerate rebirth by more than 10%")
+    for kind in ("casual", "calm", "active"):
+        sims = results[kind]
+        firsts = [x.shop_first for x in sims if x.shop_first is not None]
+        dones = [x.shop_done for x in sims if x.shop_done is not None]
+        print("  %-18s gwiazdki w 10 min %.1f, pierwsza rzecz w sklepie po %s min, caly sklep po %s min (%d/%d ziaren)" % (
+            PROFILES[kind]["name"], sum(x.stars10 for x in sims) / len(sims),
+            "%.1f" % (sum(firsts) / len(firsts) / 60) if firsts else "-", "%.0f" % (sum(dones) / len(dones) / 60) if dones else "-", len(dones), len(sims)))
+    fr = results["friends"]
+    print("  serduszka (znajomi): %.1f%% monet przez serduszka, 1. rebirth %.1f min" % (
+        sum(x.src.get("heart", 0.0) / (sum(x.src.values()) or 1.0) for x in fr) / len(fr) * 100, sum(x.runs[0] for x in fr) / len(fr)))
+    if not 10 <= sum(p.stars10 for p in active) / len(active) <= 15:
+        bad.append("gwiazdki w 10 min %.1f poza 10-15" % (sum(p.stars10 for p in active) / len(active)))
 
     def table(kind):
         rows = []

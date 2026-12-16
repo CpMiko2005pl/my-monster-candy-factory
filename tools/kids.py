@@ -79,15 +79,29 @@ def summarize(runs):
         phases=phase_stats(runs),
         factory_gap=med([factory_gap(r) for r in runs]),
         factory_gap_worst=max(factory_gap(r) for r in runs),
+        factory_tail=med([factory_tail(r) for r in runs]),
+        factory_tail_worst=max(factory_tail(r) for r in runs),
+        stars10=med([r["starsAt10"] for r in runs if r.get("starsAt10", -1) >= 0]),
+        star_first=med([r["starFirstAt"] for r in runs if r.get("starFirstAt", -1) >= 0]),
+        star_first_n=sum(1 for r in runs if r.get("starFirstAt", -1) >= 0),
+        star_all=med([r["starAllAt"] for r in runs if r.get("starAllAt", -1) >= 0]),
+        star_all_n=sum(1 for r in runs if r.get("starAllAt", -1) >= 0),
         stuck_at=med([r["stuckAt"] for r in runs if r.get("stuckAt", -1) >= 0]),
         stuck_count=med([r["stuckCount"] for r in runs if r.get("stuckAt", -1) >= 0]),
     )
 
 
 def factory_gap(run):
-    """Longest wait between factory purchases of the first run, seconds (buyTimes from the server profile)."""
-    times = [0] + list(run.get("buyTimes", []))[:24]
+    """Longest wait between factory purchases of the first run, seconds of time actually spent playing (buyPresent:
+    the absent child's away time is cut out), and the wait after the last one until the end of the run (tail)."""
+    times = [0] + list(run.get("buyPresent", run.get("buyTimes", [])))[:24]
     return max((b - a for a, b in zip(times, times[1:])), default=0)
+
+
+def factory_tail(run):
+    times = list(run.get("buyPresent", run.get("buyTimes", [])))[:24]
+    end = run.get("presentSeconds", run["minutes"] * 60)
+    return end - times[-1] if times and len(times) < 24 else 0
 
 
 def tables(summaries, seeds, minutes):
@@ -124,15 +138,33 @@ def tables(summaries, seeds, minutes):
         "",
         "Zakupy fabryki i utknięcia (mediana ziaren):",
         "",
-        "| Bot | najdłuższa przerwa między zakupami fabryki | najdłuższe utknięcie zaczyna się |",
-        "| --- | --- | --- |",
+        "| Bot | najdłuższa przerwa między zakupami fabryki (czas gry) | czekanie po ostatnim zakupie do końca | najdłuższe utknięcie zaczyna się |",
+        "| --- | --- | --- | --- |",
     ]
     for bot in BOTS:
         if bot not in summaries:
             continue
         s = summaries[bot]
         stuck = "—" if s["stuck_at"] is None else f"{fmt_min(s['stuck_at'])}, przy {s['stuck_count']:.0f} zakupach"
-        lines.append(f"| {bot} | {s['factory_gap']:.0f} s (najgorzej {s['factory_gap_worst']:.0f} s) | {stuck} |")
+        lines.append(
+            f"| {bot} | {s['factory_gap']:.0f} s (najgorzej {s['factory_gap_worst']:.0f} s) | "
+            f"{s['factory_tail']:.0f} s (najgorzej {s['factory_tail_worst']:.0f} s) | {stuck} |"
+        )
+    lines += [
+        "",
+        "Gwiazdki (mediana ziaren; sklep kupowany od najtańszej rzeczy):",
+        "",
+        "| Bot | zdobyte w 10 min | pierwsza rzecz w sklepie | cały sklep |",
+        "| --- | --- | --- | --- |",
+    ]
+    for bot in BOTS:
+        if bot not in summaries:
+            continue
+        s = summaries[bot]
+        first = "—" if s["star_first"] is None else fmt_min(s["star_first"]) + (f" ({s['star_first_n']}/{seeds})" if s["star_first_n"] < seeds else "")
+        done = "—" if s["star_all"] is None else fmt_min(s["star_all"]) + (f" ({s['star_all_n']}/{seeds})" if s["star_all_n"] < seeds else "")
+        stars10 = "—" if s["stars10"] is None else f"{s['stars10']:.0f}"
+        lines.append(f"| {bot} | {stars10} | {first} | {done if s['star_all_n'] else 'nie w ' + str(minutes) + ' min'} |")
     return "\n".join(lines)
 
 

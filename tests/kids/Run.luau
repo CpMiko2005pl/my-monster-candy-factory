@@ -92,6 +92,16 @@ local novelAt: { number } = { 0 }
 local lastNovel = 0
 local absentTotal = 0 -- roztargniony's time away: boredom is measured in time actually spent playing
 local buyTimes: { number } = {}
+local buyPresent: { number } = {} -- the same purchases in time actually spent playing (roztargniony's absence cut out)
+local starFirstAt, starAllAt, starsAt10 = -1, -1, -1
+local shopOrder: { string } = {}
+for id in Stars.items do
+	table.insert(shopOrder, id)
+end
+table.sort(shopOrder, function(a, b)
+	local x, y = Stars.items[a].price, Stars.items[b].price
+	return if x ~= y then x < y else a < b
+end)
 local function pnow(): number
 	return now() - absentTotal
 end
@@ -238,6 +248,7 @@ local function observe()
 	if prog.count > prev.count then
 		for _ = 1, prog.count - prev.count do
 			table.insert(buyTimes, math.floor(now()))
+			table.insert(buyPresent, math.floor(pnow()))
 		end
 	end
 	if prog.count > prev.count or ahead > prev.ahead or levels > prev.levels or mission > prev.mission then
@@ -375,6 +386,31 @@ local function fireLevel(id: string, amount: number)
 	observe()
 end
 
+-- Holding the Upgrade button of one machine sign (src/client/Levels/Widgets.luau, hold = true): the first level comes
+-- after 0.39 s, then a level every 0.5 s, each gap 0.8 times the last down to 0.16 s. The bot keeps its finger down
+-- HOLD seconds or until the level no longer fits the wallet.
+local HOLD = 2
+local function holdLevel(id: string)
+	tick(0.39)
+	local held, gap = 0.39, 0.5
+	while held <= HOLD and now() < END do
+		local prog = p()
+		local option = nil
+		for _, o in levelOptions(prog) do
+			if o.id == id then
+				option = o
+			end
+		end
+		if not option or option.price > prog.coins then
+			break
+		end
+		fireLevel(id, 1)
+		tick(gap)
+		held += gap
+		gap = math.max(0.16, gap * 0.8)
+	end
+end
+
 -- The panel's "Ulepsz wszystko" (Levels/init.advance + Offers.best): budget is the whole wallet,
 -- then levels are bought one at a time, always the best income gain per coin, until nothing fits.
 local function upgradeAll()
@@ -451,7 +487,7 @@ local function spendDecision()
 		local o = cheapest(affordable(prog, money))
 		if o then
 			if o.kind == "level" then
-				fireLevel(o.id, 1)
+				holdLevel(o.id)
 			else
 				buyFactoryOption(o)
 			end
@@ -479,7 +515,7 @@ local function spendDecision()
 		else
 			local lv = cheapest(levelOptions(prog))
 			if lv and lv.price <= money then
-				fireLevel(lv.id, 1)
+				holdLevel(lv.id)
 			end
 		end
 	elseif B.spend == "random" then
@@ -671,13 +707,26 @@ while now() < END do
 		absentTotal += DT
 		continue
 	end
-	for _, id in { "scoop", "magnet", "turbo" } do
-		if not prog.items[id] then
-			if prog.stars >= Stars.items[id].price then
-				w.fire(player, "StarBuy", id)
+	-- The star shop, cheapest thing first (the catalogue is in price order): decorations first, useful ones in between.
+	local bought = 0
+	for _, id in shopOrder do
+		if prog.items[id] then
+			bought += 1
+		elseif prog.stars >= Stars.items[id].price then
+			w.fire(player, "StarBuy", id)
+			if starFirstAt < 0 then
+				starFirstAt = now()
+			end
+			if bought == #shopOrder - 1 then
+				starAllAt = now()
 			end
 			break
+		else
+			break
 		end
+	end
+	if starsAt10 < 0 and now() >= 600 then
+		starsAt10 = prog.starsEarned
 	end
 	if stepFeed() then
 		continue
@@ -740,6 +789,10 @@ stats.income = prog and (player:GetAttribute("Income") or 0) or 0
 stats.missionsDone = math.max(0, seenMission - 1)
 stats.novelties = #novelAt - 1
 stats.buyTimes = buyTimes
+stats.buyPresent = buyPresent
+stats.starFirstAt = math.floor(starFirstAt)
+stats.starAllAt = math.floor(starAllAt)
+stats.starsAt10 = starsAt10
 stats.stuckAt = math.floor(stats.stuckAt or -1)
 stats.presentSeconds = math.floor(END - absentTotal)
 stats.timeline = timeline
