@@ -51,17 +51,23 @@ local function decorate(folder: Instance, belt: BasePart, owner: Player)
 	for _, side in { -1, 1 } do
 		local edge = cf * CFrame.new(0, 0, side * (belt.Size.Z / 2 + 0.13))
 		if has("mint") or has("berry") then
-			local colors = if has("mint") and has("berry")
-				then { A.mint, A.pink }
-				elseif has("mint") then { A.mint, A.blue }
-				else { A.pink, A.purple }
-			for i = 1, 4 do
-				part(
-					folder,
-					edge * CFrame.new(half * ((i - 0.5) / 2 - 1), 0, 0),
-					V(half / 2 - 0.04, 1.3, 0.28),
-					colors[1 + i % 2]
-				)
+			-- Candy stripes that stand out from the purple belt: two bright colors take turns, a glossy gleam on
+			-- every segment and a round bead on top. Mint is bright and deep green, berry is pink-cream, both together mix.
+			local mint, berry = Color3.fromHex("38F2B0"), Color3.fromHex("FF2E8A")
+			local light = Color3.fromHex("FFFFFF")
+			local pair = if has("mint") and has("berry")
+				then { mint, berry }
+				elseif has("mint") then { mint, Color3.fromHex("0E8A78") }
+				else { berry, Color3.fromHex("FFD6EA") }
+			local bead = if has("mint") and has("berry") then light elseif has("mint") then A.gold else light
+			local count = 10
+			local step = belt.Size.X / count
+			for i = 1, count do
+				local at = edge * CFrame.new(-half + step * (i - 0.5), 0.55, 0)
+				local bar = part(folder, at, V(step - 0.1, 1.9, 0.55), pair[1 + i % 2])
+				bar.Reflectance = 0.12
+				local ball = part(folder, at * CFrame.new(0, 1.15, 0), Vector3.one * 0.85, bead, true)
+				ball.Reflectance = 0.2
 			end
 		end
 		local endPost = cf * CFrame.new(half - 1, 0, side * 3)

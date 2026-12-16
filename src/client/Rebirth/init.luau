@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local Plan = require(script.Plan)
 
 local Rebirth = {}
+Rebirth.settle = 0.8 -- seconds after Plan.duration before the panel opens
 export type Panel = { open: () -> (), isOpen: () -> boolean, recommended: () -> string? }
 
 -- Returns the cleanup function. The panel opens after the party, only when there is something to buy.
@@ -21,12 +22,20 @@ function Rebirth.start(panel: Panel): () -> ()
 		end
 		generation += 1
 		local mine = generation
-		task.delay(Plan.duration, function()
-			if mine ~= generation or panel.isOpen() then
-				return
-			end
-			if panel.recommended() then
-				panel.open()
+		-- Plan.duration is the end of the timetable; the extra beat lets the last banner fade before the panel covers it.
+		-- The panel's advice comes from the snapshot after the rebirth, so a late snapshot is waited for (up to 4 s).
+		task.delay(Plan.duration + Rebirth.settle, function()
+			local waited = 0
+			while mine == generation and not panel.isOpen() do
+				if panel.recommended() then
+					panel.open()
+					return
+				end
+				if waited >= 4 then
+					return
+				end
+				waited += 0.5
+				task.wait(0.5)
 			end
 		end)
 	end)

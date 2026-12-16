@@ -11,7 +11,6 @@ local A = require(client.Ui.Art)
 local Layout = require(client.Ui.Layout)
 local Flag = require(client.Reveal.Flag)
 local World = require(script.World)
-local closeup = require(script.Closeup)
 local tween = game:GetService("TweenService")
 local ids = {}
 for id in C.items do
@@ -112,15 +111,54 @@ return function(gui: PlayerGui, net: any)
 			local cost = C.items[id].price
 			local owned = (player:GetAttribute("Star_" .. id) or 0) > 0
 			local can = not owned and bal >= cost
-			button.Text = if owned
-				then "✓ " .. cost .. " ⭐"
-				elseif can then "⭐ " .. cost .. "\n "
-				else "⭐ " .. cost
+			button.Text = if owned then t("owned") elseif can then "⭐ " .. cost .. "\n " else "⭐ " .. cost
 			button.BackgroundColor3 = if can then A.gold elseif owned then A.mint else Color3.fromHex("E1DBEC")
 			tips[id].Visible = can
 			button.AutoButtonColor = can
 			button.Active = can
 		end
+	end
+	-- The shop stays open after a purchase: the bought card pops (scale only, no flash) and turns mint with "✔ Masz".
+	local function celebrate(id: string)
+		local button = prices[id]
+		if not button or not button.Parent then
+			return
+		end
+		local scale = Instance.new("UIScale")
+		scale.Parent = button
+		local up =
+			tween:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.3 })
+		up.Completed:Once(function()
+			local down = tween:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Sine), { Scale = 1 })
+			down.Completed:Once(function()
+				scale:Destroy()
+			end)
+			down:Play()
+		end)
+		up:Play()
+		local card = button.Parent :: Frame
+		local base = card.BackgroundColor3
+		card.BackgroundColor3 = A.mint
+		tween:Create(card, TweenInfo.new(0.9, Enum.EasingStyle.Sine), { BackgroundColor3 = base }):Play()
+		local star = Instance.new("TextLabel")
+		star.BackgroundTransparency = 1
+		star.AnchorPoint = Vector2.new(0.5, 0.5)
+		star.Position = UDim2.new(1, -43, 0.5, 0)
+		star.Size = UDim2.fromOffset(40, 40)
+		star.Text = "⭐"
+		star.TextScaled = true
+		star.AutoLocalize = false
+		star.ZIndex = 5
+		star.Parent = card
+		local fly = tween:Create(
+			star,
+			TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = UDim2.new(1, -43, 0.5, -34), TextTransparency = 1, Size = UDim2.fromOffset(56, 56) }
+		)
+		fly.Completed:Once(function()
+			star:Destroy()
+		end)
+		fly:Play()
 	end
 	local function draw()
 		local size = hud.AbsoluteSize
@@ -326,13 +364,7 @@ return function(gui: PlayerGui, net: any)
 			pending[id] = nil
 			if sent and os.clock() - sent < 5 and shop.Enabled and (player:GetAttribute("Star_" .. id) or 0) > 0 then
 				require(client.Fx).starBuy()
-				if C.items[id].tradeable then
-					task.defer(function()
-						if shop.Parent and shop.Enabled then
-							closeup(id, shop)
-						end
-					end)
-				end
+				celebrate(id)
 			end
 		end)
 	end
