@@ -1,5 +1,6 @@
 --!strict
 local config = require(game:GetService("ReplicatedStorage").Shared.HolidayConfig)
+local Quality = require(script.Parent.Quality)
 local RunService = game:GetService("RunService")
 local Holiday = {}
 local root: Folder?
@@ -197,7 +198,17 @@ function Holiday.start()
 		local camera = workspace.CurrentCamera
 		if camera then
 			local p = camera.CFrame.Position + camera.CFrame.LookVector * 16
+			local shown = Quality.scale(#snow)
 			for i, flake in snow do
+				if i > shown then
+					if flake.Transparency ~= 1 then
+						flake.Transparency = 1
+					end
+					continue
+				end
+				if flake.Transparency ~= 0 then
+					flake.Transparency = 0
+				end
 				local x = (i * 13.7 + math.sin(elapsed + i) - p.X) % 36 - 18
 				local y = (i * 7.9 - elapsed * (3 + i % 3) - p.Y) % 26 - 13
 				local z = (i * 9.3 + elapsed * 0.6 - p.Z) % 36 - 18

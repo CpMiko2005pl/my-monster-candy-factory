@@ -137,6 +137,29 @@ for _, tag in { "Instances", "GraphicsMeshParts", "GraphicsParts", "LuaHeap", "S
 	if ok then out["mem" .. tag] = v end
 end
 for name, list in groups do out.groups[name] = count(list) end
+-- Network churn seen by this client in 3 s: attribute changes and RemoteEvent firings.
+local churn = { attrs = {}, remotes = {}, seconds = 3 }
+local watched = {}
+local function watch(inst, attr, key)
+	table.insert(watched, inst:GetAttributeChangedSignal(attr):Connect(function() churn.attrs[key] = (churn.attrs[key] or 0) + 1 end))
+end
+watch(workspace, "Hunger", "Hunger") watch(workspace, "RainUntil", "RainUntil")
+watch(me, "Coins", "Coins") watch(me, "Income", "Income") watch(me, "Combo", "Combo")
+for i = 1, 6 do
+	local f = workspace["Plot" .. i]:FindFirstChild("Factory")
+	if f then watch(f, "Amount", "Amount") watch(f, "Count", "Count") end
+end
+local net = game:GetService("ReplicatedStorage"):FindFirstChild("Net")
+churn.remoteCount = 0
+for _, ev in if net then net:GetDescendants() else {} do
+	if ev:IsA("RemoteEvent") then
+		churn.remoteCount += 1
+		table.insert(watched, ev.OnClientEvent:Connect(function() churn.remotes[ev.Name] = (churn.remotes[ev.Name] or 0) + 1 end))
+	end
+end
+task.wait(churn.seconds)
+for _, c in watched do c:Disconnect() end
+out.churn = churn
 if HIDE then
 	for name, list in groups do
 		local parents = {}
@@ -275,6 +298,12 @@ def show(d):
         off = d["off"].get(name) if d["off"] else None
         cut = [d["views"]["plot"][k] - off["plot"][k] for k in ("SceneDrawcallCount", "SceneTriangleCount")] if off else [0, 0]
         print("%-12s %6d %6d %6d %6d %6.0f %6.0f" % (name, g["parts"], g["neon"], g["clear"], g["shadow"], cut[0], cut[1] / 1000))
+    churn = d.get("churn")
+    if churn:
+        sec = churn.get("seconds") or 3
+        per = lambda t: ", ".join("%s %.1f" % (k, v / sec) for k, v in sorted(t.items(), key=lambda x: -x[1])) if isinstance(t, dict) else ""
+        print("churn/s: remotes %s (%d events) | attrs %s" % (
+            per(churn.get("remotes")) or "none", churn.get("remoteCount", 0), per(churn.get("attrs")) or "none"))
     frames = {"client": d["profile"]["client"]["span"] / 1000 / d["views"]["plot"]["FrameTime"]}
     for side, p in d["profile"].items():
         ms = modules(p["us"])

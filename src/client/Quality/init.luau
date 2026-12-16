@@ -15,13 +15,13 @@ local listeners: { [(number) -> ()]: boolean } = {}
 local connections: { RBXScriptConnection } = {}
 local undo: { () -> () } = {}
 
--- What level 1 takes away from the picture. Put back as soon as the level rises.
+-- What lower levels take away from the picture. Put back as soon as the level rises.
 local function dress(level: number)
 	for _, restore in undo do
 		restore()
 	end
 	table.clear(undo)
-	if level > 1 then
+	if level >= 3 then
 		return
 	end
 	local function set(item: any, property: string, value: any)
@@ -32,6 +32,19 @@ local function dress(level: number)
 				item[property] = was
 			end)
 		end
+	end
+	local factor = Pace.particles(level)
+	for _, item in workspace:GetDescendants() do
+		if item:IsA("ParticleEmitter") then
+			if factor <= 0 then
+				set(item, "Enabled", false)
+			else
+				set(item, "Rate", item.Rate * factor)
+			end
+		end
+	end
+	if level > 1 then
+		return
 	end
 	set(Lighting, "GlobalShadows", false)
 	for _, effect in Lighting:GetChildren() do
@@ -78,6 +91,14 @@ function Quality.guests(quota: number): number
 	return Pace.guests(Quality.level, quota)
 end
 
+function Quality.scale(count: number): number
+	return Pace.scale(Quality.level, count)
+end
+
+function Quality.particles(): number
+	return Pace.particles(Quality.level)
+end
+
 -- Safe to call twice. Set the local attribute workspace.QualityLevel (1 to 3) to pin a level in tests.
 function Quality.start()
 	if #connections > 0 then
@@ -97,6 +118,7 @@ function Quality.start()
 	end
 	listen(workspace:GetAttributeChangedSignal("QualityLevel"), pin)
 	pin()
+	dress(Quality.level)
 	-- Studio holds a window without focus at 15 frames per second, so it must not judge.
 	if RunService:IsStudio() then
 		return

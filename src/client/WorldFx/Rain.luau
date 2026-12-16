@@ -57,6 +57,9 @@ function Rain.new(parent: Instance)
 	return setmetatable(self :: any, Rain)
 end
 
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+
 local function groundAt(x: number, z: number): number
 	local r = math.sqrt(x * x + z * z)
 	if r < config.seatRadius then
@@ -64,10 +67,8 @@ local function groundAt(x: number, z: number): number
 	elseif r <= config.flatRadius then
 		return 0.9
 	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { workspace.Terrain }
-	local hit = workspace:Raycast(V(x, 60, z), V(0, -90, 0), params)
+	groundParams.FilterDescendantsInstances = { workspace.Terrain }
+	local hit = workspace:Raycast(V(x, 60, z), V(0, -90, 0), groundParams)
 	return if hit then hit.Position.Y + 0.6 else 0.9
 end
 
@@ -111,10 +112,17 @@ function Rain.step(self: any, dt: number): boolean
 	self.left -= dt
 	self.wait -= dt
 	local early = self.left > config.rainSeconds - 2.4
-	local parts, frames = {}, {}
+	local parts, frames = self.parts, self.frames
+	if not parts then
+		parts, frames = {}, {}
+		self.parts, self.frames = parts, frames
+	end
+	table.clear(parts)
+	table.clear(frames)
+	local allowed = Quality.scale(#self.drops)
 	for i, d in self.drops do
 		if not d.live then
-			if busy and self.wait <= 0 then
+			if busy and self.wait <= 0 and i <= allowed then
 				launch(self, d, early or i % 4 == 0)
 				self.wait = (if early then 0.02 else 0.03) * (if Quality.level == 1 then 2 else 1)
 			end
@@ -153,7 +161,9 @@ function Rain.step(self: any, dt: number): boolean
 			puff.part.Parent = self.parent
 		end
 	end
-	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	if #parts > 0 then
+		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	return busy
 end
 

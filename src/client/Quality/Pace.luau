@@ -46,4 +46,17 @@ function Pace.guests(level: number, quota: number): number
 	return if level == 2 then math.ceil(quota * 0.6) else math.ceil(quota * 0.35)
 end
 
+-- How many decorative things (candies, flakes, drops) a level may show. At least 1 when asked for any.
+function Pace.scale(level: number, count: number): number
+	if count <= 0 then
+		return 0
+	end
+	return math.max(1, Pace.guests(level, count))
+end
+
+-- Particle rate factor: a weak phone shows no ambient particles, a phone half.
+function Pace.particles(level: number): number
+	return if level >= 3 then 1 elseif level == 2 then 0.5 else 0
+end
+
 return Pace

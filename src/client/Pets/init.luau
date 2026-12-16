@@ -9,6 +9,7 @@ local Motion = require(script.Motion)
 local Rig = require(script.Rig)
 local Panel = require(script.Panel)
 local Language = require(script.Parent.Language)
+local Quality = require(script.Parent.Quality)
 
 export type Options = {
 	monsters: Rig.Provider,
@@ -200,7 +201,8 @@ function Pets.start(options: Options)
 	local cfs: { CFrame } = {}
 	local target: Motion.Target = { x = 0, z = 0, lookX = 0, lookZ = -1, speed = 0 }
 
-	local function stepPet(pet: Pet, dt: number, eye: Vector3)
+	local function stepPet(pet: Pet, dt: number, camera: Camera)
+		local eye = camera.CFrame.Position
 		local rig = pet.rig
 		if not rig then
 			return
@@ -223,7 +225,14 @@ function Pets.start(options: Options)
 			return
 		end
 		pet.wait += dt
-		if (root.Position - eye).Magnitude > FAR and pet.wait < 1 / 15 then
+		local every = Quality.interval(camera, root.Position, 4)
+		if not every then
+			return -- off screen: keep the last pose, no raycast
+		end
+		if (root.Position - eye).Magnitude > FAR then
+			every = math.max(every, 1 / 15)
+		end
+		if pet.wait < every then
 			return
 		end
 		local elapsed = math.min(pet.wait, 0.1)
@@ -280,7 +289,7 @@ function Pets.start(options: Options)
 		table.clear(cfs)
 		stats.pets = 0
 		for _, pet in pets do
-			stepPet(pet, dt, camera.CFrame.Position)
+			stepPet(pet, dt, camera)
 			if pet.rig then
 				stats.pets += 1
 			end

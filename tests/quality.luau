@@ -53,4 +53,7 @@ for level = 1, 3 do
 	end
 end
 assert(Pace.guests(3, 15) == 15 and Pace.guests(2, 15) == 9 and Pace.guests(1, 15) == 6)
+assert(Pace.scale(3, 84) == 84 and Pace.scale(2, 84) == 51 and Pace.scale(1, 84) == 30, "decorations scale down")
+assert(Pace.scale(1, 1) == 1 and Pace.scale(2, 0) == 0, "scale keeps one, never invents")
+assert(Pace.particles(3) == 1 and Pace.particles(2) == 0.5 and Pace.particles(1) == 0, "particle factors")
 print("quality ok")
