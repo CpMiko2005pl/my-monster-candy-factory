@@ -50,6 +50,7 @@ end
 
 local function label(parent: Instance, y: number, h: number, color: Color3, maxSize: number): TextLabel
 	local l = Instance.new("TextLabel")
+	l.Text = ""
 	l.BackgroundTransparency = 1
 	l.Position = UDim2.fromScale(0, y)
 	l.Size = UDim2.fromScale(1, h)
@@ -82,7 +83,7 @@ function Plates.start()
 		local p = Instance.new("Part")
 		p.Name = "Firework"
 		p.Shape = Enum.PartType.Ball
-		p.Size = Vector3.new(0.7, 0.7, 0.7)
+		p.Size = Vector3.new(1.05, 1.05, 1.05)
 		p.Material = Enum.Material.Neon
 		p.Anchored = true
 		p.CanCollide = false
