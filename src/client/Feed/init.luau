@@ -14,6 +14,7 @@ local World = require(shared:WaitForChild("WorldConfig"))
 local short = require(shared:WaitForChild("Format"))
 local Language = require(script.Parent.Language)
 local Juice = require(script.Parent.Juice)
+local Layout = require(script.Parent.Ui.Layout)
 local Guide = require(script.Parent.Guide)
 local GuideText = require(script.Parent.Guide.Text)
 
@@ -41,14 +42,13 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 	gui.Name = "FeedGui"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 6
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- Shared bar: belly percent, phase line and who helped. Top centre, clear of joystick and jump.
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 96) -- below the mission card, which owns the top centre
-	bar.Size = UDim2.fromOffset(320, 64)
+	bar.AnchorPoint = Vector2.zero -- placed by Ui/Layout (map.feed), below the mission card and the event row
 	bar.BackgroundColor3 = NAVY
 	bar.BackgroundTransparency = 0.15
 	bar.Visible = false
@@ -85,9 +85,7 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 
 	local button = Instance.new("TextButton")
 	button.Name = "FeedButton"
-	button.AnchorPoint = Vector2.new(0.5, 1)
-	button.Position = UDim2.fromScale(0.5, 0.82)
-	button.Size = UDim2.fromOffset(220, 60)
+	button.AnchorPoint = Vector2.zero -- placed by Ui/Layout (map.feedButton), above the combo bar
 	button.BackgroundColor3 = PINK
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.TextScaled = true
@@ -187,9 +185,10 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 		lastTap = now
 		pending = math.min(pending + 1, 20)
 		throwCandy()
-		button.Size = UDim2.fromOffset(232, 64)
+		local rest = button.Size
+		button.Size = UDim2.fromOffset(rest.X.Offset + 12, rest.Y.Offset + 4)
 		task.delay(0.08, function()
-			button.Size = UDim2.fromOffset(220, 60)
+			button.Size = rest
 		end)
 	end)
 
@@ -199,6 +198,17 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 		end
 	end)
 
+	local function place()
+		local size = gui.AbsoluteSize
+		local map = Layout.compute(size.X, size.Y)
+		bar.Position = UDim2.fromOffset(map.feed.x, map.feed.y)
+		bar.Size = UDim2.fromOffset(map.feed.w, map.feed.h)
+		button.Position = UDim2.fromOffset(map.feedButton.x, map.feedButton.y)
+		button.Size = UDim2.fromOffset(map.feedButton.w, map.feedButton.h)
+		Layout.reserve("feed", if bar.Visible then map.feed else nil)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+
 	local function refreshTexts()
 		local p = phase()
 		local hunger = workspace:GetAttribute("Hunger")
@@ -206,6 +216,7 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 		local names = workspace:GetAttribute("FeedHelpers")
 		local shown = p == "feed" or p == "catch"
 		bar.Visible = shown
+		place()
 		if shown then
 			title.Text = if p == "catch"
 				then t("catchNow")

@@ -9,6 +9,8 @@ local keys = {
 	"event",
 	"rain",
 	"pets",
+	"stars",
+	"social",
 	"quests",
 	"joystick",
 	"jump",

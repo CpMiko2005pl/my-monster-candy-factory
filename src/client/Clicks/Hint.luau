@@ -122,7 +122,13 @@ function Hint.new(): Hint
 			local map = Layout.compute(size.X, size.Y - inset.Y)
 			floor = inset.Y + map.event.y + map.event.h + 6 + board.Size.Y.Offset
 		end
-		board.Position = UDim2.fromOffset(point.X, math.max(point.Y, floor))
+		-- slide sideways off the fixed HUD (wallet, pets, stars, neighbors...) instead of covering it
+		local inset = GuiService:GetGuiInset()
+		local bw, bh = board.Size.X.Offset, board.Size.Y.Offset
+		local py = math.max(point.Y, floor)
+		local map = Layout.compute(size.X, size.Y - inset.Y)
+		local box = Layout.slide(map, { x = point.X - bw / 2, y = py - inset.Y - bh, w = bw, h = bh }, size.X)
+		board.Position = UDim2.fromOffset(box.x + bw / 2, py)
 		hand.Position = UDim2.new(0.5, 0, 0, (1 - bounce) * -(if mobile then 16 else 22) + 6)
 		hand.Rotation = -8 + bounce * 6
 		hand.TextSize = (if mobile then 56 else 70) * (if boost > 0 then 1.3 else 1)

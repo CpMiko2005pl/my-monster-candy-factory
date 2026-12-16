@@ -10,6 +10,7 @@ local Scope = require(client.App.Scope)
 local Language = require(client.Language)
 local Juice = require(client.Juice)
 local A = require(client.Ui.Art)
+local Layout = require(client.Ui.Layout)
 local Logic = require(shared.Neighbors.Logic)
 local Text = require(shared.Neighbors.Text)
 local Settings = require(shared.Settings)
@@ -61,19 +62,10 @@ function Neighbors.start()
 	-- runs from about 130 to 255 px (joystick below), so the list button and the home
 	-- button share the upper slot and only two pills ever show at once. Targets are 48 px.
 	local openButton = pill(gui, "Open", A.ink, A.mint)
-	openButton.AnchorPoint = Vector2.new(0, 0.5)
-	openButton.Position = UDim2.new(0, 8, 0.5, -28)
-	openButton.Size = UDim2.fromOffset(132, 48)
 	openButton.Visible = false
 	local homeButton = pill(gui, "Home", A.ink, A.gold)
-	homeButton.AnchorPoint = Vector2.new(0, 0.5)
-	homeButton.Position = UDim2.new(0, 8, 0.5, -28)
-	homeButton.Size = UDim2.fromOffset(132, 48)
 	homeButton.Visible = false
 	local heartButton = pill(gui, "Heart", A.ink, A.pink)
-	heartButton.AnchorPoint = Vector2.new(0, 0.5)
-	heartButton.Position = UDim2.new(0, 8, 0.5, 28)
-	heartButton.Size = UDim2.fromOffset(132, 48)
 	heartButton.Visible = false
 	heartButton.TextColor3 = Color3.fromHex("FF6FB5")
 
@@ -111,12 +103,29 @@ function Neighbors.start()
 	local panelHome = pill(panel, "BackHome", A.dark, A.gold)
 	panelHome.Size = UDim2.fromOffset(310, 48)
 
+	-- The slots come from Ui/Layout (left row, right of the stars button); the heart sits beside the home pill.
+	local function place()
+		local map = Layout.compute(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+		local a, b = map.social, map.socialHeart
+		for _, button in { openButton, homeButton } do
+			button.Position = UDim2.fromOffset(a.x, a.y)
+			button.Size = UDim2.fromOffset(a.w, a.h)
+		end
+		heartButton.Position = UDim2.fromOffset(b.x, b.y)
+		heartButton.Size = UDim2.fromOffset(b.w, b.h)
+		Layout.reserve("social", if openButton.Visible then a else nil)
+		Layout.reserve("socialHeart", if heartButton.Visible then b else nil)
+		openButton.Text = if a.w < 90 then "♥" else "♥ " .. t("neighbors")
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+
 	local remotes: { [string]: RemoteEvent } = {}
 	local visiting: number? = nil
 	local revealed = false
 
 	local function refreshTexts()
 		openButton.Text = "♥ " .. t("neighbors")
+		place()
 		openButton.Font = Language.font(openButton.Text)
 		homeButton.Text = t("backHome")
 		homeButton.Font = Language.font(homeButton.Text)
@@ -210,6 +219,7 @@ function Neighbors.start()
 		homeButton.Visible = visiting ~= nil
 		heartButton.Visible = visiting ~= nil
 		openButton.Visible = revealed and visiting == nil
+		place()
 	end
 
 	openButton.Activated:Connect(function()

@@ -33,6 +33,22 @@ function Layout.compute(width: number, height: number)
 	local bottom = math.min(h * 0.38, if phone then 116 else 200)
 	local comboW = math.clamp(w - 2 * side - 146, 1, if phone then 232 else 364)
 	local x = (w - comboW - 122) / 2
+	local rain =
+		rect(76, if wrap then 186 else goal.y + goal.h + 6, if phone then 116 else 154, if phone then 28 else 36)
+	local pets = rect(10, if wrap then 142 else 116, 56, 56)
+	-- Left row to the right of the pets button, under the event pill: stars, then neighbors (home and heart take the
+	-- neighbors slot while visiting). One place for each, so nothing lands on the other.
+	local rowY = math.max(pets.y + 6, rain.y + rain.h + 4)
+	local stars = rect(pets.x + pets.w + 10, rowY, 66, 46)
+	local socialX = stars.x + stars.w + 6
+	-- on a very narrow phone the pill shrinks to a heart so it stays clear of the character
+	local socialW = math.clamp(math.floor(w * 0.4) - 6 - socialX, 44, if phone then 100 else 132)
+	local social = rect(socialX, rowY, socialW, if phone then 44 else 48)
+	local socialHeart = rect(social.x + social.w + 6, rowY, if phone then 44 else 52, social.h)
+	-- Glutton feeding: the shared belly bar below the event row, the big button above the combo bar.
+	local feedW = math.min(if phone then 248 else 320, math.max(1, w - 2 * (stars.x + 4)))
+	local feed = rect((w - feedW) / 2, event.y + event.h + 6, feedW, if phone then 56 else 64)
+	local feedButton = rect(x + (comboW - 220) / 2, h - (if phone then 62 else 80) - 68, 220, 60)
 	return {
 		phone = phone,
 		scale = scale,
@@ -44,13 +60,13 @@ function Layout.compute(width: number, height: number)
 		mission = mission,
 		banner = banner,
 		event = event,
-		rain = rect(
-			76,
-			if wrap then 186 else goal.y + goal.h + 6,
-			if phone then 116 else 154,
-			if phone then 28 else 36
-		),
-		pets = rect(10, if wrap then 142 else 116, 56, 56),
+		rain = rain,
+		pets = pets,
+		stars = stars,
+		social = social,
+		socialHeart = socialHeart,
+		feed = feed,
+		feedButton = feedButton,
 		quests = rect(w - 66, if wrap then 138 else 72, 56, 56),
 		joystick = rect(0, h - bottom, side, bottom),
 		jump = rect(w - side, h - bottom, side, bottom),
@@ -60,13 +76,44 @@ function Layout.compute(width: number, height: number)
 	}
 end
 
+type Map = typeof(Layout.compute(0, 0))
+
+-- Rectangles that modules show only now and then (the feeding bar, the visiting pills). Offers keep out of them.
+Layout.reserved = {} :: { [string]: Rect }
+function Layout.reserve(key: string, zone: Rect?)
+	Layout.reserved[key] = zone
+end
+
+-- Fixed HUD rectangles that floating labels must not cover.
+function Layout.fixed(map: Map): { Rect }
+	return { map.wallet, map.goal, map.menu, map.mission, map.pets, map.stars, map.social, map.rain, map.quests }
+end
+
+-- Slide a floating box sideways until it leaves the fixed HUD (to the right when it sits in the left half).
+function Layout.slide(map: Map, box: Rect, width: number): Rect
+	local out = box
+	for _ = 1, 4 do
+		local moved = false
+		for _, zone in Layout.fixed(map) do
+			if Layout.overlaps(out, zone) then
+				local x = if zone.x + zone.w / 2 < width / 2 then zone.x + zone.w + 6 else zone.x - out.w - 6
+				out = { x = math.clamp(x, 0, math.max(0, width - out.w)), y = out.y, w = out.w, h = out.h }
+				moved = true
+			end
+		end
+		if not moved then
+			break
+		end
+	end
+	return out
+end
+
 function Layout.overlaps(a: Rect, b: Rect): boolean
 	return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 end
 
 -- Project a single offer into the gap below the HUD. The wallet retains the offer
 -- if the pad leaves the screen or there is no space beside the avatar.
-type Map = typeof(Layout.compute(0, 0))
 function Layout.offer(map: Map, x: number, y: number): Rect?
 	local width = map.jump.x + map.jump.w
 	local height = map.combo.y + map.combo.h + 6
@@ -92,14 +139,23 @@ function Layout.offer(map: Map, x: number, y: number): Rect?
 	below(map.goal)
 	below(map.rain)
 	below(map.pets)
+	below(map.stars)
+	below(map.social)
 	below(map.quests)
+	for _, zone in Layout.reserved do
+		below(zone)
+	end
 	if left < 6 or left + w + 6 > width or top + h + 6 > map.combo.y then
 		return nil
 	end
 	if (left < map.joystick.w + 6 or left + w + 6 > map.jump.x) and top + h + 6 > map.jump.y then
 		return nil
 	end
-	return rect(left, top, w, h)
+	local placed = rect(left, top, w, h)
+	if Layout.overlaps(placed, center) then
+		return nil
+	end
+	return placed
 end
 
 return Layout
