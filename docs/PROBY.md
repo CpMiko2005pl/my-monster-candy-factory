@@ -177,7 +177,7 @@ Gwiazdki są w grze tylko jako „★ 0” w tabliczce i nad głową; sklepu gwi
 
 **Co zobaczyło dziecko:**
 - Napis Głodomora jest teraz u góry pod paskiem zadania, mały, ze strzałką w lewo (`r2_01.png`); nie zasłania fabryki. Bardzo dobrze. W drugiej wersji z telefonu (po przeniesieniu pod stragan) „GŁODOMÓR – Tu jest plac Głodomora” jest za to duży, żółty i nachodzi na tabliczkę „★ 0 · 10/24” (`t3_00.png`): z bliska wciąż za duży.
-- Kamera nadal nie pokazuje pierwszej maszyny: po zakupie z lewej widać czarny blok jak ściana (`r2_01.png`); „Sklepik” na PC to jedyny kolorowy akcent, maszyny nie widzę wcale.
+- Kamera nadal nie pokazuje pierwszej maszyny: po zakupie z lewej widać czarny blok jak ściana (`r2_01.png`); maszyny nie widzę wcale.
 - „⬆ Ulepsz” zostaje jeden prosty przycisk; po kliku na komputerze nic nie mówi, ile poziomów (nie stać mnie przy 28 monetach, przycisk szary, to jasne).
 - Po przewinięciu postępu (10 zakupów, 460/s): baner „Czekoladowy wodospad – Mięta za 2 zakupy”, zielony Głodomór „Nowe!” na lewej krawędzi z podpisem, „Paczka +13,8K monet”: ciągle się coś dzieje, ale z lewej strony wchodzi cała kolumna drobnych kart, ledwo czytelnych na telefonie (`t3_00.png`).
 - Gwiazdki lecące do licznika i wesoła budka: budkę widać z bliska (miętowy sprzedawca, żółty podest), ale bez zakupu gwiazdek nie zobaczyłem animacji lotu gwiazdek ani dźwięków (nie sprawdzałem dźwięku).
