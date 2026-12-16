@@ -324,7 +324,7 @@ return function(gui: PlayerGui, net: any)
 			local sent = pending[id]
 			pending[id] = nil
 			if sent and os.clock() - sent < 5 and shop.Enabled and (player:GetAttribute("Star_" .. id) or 0) > 0 then
-				require(client.Fx).notify()
+				require(client.Fx).starBuy()
 				if C.items[id].tradeable then
 					task.defer(function()
 						if shop.Parent and shop.Enabled then

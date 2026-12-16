@@ -565,6 +565,9 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		end
 		if kind == "invite" then
 			cardMode = "invite"
+			pcall(function()
+				require(script.Parent.Fx).invite()
+			end)
 			cardTitle.Text = string.format(t("invite"), tostring(data.name))
 			cardTitle.Font = Language.font(cardTitle.Text)
 			acceptButton.Visible = true
@@ -606,7 +609,7 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 			-- A short party through the shared Fx/Juice, no screen flashes.
 			pcall(function()
 				local fx = require(script.Parent.Fx)
-				fx.mission(true)
+				fx.tradeDone()
 				local char = player.Character
 				local root = char and char:FindFirstChild("HumanoidRootPart")
 				if root ~= nil and root:IsA("BasePart") then

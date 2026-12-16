@@ -9,6 +9,7 @@ local client = script.Parent
 local Scope = require(client.App.Scope)
 local Language = require(client.Language)
 local Juice = require(client.Juice)
+local Fx = require(client.Fx)
 local A = require(client.Ui.Art)
 local Layout = require(client.Ui.Layout)
 local Logic = require(shared.Neighbors.Logic)
@@ -325,13 +326,16 @@ function Neighbors.start()
 			elseif kind == "liked" then
 				if type(value) == "string" and value ~= "" then
 					Juice.banner(string.format(t("likedYou"), Logic.shortName(value)), Color3.fromHex("FF6FB5"))
+					Fx.heart(true)
 				end
 			elseif kind == "heartOk" then
 				Juice.banner(t("heartSent"), Color3.fromHex("FF6FB5"))
+				Fx.heart(false)
 			elseif kind == "celebrate" then
 				local plot = Logic.plotIndex(value, Settings.plots)
 				if plot then
 					plates.celebrate(plot)
+					Fx.firework()
 				end
 			end
 		end)

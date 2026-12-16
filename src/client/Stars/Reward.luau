@@ -89,7 +89,7 @@ return function(hud: ScreenGui, toggle: TextButton, t: (string) -> string)
 				if k >= 1 then
 					star:Destroy()
 					stars[i] = nil
-					Fx.tap(1 + i * 0.14, 0.9)
+					Fx.starLand()
 					local scale = toggle:FindFirstChild("RevealPop") or Instance.new("UIScale")
 					scale.Name = "RevealPop"
 					scale.Parent = toggle
