@@ -52,3 +52,24 @@ for _ = 1, 3 do
 	w.fire(a, "FeedCatch", 1)
 end
 assert(p.starsEarned == C.rewards.feed + C.rewards.catch)
+
+math.randomseed(1729)
+local world = Harness.new()
+local player = world.join(1)
+world.buy(player, 4)
+local found = false
+for _ = 1, 600 do
+	world.tick(1)
+	local list = world.messages(player, "Surprise")
+	local event = list[#list]
+	if event and event[1] == "Gourmet" and event[3].phase == "start" then
+		player.root.Position = world.target(event[1], event[3], world.unix + world.clock)
+		world.fire(player, "Catch", event[2])
+		world.tick(1)
+		world.fire(player, "Catch", event[2])
+		assert(player:GetAttribute("StarsEarned") == C.rewards.gourmet)
+		found = true
+		break
+	end
+end
+assert(found)

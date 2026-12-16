@@ -33,3 +33,7 @@ Stars.items(player).mint = 99
 assert(player.Star_mint == 1 and Stars.remove(player, "mint", 1) and not p.items.mint)
 assert(Stars.give(player, "scoop", 1) and not Stars.give(player, "scoop", 1) and not Stars.remove(player, "scoop", 1))
 assert(Profile.valid(C, p))
+
+p.count = #C.purchases
+assert(require("../src/shared/Economy").rebirth(C, p))
+assert(p.items.scoop == 1 and p.stars == 4 and p.starsEarned == 5 and Profile.valid(C, p))

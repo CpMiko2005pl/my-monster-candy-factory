@@ -105,25 +105,28 @@ return function(gui: PlayerGui, net: any)
 		local panel = A.box(shade, "Panel", (size.X - w) / 2, (size.Y - h) / 2, w, h, A.cream, 20)
 		A.stroke(panel, A.ink, 3)
 		local bal = player:GetAttribute("Stars") or 0
-		local head = A.box(panel, "Header", 0, 0, w, 54, A.ink, 17)
-		words(head, "Title", t("shop"), 10, 5, w - 174, 44, 28, A.cream, nil)
-		words(head, "Balance", "⭐ " .. short(bal), w - 159, 5, 96, 44, 23, A.gold, nil)
-		local exit = words(head, "Close", "×", w - 50, 5, 44, 44, 34, A.ink, A.pink) :: TextButton
+		local compact = h < 300
+		local top = if compact then 70 else 80
+		local y = if compact then 2 else 5
+		local head = A.box(panel, "Header", 0, 0, w, if compact then 48 else 54, A.ink, 17)
+		words(head, "Title", t("shop"), 10, y, w - 174, 44, 28, A.cream, nil)
+		words(head, "Balance", "⭐ " .. short(bal), w - 159, y, 96, 44, 23, A.gold, nil)
+		local exit = words(head, "Close", "×", w - 50, y, 44, 44, 34, A.ink, A.pink) :: TextButton
 		exit.Activated:Connect(close)
-		words(panel, "Hint", t("hint"), 8, 55, w - 16, 24, 16, A.dark, nil)
+		words(panel, "Hint", t("hint"), 8, top - 22, w - 16, 22, 16, A.dark, nil)
 		local list = Instance.new("ScrollingFrame")
 		list.Name = "Items"
 		list.BackgroundTransparency = 1
 		list.BorderSizePixel = 0
-		list.Position = UDim2.fromOffset(6, 80)
-		list.Size = UDim2.fromOffset(w - 12, h - 86)
+		list.Position = UDim2.fromOffset(6, top)
+		list.Size = UDim2.fromOffset(w - 12, h - top - 6)
 		list.ScrollBarThickness = 4
 		list.ScrollBarImageColor3 = A.purple
 		list.Parent = panel
 		local cols = if w >= 498 then 2 else 1
 		local rows = math.ceil(#ids / cols)
 		local cw = math.floor((w - 16) / cols)
-		local rh = math.max(52, math.floor((h - 86) / rows))
+		local rh = math.max(48, math.floor((h - top - 6) / rows))
 		list.CanvasSize = UDim2.fromOffset(0, rh * rows)
 		for i, id in ids do
 			local item = C.items[id]
