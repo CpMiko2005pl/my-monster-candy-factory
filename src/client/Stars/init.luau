@@ -84,6 +84,7 @@ return function(gui: PlayerGui, net: any)
 	local toggle = words(hud, "Stars", "⭐", 0, 0, 66, 46, 19, A.ink, A.gold) :: TextButton
 	A.stroke(toggle, A.ink, 2)
 	toggle.Visible = false
+	local reward = require(script.Reward)(hud, toggle, t)
 	local shop = screen("StarShop", 28)
 	shop.Enabled = false
 	local shade = A.box(shop, "Shade", 0, 0, 0, 0, A.ink)
@@ -115,7 +116,7 @@ return function(gui: PlayerGui, net: any)
 	local function draw()
 		local size = hud.AbsoluteSize
 		local map = Layout.compute(size.X, size.Y)
-		local x, buttonY = map.pets.x + map.pets.w + 10, map.pets.y + 6
+		local x, buttonY = map.pets.x + map.pets.w + 10, math.max(map.pets.y + 6, map.rain.y + map.rain.h + 6)
 		-- Neighbors reserves two 132 x 48 buttons around the vertical midpoint.
 		if buttonY + toggle.Size.Y.Offset > size.Y / 2 - 52 and buttonY < size.Y / 2 + 52 then
 			x = 148
@@ -219,14 +220,45 @@ return function(gui: PlayerGui, net: any)
 			end
 		end)
 	end
+	local routed = false
+	local function near()
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		return root and root:IsA("BasePart") and (root.Position - World.stall).Magnitude <= C.stallReach
+	end
+	local function stopRoute()
+		player:SetAttribute("StarRoute", nil)
+		reward.hide()
+	end
+	local routeId = 0
+	local function route()
+		routeId += 1
+		local id = routeId
+		task.delay(40, function()
+			if hud.Parent and id == routeId then
+				player:SetAttribute("StarRoute", nil)
+			end
+		end)
+		player:SetAttribute("StarRoute", World.stall)
+	end
 	local function open()
+		routed = true
+		stopRoute()
 		shop.Enabled = true
 		draw()
 	end
-	toggle.Activated:Connect(open)
+	toggle.Activated:Connect(function()
+		if near() then
+			open()
+		else
+			route()
+		end
+	end)
+	scope.add(stopRoute)
 	scope.listen(hud:GetPropertyChangedSignal("AbsoluteSize"), draw)
 	scope.listen(Language.changed, draw)
 	local last = player:GetAttribute("Stars")
+	local earned = player:GetAttribute("StarsEarned")
 	local function refresh()
 		local n = player:GetAttribute("Stars") or 0
 		toggle.Text = "⭐ " .. short(n)
@@ -237,13 +269,34 @@ return function(gui: PlayerGui, net: any)
 			end
 		end
 		if last and n > last and player:GetAttribute("Ready") then
-			require(client.Juice).banner("+" .. short(n - last) .. " ⭐", A.gold)
+			local delta = n - last
+			local previous = earned or 0
+			task.defer(function()
+				if not hud.Parent then
+					return
+				end
+				local feed = (player:GetAttribute("StarsEarned") or 0) - previous >= C.rewards.feed
+				reward.fly(delta, feed)
+			end)
+			if not routed and last == 0 and previous == 0 then
+				task.delay(2.4, function()
+					if hud.Parent and not routed then
+						routed = true
+						reward.welcome()
+						route()
+					end
+				end)
+			end
 		end
 		last = n
+		earned = player:GetAttribute("StarsEarned")
 		redraw()
 	end
-	scope.listen(player:GetAttributeChangedSignal("Stars"), refresh)
-	scope.listen(player:GetAttributeChangedSignal("StarsEarned"), refresh)
+	local function synced()
+		task.defer(refresh)
+	end
+	scope.listen(player:GetAttributeChangedSignal("Stars"), synced)
+	scope.listen(player:GetAttributeChangedSignal("StarsEarned"), synced)
 	for _, id in ids do
 		scope.listen(player:GetAttributeChangedSignal("Star_" .. id), redraw)
 	end

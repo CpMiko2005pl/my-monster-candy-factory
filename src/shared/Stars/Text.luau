@@ -4,6 +4,9 @@ local C = if script then require(script.Parent.Config) else require("./Config")
 local values: { [string]: number } = { scoop = C.scoopSeconds, magnet = C.magnetRadius, turbo = C.turboSeconds }
 local lines: { [string]: { [string]: string } } = {
 	en = {
+		sugar = "Sugar Stars!",
+		spend = "Spend them at the Star Shop in the plaza",
+		afford = "You can buy it!",
 		shop = "Star Shop",
 		board = "Top feeders",
 		hint = "Feed the Glutton, catch rain candy or a golden gourmet",
@@ -19,6 +22,9 @@ local lines: { [string]: { [string]: string } } = {
 		crown = "Pet crown",
 	},
 	pl = {
+		sugar = "Cukrowe Gwiazdki!",
+		spend = "Wydaj je w Gwiazdkowym sklepie na placu",
+		afford = "Stać Cię!",
 		shop = "Gwiazdkowy sklep",
 		board = "Najlepsi karmiciele",
 		hint = "Nakarm Głodomora, złap cukierek z deszczu lub złotego smakosza",
@@ -34,6 +40,9 @@ local lines: { [string]: { [string]: string } } = {
 		crown = "Korona pupila",
 	},
 	es = {
+		sugar = "¡Estrellas de azúcar!",
+		spend = "Gástalas en la Tienda de estrellas de la plaza",
+		afford = "¡Te alcanza!",
 		shop = "Tienda de estrellas",
 		board = "Mejores cuidadores",
 		hint = "Alimenta al Glotón, atrapa dulces de lluvia o al gourmet dorado",
@@ -49,6 +58,9 @@ local lines: { [string]: { [string]: string } } = {
 		crown = "Corona de mascota",
 	},
 	pt = {
+		sugar = "Estrelas de açúcar!",
+		spend = "Gaste na Loja de estrelas da praça",
+		afford = "Já dá!",
 		shop = "Loja de estrelas",
 		board = "Melhores cuidadores",
 		hint = "Alimente o Guloso, pegue doces da chuva ou o gourmet dourado",
@@ -64,6 +76,9 @@ local lines: { [string]: { [string]: string } } = {
 		crown = "Coroa do pet",
 	},
 	fr = {
+		sugar = "Étoiles en sucre !",
+		spend = "Dépense-les à la Boutique étoilée sur la place",
+		afford = "Tu peux l’acheter !",
 		shop = "Boutique étoilée",
 		board = "Meilleurs nourrisseurs",
 		hint = "Nourris le Glouton, attrape les bonbons de pluie ou le gourmet doré",
@@ -79,6 +94,9 @@ local lines: { [string]: { [string]: string } } = {
 		crown = "Couronne du familier",
 	},
 	de = {
+		sugar = "Zuckersterne!",
+		spend = "Gib sie im Sternenladen auf dem Platz aus",
+		afford = "Du hast genug!",
 		shop = "Sternenladen",
 		board = "Beste Fütterer",
 		hint = "Füttere den Vielfraß, fange Bonbonregen oder den goldenen Feinschmecker",
@@ -94,6 +112,9 @@ local lines: { [string]: { [string]: string } } = {
 		crown = "Tierkrone",
 	},
 	tr = {
+		sugar = "Şeker Yıldızları!",
+		spend = "Meydandaki Yıldız dükkânında harca",
+		afford = "Alabilirsin!",
 		shop = "Yıldız dükkânı",
 		board = "En iyi besleyenler",
 		hint = "Oburu besle, yağmur şekeri veya altın gurmeyi yakala",
@@ -109,6 +130,9 @@ local lines: { [string]: { [string]: string } } = {
 		crown = "Dost tacı",
 	},
 	id = {
+		sugar = "Bintang gula!",
+		spend = "Belanjakan di Toko bintang di alun-alun",
+		afford = "Bisa dibeli!",
 		shop = "Toko bintang",
 		board = "Pemberi makan terbaik",
 		hint = "Beri makan si Rakus, tangkap hujan permen atau pencicip emas",
@@ -124,6 +148,9 @@ local lines: { [string]: { [string]: string } } = {
 		crown = "Mahkota peliharaan",
 	},
 	it = {
+		sugar = "Stelle di zucchero!",
+		spend = "Spendile al Negozio delle stelle in piazza",
+		afford = "Puoi comprarlo!",
 		shop = "Negozio delle stelle",
 		board = "Migliori aiutanti",
 		hint = "Nutri il Golosone, prendi caramelle di pioggia o il buongustaio dorato",

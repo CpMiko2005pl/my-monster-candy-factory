@@ -124,6 +124,13 @@ function Road.new(getPhase: () -> string): Road
 	local lead = Lead(function()
 		local phase = getPhase()
 		local r = rootPart()
+		local stall = Players.LocalPlayer:GetAttribute("StarRoute")
+		if r and typeof(stall) == "Vector3" then
+			if (stall - r.Position).Magnitude > 7 then
+				return stall, 0, 0
+			end
+			Players.LocalPlayer:SetAttribute("StarRoute", nil)
+		end
 		if (phase == "fill" and os.clock() > tourUntil) or not r then
 			return nil
 		end
@@ -157,7 +164,7 @@ function Road.new(getPhase: () -> string): Road
 			end
 			local pad = half.X + 6 + (if side ~= 0 then 48 else 0) -- room for the arrow
 			x = math.clamp(x, pad, math.max(pad, view.X - pad))
-			board.Visible = true
+			board.Visible = Players.LocalPlayer:GetAttribute("StarRoute") == nil
 			board.Position = UDim2.fromOffset(x, math.clamp(y, top, bottom))
 			arrow.Visible = side ~= 0
 			if side ~= 0 then

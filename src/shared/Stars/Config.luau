@@ -14,6 +14,7 @@ return {
 	rewards = { feed = 5, catch = 1, gourmet = 1 },
 	cooldown = 0.4,
 	islandRadius = 184,
+	stallReach = 14,
 	scoopSeconds = 1,
 	candyReach = 5,
 	magnetRadius = 4,
