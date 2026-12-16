@@ -7,7 +7,7 @@ return table.freeze({
 	heartCooldown = 1,
 	day = 86400,
 	inviteCooldown = 5,
-	stores = { Rebirths = "CandyRebirths_v1", Income = "CandyPeakIncome_v1" },
+	stores = { Feeders = "CandyFeeders_v1", Rebirths = "CandyRebirths_v1", Income = "CandyPeakIncome_v1" },
 	refresh = 120,
 	rows = 5,
 	writes = 12,

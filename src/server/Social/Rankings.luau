@@ -8,6 +8,7 @@ local http = game:GetService("HttpService")
 local queue = Logic.queue()
 local stores: { [string]: OrderedDataStore } = {}
 local saved: { [string]: { [string]: number } } = {}
+local watch: { [Player]: RBXScriptConnection } = {}
 local Rankings = {}
 
 local function store(stat: string): OrderedDataStore
@@ -28,8 +29,18 @@ function Rankings.track(player: Player, rebirths: number, peak: number)
 	local stars = folder:FindFirstChild("⭐") or Instance.new("IntValue")
 	if stars:IsA("IntValue") then
 		stars.Name = "⭐"
-		stars.Value = player:GetAttribute("StarsEarned") or 0
 		stars.Parent = folder
+		if not watch[player] then
+			local function update()
+				local value = player:GetAttribute("StarsEarned") or 0
+				stars.Value = value
+				if not studio and value > 0 then
+					queue.offer("Feeders", key, value)
+				end
+			end
+			watch[player] = player:GetAttributeChangedSignal("StarsEarned"):Connect(update)
+			update()
+		end
 	end
 	if not saved[key] then
 		saved[key] = {}
@@ -48,6 +59,10 @@ function Rankings.track(player: Player, rebirths: number, peak: number)
 end
 
 function Rankings.remove(player: Player)
+	if watch[player] then
+		watch[player]:Disconnect()
+		watch[player] = nil
+	end
 	saved[tostring(player.UserId)] = nil
 end
 

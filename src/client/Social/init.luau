@@ -97,7 +97,7 @@ local function display(stat: string)
 		local rows = {}
 		for _, p in players:GetPlayers() do
 			local folder = p:FindFirstChild("leaderstats")
-			local score = folder and folder:FindFirstChild(stat)
+			local score = folder and folder:FindFirstChild(if stat == "Feeders" then "⭐" else stat)
 			if score and score:IsA("IntValue") then
 				table.insert(rows, { name = p.Name, value = score.Value })
 			end

@@ -11,6 +11,7 @@ local navy, pink, mint, cream, purple, gold =
 	Color3.fromHex("965AEB"),
 	Color3.fromHex("FFCA44")
 local Language = require(script.Parent.Parent.Language)
+local StarText = require(shared.Stars.Text)
 local Boards = {}
 type Row = { name: string, value: number }
 
@@ -63,9 +64,10 @@ end
 
 function Boards.create(stat: string)
 	local income = stat == "Income"
-	local accent = if income then mint else pink
-	local at = CFrame.Angles(0, math.rad(30), 0)
-		* CFrame.new(if income then 5.3 else -5.3, 5.5, -50)
+	local stars = stat == "Feeders"
+	local accent = if stars then gold elseif income then mint else pink
+	local at = CFrame.Angles(0, math.rad(if stars then 90 else 30), 0)
+		* CFrame.new(if income then 5.3 else -5.3, 5.5, if stars then -35 else -50)
 		* CFrame.Angles(0, math.pi, 0)
 	local model = Instance.new("Model")
 	model.Name = stat .. "Board"
@@ -106,7 +108,9 @@ function Boards.create(stat: string)
 	local source = label(gui, 40, 536, 640, 38, cream, "")
 	local worldwide = false
 	local function translate()
-		title.Text = Language.t(if income then "boardPeak" else "boardRebirths")
+		title.Text = if stars
+			then StarText(Language.get(), "board")
+			else Language.t(if income then "boardPeak" else "boardRebirths")
 		title.Font = Language.font(title.Text)
 		source.Text = Language.t(if worldwide then "boardGlobal" else "boardServer")
 		source.Font = Language.font(source.Text)
