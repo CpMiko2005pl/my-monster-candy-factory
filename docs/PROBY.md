@@ -139,3 +139,34 @@ Gwiazdki są w grze tylko jako „★ 0” w tabliczce i nad głową; sklepu gwi
 3. Klik w taśmę na komputerze (każdy kawałek taśmy) ma liczyć się tak samo jak na telefonie (`src/client/Clicks/init.luau`).
 4. Stragan gwiazdek: podpis „Sklep gwiazdek ⭐”, tekst „Zdobywaj gwiazdki, karmiąc Głodomora” i reakcja na klik także z 0 gwiazdek (`src/client/Stars/World.luau`, `init.luau`).
 5. Wyjaśnić liczby nad fabryką „★ 0 · 1/24 · ★ 0 · ♥ 0” albo ukryć je na starcie (`src/client/Social`).
+
+## Gracz3, runda 1 — 16.12, komputer (1450×764) i telefon (symulator iPhone XR 896×414), kod `ac2f330` plus niezatwierdzone zmiany z folderu, zrzuty `.agenci/zrzuty/gracz3/r1_*` (komputer), `t1_*`, `t2_*` (telefon)
+
+**Błędy konsoli:** żadnych (dziennik Studio z filtrem „rror|arn” pusty w obu wejściach). Dwie rzeczy do sprawdzenia przez człowieka z prawdziwą myszą: (1) **kliknięcia w taśmę i w maszynę dalej nie podnoszą licznika „Klikaj taśmę i maszyny” (0/30)**. Kroki: od pustego profilu W 1,2 s, D 1,4 s (kupno maszyny truskawkowej), potem 4 kliki w środek taśmy (400,395), 3 w czarny blok (150,520), 3 przy maszynie (60,395): ciągle 0/30 (`r1_02.png`, `r1_03.png`); to samo na telefonie (`t1_02.png`). Przypominam, że syntetyczna mysz Studio w rundach Gracza dawała 6/30 tylko na czerwonej maszynie, której po starcie nie widać. (2) **Przycisk „Sklep” w prawym górnym rogu telefonu (nowy, z „Nowe!”) po dwóch kliknięciach nie otworzył niczego** (`t2_01.png`, `t2_02.png`); nie wiem, czy to narzędzie (współrzędne w symulatorze), czy gra. Trzeciego podejścia nie robiłem. Okno wymiany i sąsiadów: grałem sam, więc nie otworzyłem prośby; „♥ Sąsiedzi” widać po lewej (`r1_03.png`). Wejścia serwerowe: przewinięcie postępu hookiem testowym (10 zakupów, 460/s) przeszło; `Stars.add` z serwera Studio zwróciło false (0 gwiazdek), więc sklep gwiazdkowy sprawdziłem tylko od strony widoku.
+
+**Co zobaczyło dziecko:**
+- Start: zielona tabliczka „Maszyna truskawkowa GRATIS”, pasek „Weź darmową maszynę”, mała strzałka „GŁODOMÓR – Tu jest plac Głodomora” przy prawej krawędzi (`r1_00.png`). Napis jest teraz mały i nie zasłania fabryki, to duża poprawa względem rundy 3 Gracza.
+- Strzałki na płytki: idę prosto i kupno wychodzi.
+- Po kupnie kamera nadal stoi za plecami i **maszyna siedzi na lewej krawędzi jako czarny blok** (`r1_01.png`, `t1_01.png`); „kamera pokazuje pierwszą maszynę” u mnie nie zadziałało ani na komputerze, ani na telefonie. Taśma z truskawkami jedzie i to cieszy.
+- Przycisk „⬆ Ulepsz” na dole jest jeden i jasny (szary, potem żółty, gdy stać), to lepsze niż „1/10/MAX”. Po kliku nie zobaczyłem zmiany (`r1_04.png`), bo nie wiem, który poziom.
+- Na prawej krawędzi po chwili: „Prezent”, „Zadania”, karta „Paczka czeka!”, a po lewej „♥ Sąsiedzi”, „Meteoryt ×4”, „Nie podano”: 6–7 rzeczy naraz (`r1_03.png`), za dużo na pierwsze 2 minuty, ale mniej niż w rundzie 2 Gracza.
+- Telefon: Głodomór ma teraz zielony avatar „Nowe!” i napis „GŁODOMÓR, Tu jest plac Głodomora” na lewej krawędzi (`t2_00.png`) i przycisk „Sklep” na prawej; stragan gwiazdek z markizą jest ładny i widać „Najlepsi karmiciele”, ale do 0 gwiazdek nic nie tłumaczy, po co.
+
+**Oceny 1–5 (komputer / telefon) i porównanie z rundą 3 Gracza:**
+| Pytanie | Komputer | Telefon | Runda 3 Gracza |
+| --- | --- | --- | --- |
+| Wiem, co klikać | 3 | 3 | 3 / 3 |
+| Ciągle coś się dzieje | 4 | 4 | 4 / 4 |
+| Jest co kupić | 4 | 4 | 4 / 4 |
+| Widzę Głodomora i plac | 4 | 4 (napis mały, już nie zasłania) | 4 / 3 |
+| Nowe rzeczy zrozumiałe | 3 („Ulepsz” jasne, gwiazdki wciąż bez wyjaśnienia) | 2 („Sklep” nie otwiera się) | 2 / 2 |
+| Psuje się lub tnie | 4 (konsola czysta, ale kliki w taśmę nie liczą się, a „Sklep” nie reaguje) | 4 | 5 / 5 |
+
+**5 najważniejszych poprawek:**
+1. Kliknięcie w taśmę i maszynę ma podnosić licznik także tam, gdzie maszyny prawie nie widać; albo prawdziwie pokazać maszynę (`src/client/Clicks/init.luau`, `src/client/Guide/*`).
+2. Kamera po zakupie pierwszej maszyny wciąż nie odsuwa się: maszyna jest czarnym blokiem przy lewej krawędzi (`src/client/Guide/*`, `src/client/Camera*`).
+3. Przycisk „Sklep” na telefonie ma reagować na pierwsze dotknięcie i pokazać okno, także przy 0 gwiazdek, z napisem „Gwiazdki dostajesz za karmienie Głodomora” (`src/client/Stars/init.luau`).
+4. Odciążyć lewą i prawą krawędź w pierwszych 2 minutach: „Meteoryt”, „Nie podano”, „Zadania”, „Prezent”, „Paczka” po kolei, nie razem (`src/client/App/Interface.luau`).
+5. „★ 0 · 1/24” nad głową dalej bez podpisu; opisać „1/24” (maszyny) i gwiazdkę na starcie (`src/client/Social`, `src/client/Stars`).
+
+**Niesprawdzone:** wymiana i okno sąsiadów po kliku w innego gracza (brak drugiej osoby), prawdziwy dotyk, taśma do kasy, rebirth.
