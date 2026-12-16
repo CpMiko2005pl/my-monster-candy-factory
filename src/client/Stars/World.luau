@@ -129,7 +129,7 @@ function World.start(gui: PlayerGui, open: () -> ())
 	local booth = Instance.new("Model")
 	booth.Name = "StarStall"
 	local at = CFrame.new(World.stall) * CFrame.Angles(0, -math.pi / 2, 0)
-	part(booth, at * CFrame.new(0, 1.6, 0), V(8, 3.2, 4), A.purple)
+	local base = part(booth, at * CFrame.new(0, 1.6, 0), V(8, 3.2, 4), A.purple)
 	part(booth, at * CFrame.new(0, 3.3, 0), V(8.6, 0.4, 4.5), A.gold)
 	local counter = part(booth, at * CFrame.new(0, 4.85, -0.75), V(3.2, 3.2, 3.2), A.mint, true)
 	for _, s in { -1, 1 } do
@@ -153,6 +153,14 @@ function World.start(gui: PlayerGui, open: () -> ())
 		glyph.TextColor3 = A.gold
 		glyph.TextStrokeColor3 = A.ink
 		glyph.TextStrokeTransparency = 0
+	end
+	-- a child taps the green vendor, not only the little sign above it
+	for _, tappable in { base, counter } do
+		tappable.CanQuery = true
+		local detector = Instance.new("ClickDetector")
+		detector.MaxActivationDistance = 60
+		detector.Parent = tappable
+		scope.listen(detector.MouseClick, open)
 	end
 	booth.Parent = workspace
 	local sign = Instance.new("BillboardGui")
