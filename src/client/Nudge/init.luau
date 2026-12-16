@@ -79,13 +79,16 @@ function Nudge.start()
 	A.stroke(card, A.gold, 2)
 	card.Visible = false
 	local icon = Instance.new("TextLabel")
+	icon.Name = "Icon"
 	icon.BackgroundTransparency = 1
 	icon.AutoLocalize = false
 	icon.Size = UDim2.fromOffset(34, 34)
 	icon.Position = UDim2.fromOffset(6, 5)
 	icon.TextScaled = true
+	icon.TextColor3 = A.gold
 	icon.Parent = card
 	local label = Instance.new("TextLabel")
+	label.Name = "Label"
 	label.BackgroundTransparency = 1
 	label.AutoLocalize = false
 	label.TextColor3 = A.cream
@@ -96,15 +99,17 @@ function Nudge.start()
 	fit.MaxTextSize = 20
 	fit.Parent = label
 	label.Parent = card
-	local hand = Instance.new("TextLabel")
-	hand.Name = "Hand"
-	hand.BackgroundTransparency = 1
-	hand.AutoLocalize = false
+	local hand = A.box(root, "Hand", 0, 0, 56, 56, A.ink, 28)
 	hand.AnchorPoint = Vector2.new(0.5, 0.5)
-	hand.Size = UDim2.fromOffset(56, 56)
-	hand.TextScaled = true
 	hand.Visible = false
-	hand.Parent = root
+	A.stroke(hand, A.gold, 2)
+	local glyph = Instance.new("TextLabel")
+	glyph.Name = "Glyph"
+	glyph.BackgroundTransparency = 1
+	glyph.AutoLocalize = false
+	glyph.Size = UDim2.fromScale(1, 1)
+	glyph.TextScaled = true
+	glyph.Parent = hand
 
 	local kind: string? = nil
 	local shownAt, lastShown = 0, -math.huge
@@ -201,7 +206,7 @@ function Nudge.start()
 		local above = centre.Y > view.Y * 0.6
 		local bounce = math.abs(math.sin(age * math.pi * 1.4)) * 10
 		local reach = on.AbsoluteSize.Y / 2 + hand.AbsoluteSize.Y / 2 - 6
-		hand.Text = if above then "\u{1F447}" else "\u{1F446}"
+		glyph.Text = if above then "\u{1F447}" else "\u{1F446}"
 		hand.Position = UDim2.fromOffset(
 			math.clamp(centre.X, 24, view.X - 24),
 			centre.Y + (if above then -(reach + 6) - bounce else reach + 6 + bounce)
