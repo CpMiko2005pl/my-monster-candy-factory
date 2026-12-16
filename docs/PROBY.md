@@ -91,3 +91,26 @@ Grał Gracz (7–9 lat, od pustego profilu, tylko to, co rzuca się w oczy, ok. 
 5. Dymek ulepszenia „Poz. 1 → 2 / +1”: po kliku niech od razu zmienia liczby i miga, a przy „+1/+10/MAX” dopisać „ulepsz o…” (`src/client/Levels`).
 
 **Niesprawdzone:** prawdziwy dotyk (mysz syntetyczna), gwiazdki w sklepie, wymiana, sąsiedzi, taśma do kasy (za krótka gra), Głodomór po dojściu. Trzy podejścia do kliku w taśmę/blok nie dały licznika, więc zapisuję to jako obserwację, nie jako pewny błąd.
+
+## Gracz, runda 2 — 16.12, komputer, kod do `85bb174`/`e0b0d53` (Jasno, Sąsiedzi) z dopiskami Wymiany i Wydajności, zrzuty `.agenci/zrzuty/gracz2/r2_*`
+
+Gwiazdki są w grze tylko jako „★ 0” w tabliczce i nad głową; sklepu gwiazdkowego, wymiany ani sąsiadów (poza przyciskiem) nie dało się dotknąć w tej rundzie (5 minut okna, trzy podejścia po błędzie „MCP timeout” narzędzia przy obciążonym Studio, każde zwolniło okno). Telefon w tej rundzie: niesprawdzony, jest w rundzie 3.
+
+**Błędy:** konsola czysta. Jedna niezgodność tekstu z grą: misja i podpis ręki mówią **„Klikaj taśmę i maszyny!”**, ale klik w taśmę (5 kliknięć na środku taśmy, 560,385) nie podniósł licznika (0/30), a 5 kliknięć w samą czerwoną maszynę dało 5/30. Powtórzenie: kup maszynę truskawkową, oddal kamerę kółkiem, kliknij 5 razy w fioletową taśmę, potem 5 razy w maszynę. To dokładnie ta rzecz, którą opisał właściciel, tylko odwrotnie: dziecko dostaje napis „taśmę”, a liczy się maszyna. Przycisk „↑ Ulepsz” na dole: dwa kliki, panelu nie zobaczyłem (mogło się otworzyć i zamknąć; nie sprawdziłem trzeciego razu).
+
+**Co się zmieniło na lepsze (wprost ze zrzutów):**
+- Z działki widać wielki napis **„GŁODOMÓR / Tu jest plac Głodomora”** nad olbrzymim fioletowym potworem i drogę z kolorowych płytek (`r2_09_plac.png`). Wreszcie wiem, dokąd iść. Napis jest jednak widoczny tylko z kamery z góry, z poziomu postaci na działce (`r2_00.png`) go nie widać, a strzałki na starcie wciąż prowadzą wyłącznie do maszyny.
+- Misja „Klikaj taśmę i maszyny” i ręka „Klikaj taśmę i maszyny!” nad czerwoną maszyną po oddaleniu kamery. Przycisk „♥ Sąsiedzi” po lewej, nie przeszkadza.
+- Smakosz „★ PODAJ ★ Truskawka” przy okienku: klik dał +20 monet i od razu pojawił się przycisk „Album” z „Nowe!”.
+- Tabliczka z nazwą gracza i „★ 0 · 1/24 · ★ 0 · ♥ 0” nad fabryką: nie wiem, co znaczą dwie gwiazdki i serduszko.
+
+**Nadal źle:** kamera tuż za plecami po starcie zasłania maszynę (jak w rundzie 1, `r2_01.png`), a „Prezent” i „Paczka czeka!” dalej są dwa naraz; do tego dochodzą „Album”, „Zadania” i „Sąsiedzi”, czyli 6 przycisków na prawej krawędzi i lewej już w pierwszej minucie.
+
+**Oceny 1–5 (komputer):** wiem, co klikać 3 (lepiej, ale napis „taśma” kłamie); ciągle coś się dzieje 4; jest co kupić 4 (Okienko 140 widać w tabliczce); widzę Głodomora i plac 4 (z góry tak, z ziemi nie); nowe rzeczy 2 (gwiazdki to tylko liczba, wymiany i sklepu nie widać w pierwszej minucie); psuje się/tnie 4 (cztery wywołania narzędzia padły na „MCP timeout”, w samej grze zacięć nie widziałem).
+
+**5 najważniejszych poprawek:**
+1. Klik w taśmę ma liczyć się jak klik w maszynę, albo napis ma mówić tylko „maszyny” (`src/client/Clicks/init.luau` `pick`, `src/shared/Missions`).
+2. Wskaźnik „Głodomór” na krawędzi ekranu także z kamery za plecami, a po pierwszej maszynie strzałki na plac (`src/client/Guide/Road.luau`, `Lead.luau`).
+3. Jeden prezent zamiast dwóch (przycisk „Prezent” i karta „Paczka czeka!”) (`src/client/App/Interface.luau`, `src/client/Gifts`).
+4. Tabliczka nad fabryką „★ 0 · 1/24 · ★ 0 · ♥ 0”: podpisać każdą liczbę albo ukryć dwie na starcie (`src/client/Social`, `src/client/Stars`).
+5. Po zakupie pierwszej maszyny kamera ma pokazać maszynę (odsunięcie na kilka sekund), na telefonie też (`src/client/Guide`).
