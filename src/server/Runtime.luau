@@ -40,6 +40,25 @@ if not RunService:IsStudio() then
 	end
 end
 
+-- Committed trades waiting for a profile that has not applied them yet live in their
+-- own DataStore (docs/WYMIANA.md, "Trwałość"); Studio keeps them in memory like profiles.
+local tradeUpdate: Session.Store = Session.memory()
+if not RunService:IsStudio() then
+	local tradeStore = game:GetService("DataStoreService"):GetDataStore(require(shared.Trade.Config).ledgerStore)
+	tradeUpdate = function(key, transform)
+		return tradeStore:UpdateAsync(key, function(old)
+			local result = transform(old)
+			if result then
+				return result, { tonumber(key) }
+			end
+			return nil
+		end)
+	end
+end
+local tradeLedger: any = require(script.Parent.Trade.Ledger).new(tradeUpdate, os.time, function(delay: number)
+	task.wait(delay)
+end)
+
 type Entry = {
 	session: Session.Session,
 	plot: Model,
@@ -330,6 +349,20 @@ local function join(player: Player)
 	end
 	PurchaseOrder.migrate(C, session.data) -- a new save gets the current order stamp
 	Profile.prepare(session.data, player.LocaleId)
+	-- Finish every committed trade this profile has not applied yet before the player
+	-- can act. An unreadable ledger or an unsaved settle ends the join, like a failed load.
+	local tradeIds, ledgerOk = tradeLedger.settle(player.UserId, session.data)
+	if not ledgerOk or (#tradeIds > 0 and not Session.save(session, false, true)) then
+		if not e.leaving then
+			analytics.saveError(player, "load")
+			leave(player)
+			player:Kick("Could not load your factory. Please reconnect.")
+		end
+		return
+	end
+	if #tradeIds > 0 then
+		tradeLedger.done(player.UserId, tradeIds)
+	end
 	step()
 	if playground then
 		playground.restore(player, session.data.trackBest)
@@ -446,7 +479,7 @@ function Runtime.start()
 			local e = entries[player]
 			local peer = entries[partner]
 			return e ~= nil and peer ~= nil and Session.save(e.session, false, true, peer.session)
-		end)
+		end, tradeLedger)
 	end
 	for i = 1, S.plots do
 		local plot = Factory.plot(i)
