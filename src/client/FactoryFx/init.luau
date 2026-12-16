@@ -213,11 +213,11 @@ function FactoryFx.attach(factory: Model): Handle
 			end
 			boost += (boostTarget - boost) * math.min(1, dt * 3)
 			local speed = settings.beltSpeed * (if turbo then Line.turbo else 1) * boost
-			local lite = interval > 0
+			local lite = interval > Pose.NEAR
 			local total = #machines
 			local period = Line.period(total, speed)
 			-- On a phone machines take turns, each redrawn every other frame.
-			local turns = if Quality.level < 3 and interval == 0 then 2 else 1
+			local turns = if Quality.level < 3 and interval <= Pose.NEAR then 2 else 1
 			local view: Rig.View = { now = t, dt = dt * turns, interval = interval }
 			if total > 0 then
 				distance += speed * dt
@@ -230,7 +230,7 @@ function FactoryFx.attach(factory: Model): Handle
 					if spec.id == id and spit then
 						extraCount = extraCount % 4 + 1
 						belt.spit(Line.slot(spit + 0.12 + extraCount * 0.21, i, total), spec, lite)
-						if interval == 0 then
+						if interval <= Pose.NEAR then
 							Rig.spit(pivot, spec)
 						end
 					end
@@ -244,7 +244,7 @@ function FactoryFx.attach(factory: Model): Handle
 				local since = (progress - spit) * period
 				if last[spec.id] and last[spec.id] ~= spit then
 					belt.spit(Line.slot(spit, i, total), spec, lite)
-					if interval == 0 then
+					if interval <= Pose.NEAR then
 						Rig.spit(pivot, spec)
 					end
 				end

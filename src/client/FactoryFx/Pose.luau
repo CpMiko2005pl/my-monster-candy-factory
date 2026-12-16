@@ -41,13 +41,17 @@ function Pose.arc(from: number, to: number, height: number, u: number): number
 	return from + (to - from) * u + 4 * height * u * (1 - u)
 end
 
+-- A factory up close is redrawn every other frame: at a belt speed of 10 studs a second
+-- one step is a third of a stud, which reads the same and halves the parts moved per frame.
+Pose.NEAR = 0.02
+
 -- How often a factory is redrawn, in seconds. nil: not at all.
 function Pose.interval(distance: number, ahead: number, side: number, reach: number): number?
 	if ahead < -reach or side > math.max(ahead, 0) * 1.5 + reach then
 		return nil
 	end
 	if distance < 50 then
-		return 0
+		return Pose.NEAR
 	elseif distance < 100 then
 		return 1 / 24
 	elseif distance < 180 then

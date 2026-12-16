@@ -1111,6 +1111,8 @@ local function advance(d: number)
 			local calm = not m.action and not m.walk and m.fidget == ""
 			if calm and every < 0.03 and dist > 25 then
 				every = 0.03
+			elseif every == 0 and dist > 15 then
+				every = 0.02 -- beyond arm's reach, animating every other frame reads the same
 			end
 		end
 		m.wait += d

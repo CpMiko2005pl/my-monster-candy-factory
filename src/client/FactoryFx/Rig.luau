@@ -214,7 +214,7 @@ function Rig.machine(model: Instance, pivot: CFrame, spec: Line.Machine, seed: n
 	return {
 		restore = restorer(homes),
 		update = function(view, since, left)
-			local near = view.interval == 0
+			local near = view.interval <= Pose.NEAR
 			local s = Pose.squash(since, left) + (view.press or 0)
 			local active = math.abs(s) > 0.003
 			local shut = if near then blink(view.now) else false
@@ -298,7 +298,7 @@ function Rig.gate(model: Instance, pivot: CFrame, spec: Line.Gate): Rig
 					Batch.push(h.part, frame * h.at)
 				end
 			end
-			if view.interval == 0 then
+			if view.interval <= Pose.NEAR then
 				move(view, flash)
 			end
 		end,
@@ -336,7 +336,7 @@ function Rig.helpers(model: Instance, pivot: CFrame): Rig
 	return {
 		restore = restorer(homes),
 		update = function(view)
-			if view.interval > 0 then
+			if view.interval > Pose.NEAR then
 				return
 			end
 			for _, side in sides do

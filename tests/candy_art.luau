@@ -114,6 +114,6 @@ for seed = 1, 22 do
 	end
 	assert(shut > 10 and shut < 200, "blinking too rarely or too often")
 end
-assert(Pose.interval(20, 20, 0, 45) == 0 and Pose.interval(100, 100, 0, 45) > 0)
+assert(Pose.interval(20, 20, 0, 45) == Pose.NEAR and Pose.interval(100, 100, 0, 45) > Pose.NEAR)
 assert(Pose.interval(90, -90, 0, 45) == nil and Pose.interval(400, 400, 0, 45) == nil)
 print("candy art ok")
