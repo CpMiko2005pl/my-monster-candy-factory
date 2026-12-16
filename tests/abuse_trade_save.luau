@@ -15,9 +15,10 @@ local function run(mode: string)
 		}
 	end
 	local a, b = player(1), player(2)
-	Stars.start(function(p)
-		return p
-	end)
+	local function progress(p: any)
+		return if p.gone then nil else p
+	end
+	Stars.start(progress)
 	local service: any
 	local saves = 0
 	local done = 0
@@ -34,6 +35,7 @@ local function run(mode: string)
 			return clock
 		end,
 		allowed = yes,
+		profile = progress,
 		distance = function()
 			return if mode == "nan" then 0 / 0 else 1
 		end,
@@ -66,6 +68,11 @@ local function run(mode: string)
 		save = function(p)
 			saves += 1
 			if saves == 1 then
+				if mode == "leaveFail" then
+					b.gone = true
+					service.leave(b)
+					return false
+				end
 				if mode == "firstFail" then
 					return false
 				end
@@ -108,7 +115,7 @@ local function run(mode: string)
 	service.tick()
 	assert(not service.busy(a) and not service.busy(b))
 	assert(a.starsEarned == 10 and b.starsEarned == 10)
-	if mode == "firstFail" or mode == "world" then
+	if mode == "leaveFail" or mode == "firstFail" or mode == "world" then
 		assert(a.stars == 20 and b.stars == 20 and a.items.mint == 2 and b.items.mint == 2 and done == 0)
 	else
 		assert(
@@ -123,7 +130,7 @@ local function run(mode: string)
 	end
 end
 local errors = {}
-for _, mode in { "nan", "world", "firstFail", "cancel", "tick", "leave" } do
+for _, mode in { "leaveFail", "nan", "world", "firstFail", "cancel", "tick", "leave" } do
 	local ok, err = pcall(run, mode)
 	if not ok then
 		table.insert(errors, mode .. " " .. tostring(err))

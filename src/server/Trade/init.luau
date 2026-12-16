@@ -211,6 +211,7 @@ function Trade.start(progress: (Player) -> any?, save: ((Player, Player) -> bool
 			end
 			return tostring(p.rebirths) .. "/" .. tostring(p.world or "")
 		end,
+		profile = progress,
 		journalHas = function(player: any, id: string)
 			local p = progress(player)
 			if p == nil or type(p.tradeLog) ~= "table" then

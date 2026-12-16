@@ -29,6 +29,7 @@ export type Deps = {
 	requestsEnabled: (player: any) -> boolean,
 	setRequestsEnabled: (player: any, enabled: boolean) -> boolean,
 	mark: (player: any) -> string, -- rebirths/world stamp: any change ends an open trade
+	profile: ((player: any) -> any?)?,
 	journalHas: (player: any, id: string) -> boolean,
 	journalAdd: (player: any, id: string) -> (),
 	save: (player: any, partner: any) -> boolean,
@@ -179,6 +180,17 @@ function Service.new(deps: Deps)
 			close(session, "reasonChanged")
 			return
 		end
+		-- A leaving player loses API access before Runtime performs the final save.
+		local profile = deps.profile
+		local backups: { [any]: any } = {}
+		if profile then
+			for _, player in { a, b } do
+				local p = profile(player)
+				if p then
+					backups[player] = { data = p, stars = p.stars, items = table.clone(p.items) }
+				end
+			end
+		end
 		local undo: { () -> () } = {}
 		local function rollback()
 			for i = #undo, 1, -1 do
@@ -249,6 +261,11 @@ function Service.new(deps: Deps)
 			-- The journal keeps the id, so this trade can never be replayed; put the wallets back
 			-- and try to persist that too. What stays consistent is each profile on its own.
 			rollback()
+			for player, old in backups do
+				if profile and not profile(player) then
+					old.data.stars, old.data.items = old.stars, old.items
+				end
+			end
 			deps.save(a, b)
 			deps.save(b, a)
 			close(session, "reasonSave")
