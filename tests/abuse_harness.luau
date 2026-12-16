@@ -36,12 +36,20 @@ local function attributes(object: any)
 	return object
 end
 
+local extraModules: { [string]: boolean } = {}
 local function node(path: string): any
 	return setmetatable({ path = path }, {
 		__index = function(_, key: string): any
 			-- World and Holiday only decorate; the server must run without them.
 			if key == "FindFirstChild" then
 				return function(_, name)
+					if extraModules[name] == true then
+						local child = node(path .. "/" .. name)
+						rawset(child, "IsA", function(_, class)
+							return class == "ModuleScript"
+						end)
+						return child
+					end
 					return if path == "server" and (name == "Clicks" or name == "Feed")
 						then {
 							path = "server/" .. name,
@@ -65,7 +73,9 @@ local function node(path: string): any
 	})
 end
 
-function Harness.new()
+-- `extra` names more server modules to start (e.g. Neighbors, Trade); the default keeps every old test as it was.
+function Harness.new(extra: { [string]: boolean }?)
+	extraModules = extra or {}
 	-- clock drives time()/os.clock(), unix drives os.time()
 	local plots: { any } = {}
 	local world = {
@@ -83,7 +93,15 @@ function Harness.new()
 
 	local players = { PlayerAdded = added, PlayerRemoving = removing }
 	function players.GetPlayers(_: any)
-		return {}
+		local present = {}
+		if world.listPlayers then
+			for _, player in world.players do
+				if player.Parent ~= nil then
+					table.insert(present, player)
+				end
+			end
+		end
+		return present
 	end
 
 	local shared = node("shared")
@@ -108,6 +126,7 @@ function Harness.new()
 			end,
 		},
 		BadgeService = {},
+		TextChatService = { ChatVersion = roblox.Enum.ChatVersion.LegacyChatService },
 	}
 	function players.GetPlayerByUserId(_: any, id: number): any
 		for _, player in world.players do
@@ -234,6 +253,13 @@ function Harness.new()
 					object.FireClient = function(_: any, player: any, ...: any)
 						table.insert(world.sent, { to = player, name = object.Name, args = { ... } })
 					end
+					object.FireAllClients = function(_: any, ...: any)
+						for _, player in world.players do
+							if player.Parent ~= nil then
+								table.insert(world.sent, { to = player, name = object.Name, args = { ... } })
+							end
+						end
+					end
 					return setmetatable({}, {
 						__index = object,
 						__newindex = function(_, key: string, value: any)
@@ -342,6 +368,7 @@ function Harness.new()
 			Parent = players,
 			Character = character,
 			CharacterAdded = signal(),
+			Chatted = signal(),
 			root = root,
 			humanoid = humanoid,
 		})
