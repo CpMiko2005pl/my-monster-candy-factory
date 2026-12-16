@@ -115,7 +115,12 @@ return function(gui: PlayerGui, net: any)
 	local function draw()
 		local size = shade.AbsoluteSize
 		local map = Layout.compute(size.X, size.Y)
-		toggle.Position = UDim2.fromOffset(map.pets.x + map.pets.w + 10, map.pets.y + 6)
+		local x, buttonY = map.pets.x + map.pets.w + 10, map.pets.y + 6
+		-- Neighbors reserves two 132 x 48 buttons around the vertical midpoint.
+		if buttonY + toggle.Size.Y.Offset > size.Y / 2 - 52 and buttonY < size.Y / 2 + 52 then
+			x = 148
+		end
+		toggle.Position = UDim2.fromOffset(x, buttonY)
 		if not shop.Enabled or size.X < 200 then
 			return
 		end
