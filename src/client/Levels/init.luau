@@ -69,6 +69,11 @@ return function(gui: PlayerGui, net: any)
 			controller.buy(id)
 		end
 	end
+	actions.buyOne = function(id: string)
+		if controller then
+			controller.buyOne(id)
+		end
+	end
 	actions.all = function()
 		if controller then
 			controller.all()
@@ -131,6 +136,7 @@ return function(gui: PlayerGui, net: any)
 		local budget: number? = nil
 		local pending: any = nil
 		local current: any = {}
+		local currentOne: any = {} -- the same rows for exactly one level: the signs by the machines always buy one
 		local reachable = near(plot)
 		local beltSeen = L.belt(c, progress(m))
 		local function refresh()
@@ -162,6 +168,11 @@ return function(gui: PlayerGui, net: any)
 			buy = function(id: string)
 				if not budget then
 					send(current[id], mode)
+				end
+			end,
+			buyOne = function(id: string)
+				if not budget then
+					send(currentOne[id], 1)
 				end
 			end,
 			all = function()
@@ -210,13 +221,23 @@ return function(gui: PlayerGui, net: any)
 				end
 			end
 			current = byId
+			if mode == 1 then
+				currentOne = byId
+			else
+				currentOne = {}
+				for _, row in
+					(Offers.list(c, p, 1, m:GetAttribute("PriceMult") or 1, player:GetAttribute("Income") or 0))
+				do
+					currentOne[row.id] = row
+				end
+			end
 			if #rows == 0 and screen.Enabled then
 				close()
 			end
 			open.Visible = #rows > 0 and not screen.Enabled
 			W.set(caption, "↑ " .. Language.t("lvTitle"))
 			open.BackgroundColor3 = if best then A.gold else W.grey
-			signs(byId, mode)
+			signs(currentOne)
 			if screen.Enabled then
 				draw(rows, best, p.coins, mode, budget ~= nil, reachable)
 			end

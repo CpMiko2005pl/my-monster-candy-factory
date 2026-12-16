@@ -13,6 +13,8 @@ local World = require(shared:WaitForChild("WorldConfig"))
 local short = require(shared:WaitForChild("Format"))
 local Language = require(script.Parent.Language)
 local Juice = require(script.Parent.Juice)
+local Guide = require(script.Parent.Guide)
+local GuideText = require(script.Parent.Guide.Text)
 
 local Feed = {}
 local player = Players.LocalPlayer
@@ -150,6 +152,11 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 		return if type(v) == "string" then v else "fill"
 	end
 
+	-- The way to the plaza: a sign over the Glutton and arrows from the player while he waits for food or candy rain.
+	local road = Guide.road.new(phase)
+	local firstShown = false
+	local lastGo = -9
+
 	local function throwCandy()
 		local r = root()
 		if not r then
@@ -164,6 +171,15 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 
 	button.Activated:Connect(function()
 		local now = os.clock()
+		if phase() == "feed" and not nearGiant() then
+			-- far away the button shows the way instead of feeding
+			road.poke()
+			if now - lastGo > 4 then
+				lastGo = now
+				Juice.banner(GuideText.get(Language.get(), "go"), GOLD)
+			end
+			return
+		end
 		if phase() ~= "feed" or not nearGiant() or now - lastTap < 1 / 12 then
 			return
 		end
@@ -199,6 +215,10 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 				else t("noHelpers")
 		end
 		local near = nearGiant()
+		if p == "feed" and not firstShown then
+			firstShown = true
+			Juice.banner(GuideText.get(Language.get(), "first"), GOLD)
+		end
 		button.Visible = p == "feed"
 		button.Text = if near then t("feedMe") else t("goPlaza")
 		button.BackgroundColor3 = if near then PINK else Color3.fromHex("8A7FB8")
@@ -273,6 +293,7 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 		for _, c in connections do
 			c:Disconnect()
 		end
+		road.destroy()
 		gui:Destroy()
 		folder:Destroy()
 	end

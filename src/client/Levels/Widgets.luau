@@ -52,6 +52,7 @@ function W.button(parent: Instance, name: string, color: Color3, size: number, a
 			end
 			repeated = false
 			local start = input.Position
+			local gap = 0.5 -- slow at first, then quicker and quicker down to the server pace
 			task.wait(0.39)
 			while
 				b:IsDescendantOf(game)
@@ -68,7 +69,8 @@ function W.button(parent: Instance, name: string, color: Color3, size: number, a
 				end
 				repeated = true
 				activate()
-				task.wait(0.16)
+				task.wait(gap)
+				gap = math.max(0.16, gap * 0.8)
 			end
 		end)
 	end

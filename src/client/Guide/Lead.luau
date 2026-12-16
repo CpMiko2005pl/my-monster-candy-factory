@@ -16,7 +16,14 @@ local ARROWS = 14
 local SPACING = 4
 local SPEED = 9
 
-return function(getTarget: GetTarget): Handle
+export type Options = {
+	always: boolean?, -- show regardless of the new-player rules (the Glutton trail)
+	farTrail: boolean?, -- draw the arrows next to the player even when the goal is far away
+}
+
+return function(getTarget: GetTarget, options: Options?): Handle
+	local always = options ~= nil and options.always == true
+	local farTrail = options ~= nil and options.farTrail == true
 	local model = Kit.model(workspace, "GuideLead")
 	-- One chevron is two angled bars; both bars of every arrow are built once and reused.
 	local bars: { Part } = {}
@@ -84,7 +91,7 @@ return function(getTarget: GetTarget): Handle
 		local idleSeconds = givenIdle or (now - lastProgress)
 		local hrp = findRoot()
 		local goal = target
-		if not goal or not hrp or not Logic.shouldShow(purchases, idleSeconds) then
+		if not goal or not hrp or not (always or Logic.shouldShow(purchases, idleSeconds)) then
 			hide()
 			return
 		end
@@ -100,7 +107,9 @@ return function(getTarget: GetTarget): Handle
 		local dir = flat / distance
 		local groundFrom = from.Y - 2.4
 		phase = (phase + dt * SPEED) % SPACING
-		local count = Logic.trailCount(distance, groundFrom - goal.Y, SPACING, ARROWS)
+		local count = if farTrail
+			then math.min(ARROWS, math.max(0, math.floor(distance / SPACING)))
+			else Logic.trailCount(distance, groundFrom - goal.Y, SPACING, ARROWS)
 		local facing = math.atan2(-dir.X, -dir.Z)
 		for i = 1, ARROWS do
 			local along = phase + (i - 1) * SPACING

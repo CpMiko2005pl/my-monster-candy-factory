@@ -70,6 +70,44 @@ local function firstMachine(factory: Model): Model?
 	return nearest(factory, factory:GetPivot().Position)
 end
 
+-- Many parts of a machine are not hit by rays (CanQuery is off for the moving rig), so a tap on the body of a machine
+-- would miss. This asks the screen instead: is the point inside the outline of a machine, seen from the camera?
+local PAD = 10 -- pixels of slack around the outline, a finger is not a needle
+local function pickOnScreen(factory: Model, camera: Camera, x: number, y: number): (Model?, Vector3?)
+	local best: Model? = nil
+	local bestAt: Vector3? = nil
+	local near = math.huge
+	for _, child in factory:GetChildren() do
+		if not isMachine(child) then
+			continue
+		end
+		local machine = child :: Model
+		local box, size = machine:GetBoundingBox()
+		local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+		local visible = true
+		for ix = -1, 1, 2 do
+			for iy = -1, 1, 2 do
+				for iz = -1, 1, 2 do
+					local corner = box * Vector3.new(ix * size.X / 2, iy * size.Y / 2, iz * size.Z / 2)
+					local point = camera:WorldToScreenPoint(corner)
+					if point.Z <= 0 then
+						visible = false
+					end
+					minX, maxX = math.min(minX, point.X), math.max(maxX, point.X)
+					minY, maxY = math.min(minY, point.Y), math.max(maxY, point.Y)
+				end
+			end
+		end
+		if visible and x >= minX - PAD and x <= maxX + PAD and y >= minY - PAD and y <= maxY + PAD then
+			local distance = (box.Position - camera.CFrame.Position).Magnitude
+			if distance < near then
+				best, bestAt, near = machine, box.Position + Vector3.new(0, size.Y / 2, 0), distance
+			end
+		end
+	end
+	return best, bestAt
+end
+
 -- The machine under a screen point of your own factory. Pad and pile are not machines.
 local function pick(factory: Model, input: InputObject): (Model?, Vector3?)
 	local camera = workspace.CurrentCamera
@@ -81,7 +119,14 @@ local function pick(factory: Model, input: InputObject): (Model?, Vector3?)
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { factory }
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * 600, params)
-	if not hit or hit.Instance.Name == "Pad" or hit.Instance.Name == "Pile" then
+	if hit and (hit.Instance.Name == "Pad" or hit.Instance.Name == "Pile") then
+		return nil, nil
+	end
+	local outlined, at = pickOnScreen(factory, camera, input.Position.X, input.Position.Y)
+	if outlined then
+		return outlined, if hit then hit.Position else at
+	end
+	if not hit then
 		return nil, nil
 	end
 	local node: Instance? = hit.Instance
@@ -119,6 +164,7 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 	local factoryAt = -1e9
 	local wasFever = false
 	local nextCheer = 0
+	local newbie = false
 
 	local function serverNow(): number
 		return workspace:GetServerTimeNow()
@@ -197,6 +243,8 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 		local machine, at = pick(factory, input)
 		if machine and at then
 			tap(factory, machine, at)
+		elseif newbie then
+			hint.nudge()
 		end
 	end
 
@@ -314,8 +362,14 @@ function Clicks.start(send: (string, ...any) -> ()): () -> ()
 				waiting = Logic.waiting(state, now),
 				active = now - lastTap < 4,
 			})
-			local newbie = taps < Config.hintTaps and (player:GetAttribute("Rebirths") or 0) == 0 and income() > 0
-			hint.step(dt, if newbie and factory then firstMachine(factory) else nil)
+			newbie = taps < Config.hintTaps and (player:GetAttribute("Rebirths") or 0) == 0 and income() > 0
+			-- the hand only shows while the child is at the factory (not on the plaza, far away)
+			local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local atFactory = factory ~= nil
+				and body ~= nil
+				and body:IsA("BasePart")
+				and (body.Position - factory:GetPivot().Position).Magnitude < 90
+			hint.step(dt, if newbie and factory and atFactory then firstMachine(factory) else nil)
 		end)
 	)
 

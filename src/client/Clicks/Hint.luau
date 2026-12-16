@@ -9,6 +9,7 @@ local Layout = require(script.Parent.Parent.Ui.Layout)
 
 export type Hint = {
 	step: (dt: number, machine: Model?) -> (),
+	nudge: () -> (), -- the child tapped beside: the hand shows the right place again, bigger for a moment
 	destroy: () -> (),
 }
 
@@ -49,7 +50,7 @@ function Hint.new(): Hint
 
 	local board = Instance.new("Frame")
 	board.AnchorPoint = Vector2.new(0.5, 1)
-	board.Size = UDim2.fromOffset(if mobile then 150 else 190, if mobile then 110 else 130)
+	board.Size = UDim2.fromOffset(if mobile then 236 else 300, if mobile then 110 else 130)
 	board.BackgroundTransparency = 1
 	board.Active = false
 	board.Parent = gui
@@ -69,7 +70,10 @@ function Hint.new(): Hint
 	caption.AnchorPoint = Vector2.new(0.5, 1)
 	caption.Position = UDim2.fromScale(0.5, 1)
 	caption.Size = UDim2.new(1, 0, 0, if mobile then 24 else 30)
-	caption.TextSize = if mobile then 18 else 22
+	caption.TextScaled = true
+	local fit = Instance.new("UITextSizeConstraint")
+	fit.MaxTextSize = if mobile then 18 else 22
+	fit.Parent = caption
 	caption.TextColor3 = CREAM
 	caption.Active = false
 	local stroke = Instance.new("UIStroke")
@@ -85,6 +89,7 @@ function Hint.new(): Hint
 	local lastLanguage = ""
 	local lastSize = Vector2.zero
 	local floor = 0
+	local boost = 0
 	local self = {} :: Hint
 	function self.step(dt: number, machine: Model?)
 		if machine ~= cached then
@@ -105,7 +110,8 @@ function Hint.new(): Hint
 			return
 		end
 		gui.Enabled = true
-		age += dt
+		age += dt * (if boost > 0 then 1.7 else 1)
+		boost = math.max(0, boost - dt)
 		-- the hand lifts and presses down: |sin| gives a bounce with a soft top and a sharp tap
 		local bounce = math.abs(math.sin(age * math.pi * PER_SECOND))
 		-- keep the whole hint below the mission card and event row (the board hangs above its anchor)
@@ -119,6 +125,8 @@ function Hint.new(): Hint
 		board.Position = UDim2.fromOffset(point.X, math.max(point.Y, floor))
 		hand.Position = UDim2.new(0.5, 0, 0, (1 - bounce) * -(if mobile then 16 else 22) + 6)
 		hand.Rotation = -8 + bounce * 6
+		hand.TextSize = (if mobile then 56 else 70) * (if boost > 0 then 1.3 else 1)
+		caption.TextColor3 = if boost > 0 then Color3.fromHex("FFCA44") else CREAM
 		local language = Language.get()
 		if language ~= lastLanguage then
 			lastLanguage = language
@@ -126,6 +134,9 @@ function Hint.new(): Hint
 			caption.Text = text
 			caption.Font = Language.font(text)
 		end
+	end
+	function self.nudge()
+		boost = 2.5
 	end
 	function self.destroy()
 		gui:Destroy()

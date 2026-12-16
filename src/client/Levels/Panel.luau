@@ -1,7 +1,9 @@
 --!strict
 local client = script.Parent.Parent
 local A = require(client.Ui.Art)
-local t = require(client.Language).t
+local Language = require(client.Language)
+local t = Language.t
+local T = require(script.Parent.Text)
 local short = require(game:GetService("ReplicatedStorage").Shared.Format)
 local W = require(script.Parent.Widgets)
 local offset = UDim2.fromOffset
@@ -104,12 +106,11 @@ return function(gui: PlayerGui, actions: any)
 	W.set(x, "×")
 	local modes = {}
 	for i, amount in { 1, 10, -1 } do
-		local b, text = W.button(panel, "Mode" .. i, A.mint, 19, function()
+		local b = W.button(panel, "Mode" .. i, A.mint, 19, function()
 			actions.mode(amount)
 		end)
 		b.Position = UDim2.new((i - 1) / 3, 12 - (i - 1) * 5, 0, 55)
 		b.Size = UDim2.new(1 / 3, -14, 0, 44)
-		W.set(text, if amount < 0 then "MAX" else "+" .. amount)
 		modes[amount] = b
 	end
 	local list = Instance.new("ScrollingFrame")
@@ -156,6 +157,10 @@ return function(gui: PlayerGui, actions: any)
 		W.set(title, t("lvTitle"))
 		W.set(wallet, "● " .. short(coins))
 		for amount, b in modes do
+			W.set(
+				b.TextLabel,
+				T.get(Language.get(), if amount < 0 then "max" elseif amount == 1 then "once" else "ten")
+			)
 			b.BackgroundColor3 = if amount == mode then A.mint else A.dark
 			b.TextLabel.TextColor3 = if amount == mode then A.ink else A.white
 		end

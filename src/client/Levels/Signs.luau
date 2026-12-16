@@ -8,51 +8,43 @@ local FactoryFx = require(client.FactoryFx)
 local Quality = require(client.Quality)
 local W = require(script.Parent.Widgets)
 local Layout = require(script.Parent.Layout)
-local t = require(client.Language).t
+local Language = require(client.Language)
+local t = Language.t
+local T = require(script.Parent.Text)
 local short = require(shared.Format)
 local offset = UDim2.fromOffset
 local V = Vector3.new
 local function tag(gui: ScreenGui, id: string, actions: any)
-	local board = A.box(gui, id, 0, 0, 158, 70, nil)
+	local board = A.box(gui, id, 0, 0, 158, 72, nil)
 	board.AnchorPoint = Vector2.new(0.5, 0.5)
 	board.Visible = false
 	local line = A.box(board, "Pointer", 0, 0, 0, 2, A.gold, 2)
 	line.AnchorPoint = Vector2.new(0.5, 0.5)
 	line.ZIndex = 0
-	local base = A.box(board, "Sign", 4, 6, 150, 60, A.ink, 14)
+	local base = A.box(board, "Sign", 4, 2, 150, 68, A.ink, 14)
 	A.stroke(base, A.cream, 2)
-	local buy, text = W.button(base, "Buy", A.mint, 17, function()
-		actions.buy(id)
+	local levelText = W.text(base, 14)
+	levelText.Position = offset(6, 3)
+	levelText.Size = offset(138, 14)
+	levelText.TextColor3 = A.cream
+	-- one big button: the sign never asks the child to choose 1, 10 or MAX
+	local buy, text = W.button(base, "Buy", A.mint, 22, function()
+		actions.buyOne(id)
 	end, true)
-	buy.Size = offset(94, 48)
-	buy.Position = offset(4, 4)
-	local coin = A.box(buy, "Coin", 5, 23, 21, 21, nil)
-	A.icon(coin, "coins", 0, 0, 21)
-	local price = W.text(buy, 17)
-	price.Position = offset(26, 22)
-	price.Size = offset(64, 22)
-	local mode, amount = W.button(base, "Mode", A.gold, 16, actions.cycle)
-	mode.Size = offset(44, 48)
-	mode.Position = offset(102, 4)
+	buy.Size = offset(138, 44)
+	buy.Position = offset(6, 18)
 	local track, fill = W.bar(base)
-	track.Position = offset(8, 54)
+	track.Position = offset(8, 63)
 	track.Size = offset(134, 4)
-	local function update(row: any, n: number)
-		mode.BackgroundColor3 = if row.ready then A.gold else W.grey
+	local function update(row: any)
 		buy.BackgroundColor3 = if row.ready then A.mint else W.grey
 		buy.Interactable = row.ready
 		base.UIStroke.Color = if row.ready then A.gold else W.grey
-		W.set(amount, if n == -1 then "MAX" else "+" .. n)
-		local level = t("lvShort") .. " " .. row.level
-		coin.Visible = row.n > 0
-		price.Visible = coin.Visible
-		if coin.Visible then
-			text.Size = offset(86, 20)
-			W.set(text, level .. " → " .. (row.level + row.n))
-			W.set(price, short(row.price))
+		W.set(levelText, T.get(Language.get(), "level") .. " " .. row.level)
+		if row.n > 0 then
+			W.set(text, "⬆ " .. T.get(Language.get(), "up") .. " " .. short(row.price))
 		else
-			text.Size = offset(86, 44)
-			W.set(text, level .. "\n" .. (if row.fraction == 1 then "MAX" else t("lvLocked")))
+			W.set(text, if row.fraction == 1 then "MAX" else t("lvLocked"))
 		end
 		fill.Size = UDim2.fromScale(row.fraction, 1)
 	end
@@ -123,12 +115,12 @@ return function(layer: ScreenGui, m: Model, c: any, scope: any, actions: any)
 			})
 		end
 	end
-	local function draw(rows: any, mode: number)
+	local function draw(rows: any)
 		for _, s in signs do
 			local row = rows[s.id]
 			s.row = row
 			if row then
-				s.update(row, mode)
+				s.update(row)
 			end
 			local stage = if row then L.marks(c, row.level) else 0
 			if s.stage ~= stage then
@@ -160,15 +152,16 @@ return function(layer: ScreenGui, m: Model, c: any, scope: any, actions: any)
 		table.sort(signs, function(a, b)
 			return a.distance < b.distance
 		end)
+		local shown = 0 -- the nearest few only: a full factory must not turn into a wall of buttons
 		for _, s in signs do
 			local board = s.board
 			local item = s.row and m:FindFirstChild(s.id)
 			local enabled = false
-			if item and not hidden and s.distance < (if small then 32 else 42) then
+			if item and not hidden and shown < (if small then 3 else 4) and s.distance < (if small then 32 else 42) then
 				local point, on = camera:WorldToViewportPoint(s.pos)
 				local x = point.X
 				local y = math.max(point.Y, if small then 157 else 150)
-				local r = { x = x, y = y, w = 154, h = 68 }
+				local r = { x = x, y = y, w = 154, h = 80 }
 				if
 					on
 					and x > 30
@@ -176,7 +169,7 @@ return function(layer: ScreenGui, m: Model, c: any, scope: any, actions: any)
 					and y < view.Y - 30
 					and Layout.place(used, r, view.Y, view.X, if small then 175 else 190)
 				then
-					if math.abs(r.y - y) > 90 then
+					if math.abs(r.y - y) > 70 then
 						table.remove(used)
 					else
 						local hop = if s.row.ready then math.abs(math.sin(now * 3.5)) * 5 else 0
@@ -188,6 +181,7 @@ return function(layer: ScreenGui, m: Model, c: any, scope: any, actions: any)
 						line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
 						line.Position = UDim2.new(0.5, delta.X / 2, 0.5, delta.Y / 2)
 						enabled = true
+						shown += 1
 					end
 				end
 			end

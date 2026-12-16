@@ -4,16 +4,19 @@ local Pad = require(script.Pad)
 local Pile = require(script.Pile)
 local Lead = require(script.Lead)
 local Logic = require(script.Logic)
+local Road = require(script.Road)
 
 export type PadInfo = Pad.Info
 export type PadHandle = Pad.Handle
 export type PileHandle = Pile.Handle
 export type LeadHandle = Lead.Handle
 export type GetTarget = Lead.GetTarget
+export type LeadOptions = Lead.Options
 
 return {
 	pad = Pad,
 	pile = Pile,
 	lead = Lead,
 	logic = Logic,
+	road = Road,
 }

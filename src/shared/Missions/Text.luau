@@ -3,7 +3,7 @@ local Locales = if script then require(script.Parent.Parent.Locales) else requir
 local lines: { [string]: { [string]: string } } = {
 	en = {
 		start = "Get a free machine",
-		tap = "Tap machines",
+		tap = "Tap belt and machines",
 		level = "Upgrade",
 		collect = "Collect coins",
 		buy = "Buy an item",
@@ -13,7 +13,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	pl = {
 		start = "Weź darmową maszynę",
-		tap = "Klikaj maszyny",
+		tap = "Klikaj taśmę i maszyny",
 		level = "Ulepsz maszyny",
 		collect = "Zbierz monety",
 		buy = "Kup coś",
@@ -23,7 +23,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	es = {
 		start = "Máquina gratis",
-		tap = "Toca las máquinas",
+		tap = "Toca cinta y máquinas",
 		level = "Mejora máquinas",
 		collect = "Recoge monedas",
 		buy = "Compra algo",
@@ -33,7 +33,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	pt = {
 		start = "Máquina grátis",
-		tap = "Toque nas máquinas",
+		tap = "Toque esteira e máquinas",
 		level = "Melhore máquinas",
 		collect = "Colete moedas",
 		buy = "Compre algo",
@@ -43,7 +43,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	fr = {
 		start = "Machine gratuite",
-		tap = "Tape les machines",
+		tap = "Touche tapis et machines",
 		level = "Améliore",
 		collect = "Ramasse les pièces",
 		buy = "Achète un objet",
@@ -53,7 +53,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	de = {
 		start = "Gratis-Maschine holen",
-		tap = "Maschinen antippen",
+		tap = "Band und Maschinen antippen",
 		level = "Verbessern",
 		collect = "Münzen sammeln",
 		buy = "Etwas kaufen",
@@ -63,7 +63,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	tr = {
 		start = "Ücretsiz makine al",
-		tap = "Makinelere dokun",
+		tap = "Banda ve makinelere dokun",
 		level = "Makine yükselt",
 		collect = "Para topla",
 		buy = "Bir şey al",
@@ -73,7 +73,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	it = {
 		start = "Macchina gratis",
-		tap = "Tocca le macchine",
+		tap = "Tocca nastro e macchine",
 		level = "Potenzia macchine",
 		collect = "Raccogli monete",
 		buy = "Compra qualcosa",
@@ -83,7 +83,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	id = {
 		start = "Ambil mesin gratis",
-		tap = "Ketuk mesin",
+		tap = "Ketuk ban dan mesin",
 		level = "Tingkatkan mesin",
 		collect = "Kumpulkan koin",
 		buy = "Beli sesuatu",
