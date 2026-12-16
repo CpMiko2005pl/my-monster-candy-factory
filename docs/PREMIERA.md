@@ -10,7 +10,7 @@ One chili candy and your customer breathes fire. One fizzy candy and they float 
 
 Build a candy factory from your first strawberry machine to a golden chimney. Collect coins, serve special orders for tips and discover 24 monsters for your album.
 
-Every factory feeds the Giant Gobbler. Fill his belly together and he'll burp up a candy shower! Everyone on the server earns double income for two minutes.
+Every factory feeds the Giant Gobbler. Fill his belly together and he'll cheer and shoot out a candy fountain! Everyone on the server earns double income for two minutes.
 
 Ready for a new recipe? Rebuild from scratch for a permanent boost to your base income.
 
@@ -22,7 +22,7 @@ Po chili klient zieje ogniem. Po gazowanym cukierku odlatuje. A co się stanie, 
 
 Rozbuduj fabrykę od pierwszej maszyny truskawkowej po złoty komin. Zbieraj monety, realizuj zamówienia smakoszy za napiwki i odkryj 24 potwory do albumu.
 
-Każda fabryka karmi Wielkiego Głodomora. Razem napełnijcie mu brzuch, a beknie deszczem cukierków! Przez dwie minuty wszyscy na serwerze zarabiają podwójnie.
+Każda fabryka karmi Wielkiego Głodomora. Razem napełnijcie mu brzuch, a z radości wystrzeli fontannę cukierków! Przez dwie minuty wszyscy na serwerze zarabiają podwójnie.
 
 Masz ochotę na nową recepturę? Zbuduj fabrykę od zera i na stałe zwiększ swój podstawowy dochód.
 
@@ -67,7 +67,7 @@ Każdy klucz jest też nazwą pliku bez .jpg. Ceny bazowe w Robuxach odpowiadaj�
 | first | rebirth1.jpg | New Recipe | Rebirth once. |
 | fifth | rebirth5.jpg | Recipe Maker | Reach five rebirths. |
 | tenth | rebirth10.jpg | Recipe Master | Reach ten rebirths. |
-| feast | full.jpg | What a Burp! | Help fill the Giant Gobbler for the first time. |
+| feast | full.jpg | Candy Fountain! | Help fill the Giant Gobbler for the first time. |
 | page | page.jpg | Page Turner | Complete a monster album page. |
 | album | album.jpg | Monster Expert | Complete the monster album. |
 
@@ -78,7 +78,7 @@ Każdy klucz jest też nazwą pliku bez .jpg. Ceny bazowe w Robuxach odpowiadaj�
 
 | Pytanie | Odpowiedź dla projektu |
 | --- | --- |
-| Humor fizjologiczny | Tak, **Crude humor → Belching**. Głodomór beka cukierkami po napełnieniu brzucha. Powtarzalne, łagodne. Brak wymiotów. Przewidywane Mild, ostateczną ocenę nadaje platforma. |
+| Humor fizjologiczny | Nie. Od 16.12.2026 Głodomór po napełnieniu brzucha wiwatuje i wypuszcza fontannę cukierków, bez beknięcia (dźwięk `Fx/Burp.luau` to jasne aura/pop/stinger). Ocena: Minimal. |
 | Przemoc, krew, obrażenia, strach | Nie. Ogień i lód to komiczne reakcje bez ofiar. W motywie nawiedzonym sprawdź, czy duszki nadal są przyjazne. |
 | Seks, nagość, randki, wulgaryzmy, używki, hazard | Nie. Serduszka oznaczają smak lub polubienie. |
 | Zakupy cyfrowe | Tak przy działającym sklepie. Płatne losowania, handel płatnymi rzeczami, wypłaty pieniężne i NFT – nie. |

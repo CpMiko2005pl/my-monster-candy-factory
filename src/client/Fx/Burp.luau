@@ -1,7 +1,8 @@
 --!strict
--- The giant inhales for one second before opening its mouth.
+-- The giant takes a big happy breath, then cheers and the candy fountain starts.
+-- Bright, high sounds only: no belching or other bodily-function sounds (content rating Minimal).
 return {
-	{ sound = "pop", delay = 1, speed = 0.52, volume = 0.9 },
-	{ sound = "whoosh", delay = 1.04, speed = 0.55, volume = 0.6 },
-	{ sound = "pop", delay = 1.16, speed = 0.31, volume = 0.85 },
+	{ sound = "aura", delay = 1, speed = 1.15, volume = 0.7 },
+	{ sound = "pop", delay = 1.04, speed = 1.35, volume = 0.8 },
+	{ sound = "stinger", delay = 1.16, speed = 1.1, volume = 0.6 },
 }

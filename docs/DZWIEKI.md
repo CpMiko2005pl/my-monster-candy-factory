@@ -30,7 +30,7 @@ Wyniki próby wczytania są na końcu tego pliku.
 | Zebranie stosu monet | `coin`, ton rośnie przy szybkim zbieraniu | `App/Guidance` → `Fx.collect` |
 | Rebirth (nowa receptura) | `rebirth`: świst, aura, sygnał, przywitanie | `App/Interface` → `Fx.rebirth` |
 | Klik w interfejsie, powiadomienie | `click`, `notify` | jak dotąd przez `Fx.click`, `Fx.notify` |
-| Deszcz cukierków i beknięcie Głodomora | `event` + `burp` | `App/Interface` → `Fx.serverEvent` |
+| Deszcz cukierków i okrzyk Głodomora (bez beknięcia) | `event` + `burp` | `App/Interface` → `Fx.serverEvent` |
 | Odmowa | `denied` jest gotowe w `Fx`, ale nic go nie woła | celowo bez wpięcia: automatyczne ścieżki (budżet poziomów) wołałyby je bez kliknięcia gracza |
 
 Nagroda z niespodzianki nadal leci i dzwoni przez `Fx.collect`, więc pęknięcie i monety słychać osobno.

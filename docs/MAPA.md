@@ -9,7 +9,7 @@
 ## Klient: `StarterPlayerScripts.Client.WorldFx`
 - `start()` buduje Głodomora na tym kliencie. Oddycha, mruga i obraca się do gracza, więc każdy widzi go z przodu.
 - `setHunger(0..1)` ustawia poziom cukierków w brzuchu, zmiana jest płynna.
-- `burp()` to beknięcie i 9 s deszczu cukierków. Opróżnia brzuch, potem znów rządzi `setHunger`. W trakcie beknięcia (4 s) kolejne wywołanie jest pomijane.
+- `burp()` (nazwa historyczna) to radosny okrzyk Głodomora bez beknięcia i 9 s deszczu cukierków. Opróżnia brzuch, potem znów rządzi `setHunger`. W trakcie beknięcia (4 s) kolejne wywołanie jest pomijane.
 - `destroy()` usuwa wszystko, potem można znów wywołać `start()`.
 - Dźwięku tu nie ma. Serwer nie zna tego modelu: ma tylko niewidzialną zaporę `GluttonGuard`.
 
