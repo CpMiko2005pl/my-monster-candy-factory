@@ -61,3 +61,6 @@ Obrazy wygenerowane 13.12.2026 wbudowanym generatorem OpenAI ImageGen na podstaw
 
 ## Niespodzianki
 Balon, piniata, złoty smakosz, meteoryt i cukierki są własnymi modelami z brył w src/client/Surprises/Art.luau. Dźwięki z istniejącego SoundCatalog przez Fx.
+
+## Gwiazdki
+Budka, sprzedawca, ozdoby i miniatury to własne modele z brył w `src/client/Stars`. Dźwięk gwiazdek korzysta z istniejącego pop przez Fx.

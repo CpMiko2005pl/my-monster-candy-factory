@@ -5,7 +5,7 @@ local Scope = require(client.App.Scope)
 local A = require(client.Ui.Art)
 local Language = require(client.Language)
 local text = require(game:GetService("ReplicatedStorage").Shared.Stars.Text)
-local World = {}
+local World = { stall = Vector3.new(-33, 0, -6.5) }
 local V = Vector3.new
 local function part(parent: Instance, cf: CFrame, size: Vector3, color: Color3, ball: boolean?)
 	local p = Instance.new("Part")
@@ -82,24 +82,37 @@ function World.start(gui: PlayerGui, open: () -> ())
 	local scope = Scope.new()
 	local booth = Instance.new("Model")
 	booth.Name = "StarStall"
-	local at = CFrame.new(-33, 0, -6.5) * CFrame.Angles(0, -math.pi / 2, 0)
+	local at = CFrame.new(World.stall) * CFrame.Angles(0, -math.pi / 2, 0)
 	part(booth, at * CFrame.new(0, 1.6, 0), V(8, 3.2, 4), A.purple)
 	part(booth, at * CFrame.new(0, 3.3, 0), V(8.6, 0.4, 4.5), A.gold)
+	local counter = part(booth, at * CFrame.new(0, 4.85, -0.75), V(3.2, 3.2, 3.2), A.mint, true)
 	for _, s in { -1, 1 } do
-		part(booth, at * CFrame.new(3.6 * s, 5, 0), V(0.4, 4, 0.4), A.mint)
-		part(booth, at * CFrame.new(2.5 * s, 4.15, 0), V(1.3, 1.3, 1.3), A.pink, true)
+		part(booth, at * CFrame.new(3.6 * s, 5.5, 0), V(0.4, 5, 0.4), A.mint)
+		part(booth, at * CFrame.new(0.92 * s, 6.12, -0.75) * CFrame.Angles(0, 0, -0.45 * s), V(0.52, 1.15, 0.6), A.gold)
+		part(booth, at * CFrame.new(0.59 * s, 5.18, -2.16), Vector3.one * 0.52, A.ink, true)
 	end
-	for i = -3, 3 do
+	part(booth, at * CFrame.new(0, 4.55, -2.25), Vector3.one * 0.64, A.pink, true)
+	for i = -2, 2 do
 		local color = if i % 2 == 0 then A.pink else A.cream
-		part(booth, at * CFrame.new(1.25 * i, 7, 0), V(1.25, 0.55, 5), color)
-		part(booth, at * CFrame.new(1.25 * i, 6.7, -2.25), V(1.25, 1.25, 1.25), color, true)
+		part(booth, at * CFrame.new(1.75 * i, 8, 0) * CFrame.Angles(-0.2, 0, 0), V(1.75, 0.55, 5.5), color)
+		part(booth, at * CFrame.new(1.75 * i, 7.3, -2.52), Vector3.one * 1.75, color, true)
 	end
-	local counter = part(booth, at * CFrame.new(0, 4.8, 0), V(2.8, 2.8, 2.8), A.ink, true)
-	badge(booth, counter, "⭐", 3.9, 3.6)
+	local jewel = part(booth, at * CFrame.new(0, 1.65, -2), Vector3.one * 1.85, A.gold, true)
+	jewel.Material = Enum.Material.Neon
+	local star = badge(booth, jewel, "★", 0, 3.8)
+	star.StudsOffsetWorldSpace = V(1.05, 0, 0)
+	local glyph = star:FindFirstChildOfClass("TextLabel")
+	if glyph then
+		glyph.Font = Enum.Font.BuilderSansExtraBold
+		glyph.TextColor3 = A.gold
+		glyph.TextStrokeColor3 = A.ink
+		glyph.TextStrokeTransparency = 0
+	end
 	booth.Parent = workspace
 	local sign = Instance.new("BillboardGui")
 	sign.Name = "StarStore"
 	sign.Adornee = counter
+	sign.StudsOffsetWorldSpace = V(0, 5.8, 0)
 	sign.Size = UDim2.fromOffset(168, 48)
 	sign.MaxDistance = 42
 	sign.AlwaysOnTop = true
