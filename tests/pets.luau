@@ -148,4 +148,93 @@ for _, fps in { 20, 60, 144 } do
 	assert(M.step(s, dt, target) and distance(s, 300, 300) < 6, "jumps to a teleported player")
 	assert(top < 60 and jump < 40, "smooth")
 end
+-- Life of a pet: plays while the player stands, naps after 30 s, wakes up, reacts.
+for _, fps in { 20, 60 } do
+	local dt = 1 / fps
+	local s = M.new(0, 0, 1)
+	local target = { x = 0, z = 0, lookX = 0, lookZ = -1, speed = 0 }
+	M.step(s, dt, target)
+	local plays, hopped, spun, wiggled, slept, sleepAt = 0, false, false, false, false, 0
+	local waiting = 0
+	for i = 1, math.floor(45 * fps) do
+		local was = s.playT
+		M.step(s, dt, target)
+		local pose = M.pose(s)
+		if was == 0 and s.playT > 0 then
+			plays += 1
+			hopped = hopped or s.playKind == 1
+			spun = spun or s.playKind == 2
+			wiggled = wiggled or s.playKind == 3
+		end
+		if s.event == "sleep" then
+			slept, sleepAt, s.event = true, i / fps, nil
+		end
+		assert(s.event == nil or s.event == "sleep")
+		assert(pose.blink <= 1 and pose.lift < 3 and pose.sy > 0.6 and pose.sy < 1.5, "pose stays sane")
+		waiting += dt
+	end
+	assert(plays >= 2, "plays while the player stands")
+	assert(slept and sleepAt > 29 and sleepAt < 36 and s.asleep, "naps after about 30 s")
+	assert(M.pose(s).blink == 1 and M.pose(s).sit > 0.95, "asleep: eyes shut, curled up")
+	-- Any reaction wakes it, and a run too.
+	M.pat(s)
+	assert(not s.asleep and s.event == "wake", "a stroke wakes it")
+	s.event = nil
+	local peak, shut = 0, 0
+	for _ = 1, math.floor(0.4 * fps) do
+		M.step(s, dt, target)
+		peak = math.max(peak, M.pose(s).lift)
+		shut = math.max(shut, M.pose(s).blink)
+	end
+	assert(shut == 1, "happy with closed eyes while stroked")
+	assert(s.event == nil)
+	for _ = 1, 4 * fps do
+		M.step(s, dt, target)
+	end
+	assert(M.pose(s).sit > 0.9 and not s.asleep, "settles again")
+
+	M.wonder(s)
+	assert(s.event == "wonder")
+	local tall, mouth = 0, 0
+	for _ = 1, math.floor(0.3 * fps) do
+		M.step(s, dt, target)
+		tall, mouth = math.max(tall, M.pose(s).sy), math.max(mouth, M.pose(s).joy)
+	end
+	assert(tall > 1.15 and mouth > 0.7, "surprise stretches it and opens the mouth")
+	for _ = 1, 2 * fps do
+		M.step(s, dt, target)
+	end
+	M.catch(s)
+	local jump = 0
+	for _ = 1, math.floor(0.6 * fps) do
+		M.step(s, dt, target)
+		jump = math.max(jump, M.pose(s).lift)
+	end
+	assert(jump > 0.8, "jumps for a coin")
+
+	-- A dance: at most 3 body bounces a second, and the arms stay up until it ends.
+	for _ = 1, 3 * fps do
+		M.step(s, dt, target)
+	end
+	M.dance(s, true)
+	local bounces, last, up, armsUp = 0, 0, false, true
+	for i = 1, 6 * fps do
+		M.step(s, dt, target)
+		local lift = M.pose(s).lift
+		if i > 2 * fps then
+			if lift > 0.5 and not up then
+				bounces += 1
+			end
+			up = lift > 0.5
+			armsUp = armsUp and M.pose(s).joy > 0.5
+		end
+		assert(M.pose(s).sit < 0.2 or i < fps / 2, "does not sit while dancing")
+	end
+	assert(bounces / 4 <= 3 and bounces / 4 >= 1.5 and armsUp, "dances to a calm beat")
+	M.dance(s, false)
+	for _ = 1, 5 * fps do
+		M.step(s, dt, target)
+	end
+	assert(s.danceAmt == 0 and M.pose(s).sit > 0.9, "stops dancing and sits")
+end
 print("pets ok")

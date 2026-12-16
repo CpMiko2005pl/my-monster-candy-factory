@@ -5,6 +5,7 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local C = require(shared:WaitForChild("PetConfig"))
 local Motion = require(script.Parent.Motion)
 local Extras = require(script.Parent.Extras)
+local Decor = require(script.Parent.Decor)
 
 export type Provider = { create: (string, Instance?, CFrame?) -> any }
 type Spec = {
@@ -21,8 +22,17 @@ type Spec = {
 	swing: number,
 }
 type Piece = { spec: Spec, part: Part, mesh: SpecialMesh, scale: Vector3 }
-type Blueprint = { specs: { Spec }, foot: number, top: number }
-export type Rig = { model: Model, pieces: { Piece }, foot: number, top: number, scale: number, closed: boolean }
+type Blueprint = { specs: { Spec }, foot: number, top: number, center: Vector3, half: Vector3 }
+export type Worn = { bow: boolean, crown: boolean }
+export type Rig = {
+	model: Model,
+	pieces: { Piece },
+	foot: number,
+	top: number,
+	scale: number,
+	closed: boolean,
+	worn: string, -- which star ornaments it wears, "" for none
+}
 
 local Rig = {}
 local V = Vector3.new
@@ -48,6 +58,16 @@ local function spec(name: string, size: Vector3, mesh: Enum.MeshType, color: Col
 	}
 end
 
+local function addSpec(specs: { Spec }, e: Extras.Extra)
+	local s = spec("Extra", e.size, meshes[e.shape], Color3.fromHex(e.color), e.cf)
+	if e.neon then
+		s.material = Enum.Material.Neon
+	end
+	s.pivot = e.pivot
+	s.swing = e.swing
+	table.insert(specs, s)
+end
+
 local function blueprint(id: string, monsters: Provider): Blueprint
 	local known = blueprints[id]
 	if known then
@@ -55,6 +75,7 @@ local function blueprint(id: string, monsters: Provider): Blueprint
 	end
 	local specs: { Spec } = {}
 	local foot, top = 0.3, 0
+	local center, half = V(0, 1.5, 0), V(1.5, 1.5, 1.5)
 	local stage = Instance.new("Folder")
 	local source = monsters.create(id, stage, CFrame.identity)
 	for _, part in source.model:GetChildren() do
@@ -68,6 +89,7 @@ local function blueprint(id: string, monsters: Provider): Blueprint
 		table.insert(specs, s)
 		if part.Name == "Body" then
 			foot = part.CFrame.Y - s.size.Y / 2
+			center, half = part.CFrame.Position, s.size / 2
 		end
 		if part.Name == "Body" or part.Name == "Head" then
 			top = math.max(top, part.CFrame.Y + s.size.Y / 2)
@@ -76,27 +98,32 @@ local function blueprint(id: string, monsters: Provider): Blueprint
 	source.destroy()
 	stage:Destroy()
 	for _, e in Extras[C.byId[id].extra]() do
-		local s = spec("Extra", e.size, meshes[e.shape], Color3.fromHex(e.color), e.cf)
-		if e.neon then
-			s.material = Enum.Material.Neon
-		end
-		s.pivot = e.pivot
-		s.swing = e.swing
-		table.insert(specs, s)
+		addSpec(specs, e)
 		top = math.max(top, e.cf.Y + 0.5)
 	end
-	local made = { specs = specs, foot = foot, top = top }
+	local made = { specs = specs, foot = foot, top = top, center = center, half = half }
 	blueprints[id] = made
 	return made
 end
 
-function Rig.new(id: string, monsters: Provider): Rig
+function Rig.new(id: string, monsters: Provider, worn: Worn?): Rig
 	local plan = blueprint(id, monsters)
+	local specs = plan.specs
+	local top = plan.top
+	local key = ""
+	if worn and (worn.bow or worn.crown) then
+		specs = table.clone(specs)
+		for _, e in Decor.put(Decor.spot(id, plan.center, plan.half), worn.bow, worn.crown) do
+			addSpec(specs, e)
+			top = math.max(top, e.cf.Y + 0.5)
+		end
+		key = (if worn.bow then "b" else "") .. (if worn.crown then "c" else "")
+	end
 	local k = C.byId[id].scale
 	local model = Instance.new("Model")
 	model.Name = "Pet_" .. id
 	local pieces: { Piece } = {}
-	for _, s in plan.specs do
+	for _, s in specs do
 		local p = Instance.new("Part")
 		p.Name = s.name
 		p.Anchored = true
@@ -119,7 +146,7 @@ function Rig.new(id: string, monsters: Provider): Rig
 		end
 		table.insert(pieces, { spec = s, part = p, mesh = mesh, scale = Vector3.one })
 	end
-	return { model = model, pieces = pieces, foot = plan.foot, top = plan.top * k, scale = k, closed = false }
+	return { model = model, pieces = pieces, foot = plan.foot, top = top * k, scale = k, closed = false, worn = key }
 end
 
 -- Writes the pose into parts/cfs for one shared BulkMoveTo.
@@ -184,18 +211,23 @@ function Rig.pose(rig: Rig, ground: CFrame, p: Motion.Pose, time: number, parts:
 	end
 end
 
--- What the owner has achieved, over other players' pets.
-function Rig.tag(rig: Rig): BillboardGui
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Tag"
-	gui.Size = UDim2.fromOffset(130, 36)
+-- Height above the middle of the body to the top of the pet, in studs.
+function Rig.headroom(rig: Rig): number
 	local center = 0
 	for _, piece in rig.pieces do
 		if piece.spec.name == "Body" then
 			center = piece.spec.cf.Y * rig.scale
 		end
 	end
-	gui.StudsOffsetWorldSpace = V(0, rig.top - center + 0.1, 0)
+	return rig.top - center
+end
+
+-- What the owner has achieved, over other players' pets.
+function Rig.tag(rig: Rig): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Tag"
+	gui.Size = UDim2.fromOffset(130, 36)
+	gui.StudsOffsetWorldSpace = V(0, Rig.headroom(rig) + 0.1, 0)
 	gui.SizeOffset = Vector2.new(0, 0.5)
 	gui.MaxDistance = 32
 	gui.LightInfluence = 0

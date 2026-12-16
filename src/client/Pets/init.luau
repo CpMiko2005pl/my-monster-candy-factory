@@ -2,12 +2,15 @@
 -- Everybody's pet on this client. Reads player and plot attributes, see docs/TOWARZYSZE.md.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local C = require(shared:WaitForChild("PetConfig"))
 local F = require(shared:WaitForChild("FeatureConfig"))
 local Motion = require(script.Motion)
 local Rig = require(script.Rig)
 local Panel = require(script.Panel)
+local Bubble = require(script.Bubble)
+local Cues = require(script.Cues)
 local Language = require(script.Parent.Language)
 local Quality = require(script.Parent.Quality)
 
@@ -15,6 +18,7 @@ export type Options = {
 	monsters: Rig.Provider,
 	choose: (string) -> (), -- sends ChoosePet to the server
 	click: (() -> ())?,
+	pat: (() -> ())?, -- sound of a stroke, by default Fx.heart
 	unlocked: ((string) -> ())?, -- a ready sentence for a toast
 	button: boolean?, -- false when the menu already has a button that calls open()
 }
@@ -24,6 +28,9 @@ type Pet = {
 	rig: Rig.Rig?,
 	motion: Motion.State,
 	tag: BillboardGui?,
+	bubble: Bubble.Bubble?,
+	worn: string, -- "b" bow, "c" crown, from the owner's Star_ attributes
+	patAt: number,
 	spark: ParticleEmitter?,
 	y: number,
 	purchases: number,
@@ -31,12 +38,15 @@ type Pet = {
 	faded: boolean,
 	hidden: boolean,
 	wait: number,
+	stars: number,
 }
 
 local V = Vector3.new
 local POLL = 0.2
 local FAR, GONE = 70, 170 -- studs from the camera: fewer updates, then none
 local FADE = 2.6
+local PAT_EVERY = 0.35 -- seconds between strokes of one pet
+local TAP_MIN, TAP_MAX = 34, 200 -- tap radius in pixels: a finger is not a pixel
 local Pets = {}
 
 local function sparkle(parent: BasePart): ParticleEmitter
@@ -78,7 +88,7 @@ function Pets.start(options: Options)
 		if pet.rig then
 			pet.rig.model:Destroy()
 		end
-		pet.rig, pet.tag, pet.spark = nil, nil, nil
+		pet.rig, pet.tag, pet.spark, pet.bubble = nil, nil, nil, nil
 		pet.faded, pet.hidden = false, false
 	end
 
@@ -96,7 +106,8 @@ function Pets.start(options: Options)
 		if id == C.none then
 			return
 		end
-		local rig = Rig.new(id, options.monsters)
+		local rig =
+			Rig.new(id, options.monsters, { bow = pet.worn:find("b") ~= nil, crown = pet.worn:find("c") ~= nil })
 		pet.rig = rig
 		pet.motion.placed = false
 		if rig.model.PrimaryPart then
@@ -140,6 +151,9 @@ function Pets.start(options: Options)
 					faded = false,
 					hidden = false,
 					wait = 0,
+					stars = -1,
+					worn = "",
+					patAt = 0,
 				} :: Pet
 				pets[player] = pet
 			end
@@ -150,11 +164,33 @@ function Pets.start(options: Options)
 			if type(id) ~= "string" or not C.byId[id] then
 				id = C.none
 			end
-			if id ~= pet.id then
+			local worn = (if (player:GetAttribute("Star_bow") or 0) > 0 then "b" else "")
+				.. (if (player:GetAttribute("Star_crown") or 0) > 0 then "c" else "")
+			if id ~= pet.id or worn ~= pet.worn then
 				local first = pet.purchases < 0
+				local same = id == pet.id and pet.rig ~= nil
+				pet.worn = worn
 				dress(pet, id)
+				if same then
+					pet.motion.placed = true -- a new ornament does not send it back to its player
+				end
 				if not first then
 					cheer(pet)
+				end
+			end
+			local fever = player:GetAttribute("FeverUntil")
+			local dancing = type(fever) == "number" and fever > workspace:GetServerTimeNow()
+			if (pet.motion.dance == 1) ~= dancing then
+				Motion.dance(pet.motion, dancing)
+			end
+			if player == me then
+				local stars = player:GetAttribute("Stars")
+				if type(stars) == "number" then
+					if pet.stars >= 0 and stars > pet.stars then
+						Motion.cheer(pet.motion)
+						pet.motion.event = "stars"
+					end
+					pet.stars = stars
 				end
 			end
 			local count, rebirths = counts[player.UserId] or -1, player:GetAttribute("Rebirths") or -1
@@ -200,6 +236,35 @@ function Pets.start(options: Options)
 	local parts: { BasePart } = {}
 	local cfs: { CFrame } = {}
 	local target: Motion.Target = { x = 0, z = 0, lookX = 0, lookZ = -1, speed = 0 }
+
+	-- Signs over the head. Events come from Motion, one at a time.
+	local function react(pet: Pet, rig: Rig.Rig, dt: number)
+		local s = pet.motion
+		local event = s.event
+		if not event and not s.asleep and not pet.bubble then
+			return
+		end
+		local bubble = pet.bubble
+		if not bubble then
+			bubble = Bubble.new(rig.model, Rig.headroom(rig) + (if pet.tag then 1.4 else 0.3))
+			pet.bubble = bubble
+		end
+		s.event = nil
+		if event == "pat" then
+			Bubble.emit(bubble, "\u{2764}\u{FE0F}", 1.1, math.random(-18, 18), 26)
+		elseif event == "wonder" then
+			Bubble.emit(bubble, "!", 1.2, 0, 34, Color3.fromHex("FFCC54"))
+		elseif event == "stars" then
+			Bubble.emit(bubble, "\u{2B50}", 1.3, -16, 24)
+			Bubble.emit(bubble, "\u{2B50}", 1.3, 16, 20)
+		elseif event == "wake" then
+			Bubble.clear(bubble)
+		end
+		if s.asleep then
+			Bubble.zzz(bubble, dt)
+		end
+		Bubble.update(bubble, dt)
+	end
 
 	local function stepPet(pet: Pet, dt: number, camera: Camera)
 		local eye = camera.CFrame.Position
@@ -247,6 +312,7 @@ function Pets.start(options: Options)
 		end
 		target.speed = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
 		local jumped = Motion.step(s, elapsed, target)
+		react(pet, rig, elapsed)
 
 		local feet = at.Y - root.Size.Y / 2 - humanoid.HipHeight
 		local hit = workspace:Raycast(V(s.x, at.Y + 1, s.z), V(0, -14, 0), ray)
@@ -300,6 +366,63 @@ function Pets.start(options: Options)
 		stats.parts = #parts
 		stats.ms += ((os.clock() - started) * 1000 - stats.ms) * 0.05
 	end)
+	-- The coin catch and the surprise only concern my own pet.
+	local unlisten = Cues.on(function(kind)
+		local mine = pets[me]
+		if mine and mine.rig then
+			if kind == "catch" then
+				Motion.catch(mine.motion)
+			else
+				Motion.wonder(mine.motion)
+			end
+		end
+	end)
+
+	-- Stroking: a tap on any pet. Only an effect on this client, it never changes anything on the server.
+	local function stroke(pet: Pet)
+		local now = os.clock()
+		if now - pet.patAt < PAT_EVERY then
+			return
+		end
+		pet.patAt = now
+		Motion.pat(pet.motion)
+		local ok, Fx = pcall(require, script.Parent.Fx)
+		if ok and options.pat == nil then
+			Fx.heart(false)
+		elseif options.pat then
+			options.pat()
+		end
+	end
+	local input = UserInputService.InputBegan:Connect(function(object, processed)
+		local kind = object.UserInputType
+		if processed or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch) then
+			return
+		end
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local at = Vector2.new(object.Position.X, object.Position.Y)
+		local perStud = camera.ViewportSize.Y / (2 * math.tan(math.rad(camera.FieldOfView) / 2))
+		local best, nearest = nil, math.huge
+		for _, pet in pets do
+			local rig = pet.rig
+			local body = rig and rig.model.Parent and rig.model.PrimaryPart
+			if rig and body then
+				local point, onScreen = camera:WorldToScreenPoint(body.Position)
+				if onScreen and point.Z > 0 then
+					local reach = math.clamp(rig.top * 0.5 * perStud / point.Z, TAP_MIN, TAP_MAX)
+					local gap = (Vector2.new(point.X, point.Y) - at).Magnitude
+					if gap < reach and gap < nearest then
+						best, nearest = pet, gap
+					end
+				end
+			end
+		end
+		if best then
+			stroke(best)
+		end
+	end)
 	local language = Language.changed:Connect(function()
 		panel.redraw()
 		for _, pet in pets do
@@ -327,6 +450,8 @@ function Pets.start(options: Options)
 	end
 	function handle.destroy()
 		connection:Disconnect()
+		input:Disconnect()
+		unlisten()
 		language:Disconnect()
 		panel.destroy()
 		for _, pet in pets do

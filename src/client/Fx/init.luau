@@ -10,6 +10,7 @@ local Effects = require(script.Effects)
 local Loop = require(script.Loop)
 local Parts = require(script.Parts)
 local Juice = require(script.Parent.Juice)
+local Cues = require(script.Parent.Pets.Cues) -- the pet jumps for coins and gasps at surprises
 
 local Fx = {}
 local palette = {
@@ -117,6 +118,7 @@ function Fx.collect(fromPosition: Vector3, amountTier: number?, amount: number?)
 		return
 	end
 	init()
+	Cues.fire("catch")
 	local tier = math.clamp(math.floor(number(amountTier, 1)), 1, #catalog.coinsPerTier)
 	local now = os.clock()
 	combo = if now - lastCollect < catalog.comboWindow then combo + 1 else 0
@@ -227,6 +229,7 @@ end
 -- The coin reward itself still flies and rings through Fx.collect, called by Surprises as before.
 function Fx.surprise(kind: string, phase: string)
 	if phase == "start" then
+		Cues.fire("wonder")
 		if rapid("surprise") then
 			cue("surprise")
 		end
