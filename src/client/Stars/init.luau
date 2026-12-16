@@ -21,7 +21,7 @@ end)
 local icons = {
 	mint = "🍃",
 	scoop = "🥄",
-	berry = "🫐",
+	berry = "🍇",
 	magnet = "🧲",
 	bow = "🎀",
 	lamp = "🍭",
@@ -159,7 +159,7 @@ return function(gui: PlayerGui, net: any)
 			local price = words(
 				card,
 				"Buy",
-				if count > 0 then "✓ " .. short(count) else "⭐ " .. item.price,
+				if count > 0 then "✓ " .. item.price .. " ⭐" else "⭐ " .. item.price,
 				cw - 76,
 				m - 22,
 				66,

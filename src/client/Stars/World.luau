@@ -55,11 +55,11 @@ local function decorate(folder: Instance, belt: BasePart, owner: Player)
 				then { A.mint, A.pink }
 				elseif has("mint") then { A.mint, A.blue }
 				else { A.pink, A.purple }
-			for i = 1, 6 do
+			for i = 1, 4 do
 				part(
 					folder,
-					edge * CFrame.new(half * ((i - 0.5) / 3 - 1), 0, 0),
-					V(half / 3 - 0.04, 1.3, 0.28),
+					edge * CFrame.new(half * ((i - 0.5) / 2 - 1), 0, 0),
+					V(half / 2 - 0.04, 1.3, 0.28),
 					colors[1 + i % 2]
 				)
 			end
@@ -82,7 +82,7 @@ function World.start(gui: PlayerGui, open: () -> ())
 	local scope = Scope.new()
 	local booth = Instance.new("Model")
 	booth.Name = "StarStall"
-	local at = CFrame.new(-35, 0, 5.3) * CFrame.Angles(0, -math.pi / 2, 0)
+	local at = CFrame.new(-33, 0, -6.5) * CFrame.Angles(0, -math.pi / 2, 0)
 	part(booth, at * CFrame.new(0, 1.6, 0), V(8, 3.2, 4), A.purple)
 	part(booth, at * CFrame.new(0, 3.3, 0), V(8.6, 0.4, 4.5), A.gold)
 	for _, s in { -1, 1 } do
@@ -159,7 +159,7 @@ function World.start(gui: PlayerGui, open: () -> ())
 			if plot:IsA("Model") and string.match(plot.Name, "^Plot%d+$") then
 				sub.listen(plot:GetAttributeChangedSignal("Owner"), refresh)
 				sub.listen(plot.DescendantAdded, function(o)
-					if o.Name == "Belt" then
+					if o.Name == "Belt" and plot:GetAttribute("Owner") == owner.UserId then
 						refresh()
 					end
 				end)
