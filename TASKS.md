@@ -220,3 +220,5 @@
 - [x] Temat, DESIGN.md, ceny i model tempa
 - [x] Próba narzędzi: plik → Studio → gra → konsola → obraz
 - [x] Kolejka do Studio z limitem czasu i ochroną właściciela
+
+- [ ] Koordynator 16.12 11:05: „klik w taśmę nie działa” u Gracza/Gracz3 to błąd narzędzia testowego, nie gry. `user_mouse_input` przyjmuje współrzędne GUI (bez górnego paska), a zrzut `shot` ma cały widok z paskiem (inset 58 px w Studio). Klik w (x, y) ze zrzutu trafia 58 px niżej. Sprawdzone: `InputObject.Position` = (300,380), `GetMouseLocation` = (300,438), promień `ScreenPointToRay` z gry trafia tam, gdzie naprawdę kliknięto. Testerzy: od y ze zrzutu odejmij `GuiService:GetGuiInset().Y`. To samo może tłumaczyć „Sklep na telefonie nie reaguje”.
