@@ -160,6 +160,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- Pupile2 (16.12): pupil bawi się, zasypia po 30 s z „z z z”, tańczy w Szale, łapie monety, dziwi się, cieszy z ⭐, głaskanie (serduszka, `Fx.heart`); kokarda i korona to prawdziwe części każdego z 8 pupili (`Pets/Decor`), pętla pupili tańsza niż przed zmianą (docs/TOWARZYSZE.md).
 - Księga (16.12): trwały protokół wymiany — księga transakcji `CandyTrades_v1` (`src/server/Trade/Ledger.luau`), zatwierdzenie przed ruchem portfeli i uzgadnianie przy wejściu w Runtime, przypadek Straży 20/20 → 15/25 zielony w `tests/abuse_trade_interrupt.luau`; `Service.remove` Sąsiadów usuwa tylko wygasłe pary serc, `tests/abuse_heart_rejoin.luau` zielony. Opisy: docs/WYMIANA.md „Trwałość”, docs/STRAZ.md.
 - Sąsiedzi tura 2 (16.12): tabliczka z dużym nickiem i pastylkami ze słowami w 9 językach („🔄 Receptura 2”, „🏭 12/24”, „⭐ 5”, „♥ 3”, zera pomijane), większe kształty cukierków w fajerwerkach wyżej (29 studów, bez błysków, 1 na 10 s), serce z listy działa z każdego miejsca (limit 1 na 10 min na parę, bez zerowania po powrocie na serwer); zrzuty PC z 3 fabrykami i telefonu w `.agenci/zrzuty/sasiedzi/` (`pc_town2`, `pc_firework2`, `phone_town2`), opis docs/SASIEDZI.md.
 - [x] Straż: poprawione blokady i cofanie wymian, walidacja profilu, testy cen i rankingu. Ryzyka w docs/STRAZ.md.

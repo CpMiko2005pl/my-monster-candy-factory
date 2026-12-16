@@ -237,4 +237,15 @@ for _, fps in { 20, 60 } do
 	end
 	assert(s.danceAmt == 0 and M.pose(s).sit > 0.9, "stops dancing and sits")
 end
+-- Cues: what other modules tell the pet, and a listener can be removed.
+local Cues = require("../src/client/Pets/Cues")
+local heard = {}
+local off = Cues.on(function(kind)
+	table.insert(heard, kind)
+end)
+Cues.fire("catch")
+Cues.fire("wonder")
+off()
+Cues.fire("catch")
+assert(table.concat(heard, " ") == "catch wonder", "cues reach a listener until it leaves")
 print("pets ok")

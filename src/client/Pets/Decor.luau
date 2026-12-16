@@ -59,7 +59,7 @@ local Decor = {}
 -- Where the crown goes when the automatic place is wrong. Monster space, tuned by eye per pet (docs/TOWARZYSZE.md).
 -- The top hat covers Batty's head, so the crown sits on the hat.
 local crowns: { [string]: Fit } = {
-	batty = { at = V(0.25, 4.5, 0.05), scale = 0.6, tilt = 0.05 },
+	batty = { at = V(0.2, 5.38, 0.05), scale = 0.55, tilt = 0.08 },
 }
 
 -- Default fit from the body ellipsoid: crown on top, bow on the upper front side.
