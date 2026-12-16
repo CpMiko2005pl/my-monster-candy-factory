@@ -170,3 +170,33 @@ Gwiazdki są w grze tylko jako „★ 0” w tabliczce i nad głową; sklepu gwi
 5. „★ 0 · 1/24” nad głową dalej bez podpisu; opisać „1/24” (maszyny) i gwiazdkę na starcie (`src/client/Social`, `src/client/Stars`).
 
 **Niesprawdzone:** wymiana i okno sąsiadów po kliku w innego gracza (brak drugiej osoby), prawdziwy dotyk, taśma do kasy, rebirth.
+
+## Gracz3, runda 2 — 16.12 ok. 10:50, komputer (1450×764) i telefon (symulator iPhone XR 896×414), kod `a6e1a17` (Jasno2 tura 2), zrzuty `.agenci/zrzuty/gracz3/r2_*` (komputer), `t3_*` (telefon)
+
+**Błędy konsoli:** żadnych (dziennik Studio „rror|arn” pusty w obu wejściach). Do powtórzenia przez człowieka: (1) **kliki w taśmę, maszynę i czarny blok dalej nie ruszają licznika „Klikaj taśmę i maszyny” (0/30)**. Kroki: pusty profil, W 1,2 s, D 1,4 s (kupno), 3 kliki w taśmę (400,395), potem 2 w blok (120,560): 0/30 (`r2_02.png`, `r2_03.png`); to samo w rundzie 1. Zgłaszam trzeci raz z rzędu (po rundach 1–3 Gracza). Przy tej kamerze maszyny nie widać, więc nie wiem, w co dziecko ma klikać. (2) **Telefon: przycisk „Sklep” (prawy górny róg, „Nowe!”) i sprzedawca na straganie nie reagują na klik** (trzy kliki w rundzie 2: przycisk 767,89; zielony sprzedawca 442,237; plus dwa w rundzie 1): okno nie otwiera się, nic się nie zmienia (`t3_01.png`, `t3_23.png`). Nie wiem, czy to syntetyczna mysz w symulatorze (przy innych przyciskach nie miałem pewności), czy gra; dwie rundy z rzędu bez efektu wymagają sprawdzenia palcem. Serwer: `Stars.add(p, 60, "refund")` ze skryptu Studio zwraca false (0 gwiazdek), więc nie mogłem sprawdzić zakupu w sklepie; okno wymiany i sąsiadów: gram sam, brak drugiego gracza do kliknięcia.
+
+**Co zobaczyło dziecko:**
+- Napis Głodomora jest teraz u góry pod paskiem zadania, mały, ze strzałką w lewo (`r2_01.png`); nie zasłania fabryki. Bardzo dobrze. W drugiej wersji z telefonu (po przeniesieniu pod stragan) „GŁODOMÓR – Tu jest plac Głodomora” jest za to duży, żółty i nachodzi na tabliczkę „★ 0 · 10/24” (`t3_00.png`): z bliska wciąż za duży.
+- Kamera nadal nie pokazuje pierwszej maszyny: po zakupie z lewej widać czarny blok jak ściana (`r2_01.png`); „Sklepik” na PC to jedyny kolorowy akcent, maszyny nie widzę wcale.
+- „⬆ Ulepsz” zostaje jeden prosty przycisk; po kliku na komputerze nic nie mówi, ile poziomów (nie stać mnie przy 28 monetach, przycisk szary, to jasne).
+- Po przewinięciu postępu (10 zakupów, 460/s): baner „Czekoladowy wodospad – Mięta za 2 zakupy”, zielony Głodomór „Nowe!” na lewej krawędzi z podpisem, „Paczka +13,8K monet”: ciągle się coś dzieje, ale z lewej strony wchodzi cała kolumna drobnych kart, ledwo czytelnych na telefonie (`t3_00.png`).
+- Gwiazdki lecące do licznika i wesoła budka: budkę widać z bliska (miętowy sprzedawca, żółty podest), ale bez zakupu gwiazdek nie zobaczyłem animacji lotu gwiazdek ani dźwięków (nie sprawdzałem dźwięku).
+
+**Oceny 1–5 (komputer / telefon) i porównanie z rundą 3 Gracza i rundą 1 Gracza3:**
+| Pytanie | Komputer | Telefon | Runda 3 Gracza | Runda 1 Gracza3 |
+| --- | --- | --- | --- | --- |
+| Wiem, co klikać | 3 | 3 | 3 / 3 | 3 / 3 |
+| Ciągle coś się dzieje | 4 | 4 | 4 / 4 | 4 / 4 |
+| Jest co kupić | 4 | 4 | 4 / 4 | 4 / 4 |
+| Widzę Głodomora i plac | 5 (mały napis u góry, strzałka) | 4 (z bliska za duży) | 4 / 3 | 4 / 4 |
+| Nowe rzeczy zrozumiałe | 3 | 2 (Sklep nie reaguje) | 2 / 2 | 3 / 2 |
+| Psuje się lub tnie | 4 | 4 | 5 / 5 | 4 / 4 |
+
+**5 najważniejszych poprawek:**
+1. Naprawić klik w taśmę i maszynę, test w grze z zakupioną maszyną i widokiem jak dziecka, bez oddalania kółkiem (`src/client/Clicks/init.luau`, `Hint.luau`).
+2. Kamera po pierwszym zakupie ma naprawdę pokazać maszynę (obrót ku maszynie na kilka sekund); dziś lewy brzeg ekranu zasłania czarny blok (`src/client/Guide/*`, kamera w `src/client/Camera*`).
+3. Przycisk „Sklep” i sprzedawca na telefonie: sprawdzić, czy dotknięcie w ogóle otwiera okno (dwie rundy bez reakcji), i dopisać „Gwiazdki z karmienia Głodomora” w oknie (`src/client/Stars/init.luau`, `World.luau`).
+4. Napis Głodomora z bliska (przy straganie) zmniejszyć albo schować, gdy dziecko stoi obok niego (`src/client/Guide/Road.luau`).
+5. Lewą kolumnę kart (Okienko, wodospad, zadanie, Głodomór „Nowe!”) na telefonie zredukować do jednej naraz albo powiększyć napisy (`src/client/App/Interface.luau`, `src/client/Ui/Layout.luau`).
+
+**Niesprawdzone:** zakup w sklepie gwiazdkowym, okno wymiany, okno sąsiadów po kliku w gracza, dźwięki, lot gwiazdek, prawdziwy dotyk.
