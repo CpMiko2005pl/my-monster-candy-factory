@@ -251,6 +251,38 @@ function Fx.belt()
 	cue("belt")
 end
 
+-- Stars, trading and neighbors: each is a short cue behind its own minimum gap (minGap), so none can become a rattle.
+local function limited(name: string)
+	if rapid(name) then
+		cue(name)
+	end
+end
+
+function Fx.starLand()
+	limited("starLand")
+end
+
+function Fx.starBuy()
+	limited("starBuy")
+end
+
+function Fx.invite()
+	limited("invite")
+end
+
+function Fx.tradeDone()
+	cue("tradeDone")
+end
+
+-- A neighbor heart: received = a warm chime, sent = a small pop.
+function Fx.heart(received: boolean)
+	limited(if received then "heartGot" else "heartSent")
+end
+
+function Fx.firework()
+	limited("firework")
+end
+
 function Fx.click()
 	cue("click")
 end

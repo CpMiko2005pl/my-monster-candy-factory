@@ -12,12 +12,12 @@ export type Layer = { sound: string, volume: number?, speed: number?, delay: num
 
 local sounds: { [string]: Sound } = {
 	click = { id = 15675059323, name = "Roblox_UI_Bright_Click", author = "Roblox", bus = "effects", volume = 0.6 },
-	tick = { id = 15675032796, name = "Roblox_UI_Small_Click", author = "Roblox", bus = "effects", volume = 0.5 },
+	tick = { id = 15675032796, name = "Roblox_UI_Small_Click", author = "Roblox", bus = "effects", volume = 0.8 },
 	pop = { id = 15675055424, name = "Roblox_UI_Cute_Pop", author = "Roblox", bus = "effects", volume = 0.7 },
 	purchase = { id = 17208380755, name = "Roblox GUI - Purchase", author = "Roblox", bus = "effects", volume = 0.7 },
 	stinger = { id = 15675043410, name = "Roblox_UI_Tonal_Stinger", author = "Roblox", bus = "effects", volume = 0.7 },
-	coin = { id = 127645268874265, name = "CoinTransfer_01", author = "Roblox", bus = "effects", volume = 0.7 },
-	denied = { id = 17208353912, name = "Roblox GUI - Negative", author = "Roblox", bus = "effects", volume = 0.6 },
+	coin = { id = 127645268874265, name = "CoinTransfer_01", author = "Roblox", bus = "effects", volume = 0.4 },
+	denied = { id = 17208353912, name = "Roblox GUI - Negative", author = "Roblox", bus = "effects", volume = 0.8 },
 	notify = {
 		id = 17208361335,
 		name = "Roblox GUI - Notification High",
@@ -34,7 +34,7 @@ local sounds: { [string]: Sound } = {
 		name = "Roblox_UI_Loop_Calm_Music",
 		author = "Roblox",
 		bus = "music",
-		volume = 0.42,
+		volume = 0.25,
 		loop = true,
 	},
 	work = {
@@ -131,6 +131,34 @@ local cues: { [string]: { Layer } } = {
 		{ sound = "tick", speed = 1.3, volume = 0.7, delay = 0.2 },
 		{ sound = "tick", speed = 1.55, volume = 0.7, delay = 0.3 },
 	},
+	-- Stars, trading and neighbors (same sounds as above, new patterns); all rate limited in minGap.
+	starLand = {
+		{ sound = "tick", speed = 1.5, volume = 0.7 },
+		{ sound = "coin", speed = 1.6, volume = 0.5, delay = 0.03 },
+	},
+	starBuy = {
+		{ sound = "purchase", volume = 0.9 },
+		{ sound = "coin", speed = 1.3, volume = 0.8, delay = 0.08 },
+		{ sound = "stinger", speed = 1.3, volume = 0.5, delay = 0.2 },
+	},
+	invite = { { sound = "notify", speed = 1.15 }, { sound = "notify", speed = 1.45, volume = 0.8, delay = 0.18 } },
+	tradeDone = {
+		{ sound = "stinger", speed = 1.1 },
+		{ sound = "coin", delay = 0.1 },
+		{ sound = "hello", volume = 0.8, delay = 0.25 },
+	},
+	heartSent = {
+		{ sound = "pop", speed = 1.4, volume = 0.7 },
+		{ sound = "tick", speed = 1.8, volume = 0.6, delay = 0.09 },
+	},
+	heartGot = {
+		{ sound = "hello", speed = 1.5, volume = 0.6 },
+		{ sound = "pop", speed = 1.6, volume = 0.6, delay = 0.12 },
+	},
+	firework = {
+		{ sound = "whoosh", speed = 1.5, volume = 0.4 },
+		{ sound = "pop", speed = 0.8, volume = 0.5, delay = 0.35 },
+	},
 	belt = {
 		{ sound = "sweep", speed = 1.1 },
 		{ sound = "coin", delay = 0.12 },
@@ -166,5 +194,15 @@ return table.freeze({
 	feverMusicSpeed = 1.2,
 	feverMusicVolume = 1.15,
 	-- Shortest pause between two plays of one rapid cue, so a held button never becomes a siren.
-	minGap = { levelUp = 0.09, hit = 0.07, surprise = 0.2 },
+	minGap = {
+		levelUp = 0.22,
+		hit = 0.07,
+		surprise = 0.2,
+		starLand = 0.1,
+		starBuy = 0.2,
+		invite = 0.25,
+		heartSent = 0.25,
+		heartGot = 0.25,
+		firework = 0.25,
+	},
 })
