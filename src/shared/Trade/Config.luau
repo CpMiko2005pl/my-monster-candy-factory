@@ -15,6 +15,10 @@ return table.freeze({
 	maxPerItem = 999, -- most copies of one item in one offer
 	maxIdBytes = 32, -- longest accepted item id
 	journalCap = 30, -- trade ids kept in each profile (p.tradeLog)
+	ledgerStore = "CandyTrades_v1", -- DataStore with one trade index record per player
+	ledgerCap = 20, -- most unfinished trades kept in one player's index record
+	ledgerRetention = 2592000, -- seconds (30 days): older index entries are dropped on read
+	ledgerAttempts = 3, -- tries per ledger write before the caller gives up
 	tilePc = 88, -- item tile size in px on a big screen
 	tilePhone = 68, -- item tile size in px on a small screen
 	holdDelay = 0.35, -- press-and-hold on -/+ starts repeating after this

@@ -76,7 +76,7 @@ local function rootOf(player: Player): BasePart?
 	return nil
 end
 
-function Trade.start(progress: (Player) -> any?, save: ((Player, Player) -> boolean)?)
+function Trade.start(progress: (Player) -> any?, save: ((Player, Player) -> boolean)?, ledger: any?)
 	local net = storage:WaitForChild("Net", 30)
 	if not net then
 		warn("Trade: Net folder missing")
@@ -237,6 +237,19 @@ function Trade.start(progress: (Player) -> any?, save: ((Player, Player) -> bool
 				table.remove(p.tradeLog, 1)
 			end
 		end,
+		-- The durable ledger (Ledger.luau, wired by Runtime): a swap is committed there
+		-- before either wallet moves, and each side drops its entry after its own save.
+		commitTrade = if ledger
+			then function(tx: any)
+				local ok, done = pcall(ledger.commit, tx)
+				return ok and done == true
+			end
+			else nil,
+		forgetTrade = if ledger
+			then function(player: any, id: string)
+				pcall(ledger.done, player.UserId, { id })
+			end
+			else nil,
 		save = function(player: any, partner: any)
 			if save == nil then
 				return true -- no durable save wired: the regular autosave persists both wallets

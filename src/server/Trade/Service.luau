@@ -32,6 +32,8 @@ export type Deps = {
 	profile: ((player: any) -> any?)?,
 	journalHas: (player: any, id: string) -> boolean,
 	journalAdd: (player: any, id: string) -> (),
+	commitTrade: ((tx: any) -> boolean)?, -- durable ledger (Ledger.luau); absent = old in-memory swap only
+	forgetTrade: ((player: any, id: string) -> ())?, -- drops the id from that player's ledger index after a save
 	save: (player: any, partner: any) -> boolean,
 	newId: () -> string,
 	send: (player: any, kind: string, data: any) -> (),
@@ -180,6 +182,24 @@ function Service.new(deps: Deps)
 			close(session, "reasonChanged")
 			return
 		end
+		-- With a ledger, the committed tx is durable before either wallet moves. From
+		-- here on the trade only ever finishes forward: settle() at the next login
+		-- applies whatever a crash or a failed save left undone, exactly once.
+		local committed = false
+		if deps.commitTrade then
+			local tx = {
+				id = id,
+				a = deps.userId(a),
+				b = deps.userId(b),
+				aGives = Logic.copy(offerA),
+				bGives = Logic.copy(offerB),
+			}
+			if not deps.commitTrade(tx) then
+				close(session, "reasonSave")
+				return
+			end
+			committed = true
+		end
 		-- A leaving player loses API access before Runtime performs the final save.
 		local profile = deps.profile
 		local backups: { [any]: any } = {}
@@ -248,7 +268,10 @@ function Service.new(deps: Deps)
 			return true
 		end
 		if not moveOut(a, offerA) or not moveOut(b, offerB) or not moveIn(b, offerA) or not moveIn(a, offerB) then
-			close(session, "reasonChanged")
+			-- A committed tx is not undone by an in-memory failure either: the wallets
+			-- above are rolled back to the pre-trade state, the journals stay clean,
+			-- and settle() applies the tx at the next login of each side.
+			close(session, if committed then "reasonSave" else "reasonChanged")
 			return
 		end
 		deps.journalAdd(a, id)
@@ -256,7 +279,21 @@ function Service.new(deps: Deps)
 		-- Both saves can yield across another heartbeat or PlayerRemoving.
 		session.phase = "saving"
 		local savedA = deps.save(a, b)
-		local savedB = savedA and deps.save(b, a)
+		-- Without a ledger a failed first save must not persist the second wallet either.
+		local savedB = (savedA or committed) and deps.save(b, a)
+		if savedA and deps.forgetTrade then
+			deps.forgetTrade(a, id)
+		end
+		if savedB and deps.forgetTrade then
+			deps.forgetTrade(b, id)
+		end
+		if committed and (not savedA or not savedB) then
+			-- Never roll a committed trade back: whichever profile saved is final, the
+			-- other keeps its ledger entry and settles at its next login. The wallets
+			-- in memory already show the finished trade on both sides.
+			close(session, "reasonSave")
+			return
+		end
 		if not savedA or not savedB then
 			-- The journal keeps the id, so this trade can never be replayed; put the wallets back
 			-- and try to persist that too. What stays consistent is each profile on its own.

@@ -136,6 +136,8 @@
 
 ## W trakcie
 
+- Księga: trwały protokół wymiany (księga transakcji w osobnym DataStore, uzgadnianie przy wejściu) i wygasłe pary serc Sąsiadów; testy Straży do `tests/`.
+
 - Gwiazdki (tura 2): lot nagrody, droga do budki, podglądy i kamera.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
