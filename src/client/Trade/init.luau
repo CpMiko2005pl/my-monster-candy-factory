@@ -72,7 +72,7 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "TradeGui"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 8
+	gui.DisplayOrder = 35 -- modal like the quest panel (30): above CandyUI (20), below the loading veil (100)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local nearButton = button(gui, UDim2.fromOffset(210, 56), UDim2.new(0.5, -105, 1, -150), PINK)
@@ -93,8 +93,8 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 	-- Invitation card (also reused as the "waiting for an answer" card for the sender).
 	local card = Instance.new("Frame")
 	card.Name = "InviteCard"
-	card.AnchorPoint = Vector2.new(0.5, 0)
-	card.Position = UDim2.new(0.5, 0, 0, 172)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.42) -- centred, so a short phone screen never cuts it off
 	card.Size = UDim2.fromOffset(340, 164)
 	card.BackgroundColor3 = NAVY
 	card.BackgroundTransparency = 0.08
@@ -132,7 +132,7 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 	corner(window, 18)
 	local windowLimit = Instance.new("UISizeConstraint")
 	windowLimit.MaxSize = Vector2.new(720, 540)
-	windowLimit.MinSize = Vector2.new(330, 310)
+	windowLimit.MinSize = Vector2.new(330, 290)
 	windowLimit.Parent = window
 	local titleLabel = label(window, UDim2.new(1, -270, 0, 34), UDim2.fromOffset(12, 6), CREAM)
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -146,7 +146,7 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		local col = Instance.new("Frame")
 		col.Name = name
 		col.Position = UDim2.new(xScale, 6, 0, 46)
-		col.Size = UDim2.new(0.5, -12, 1, -196)
+		col.Size = UDim2.new(0.5, -12, 1, -190)
 		col.BackgroundColor3 = Color3.fromHex("3A3170")
 		col.ClipsDescendants = true
 		col.Parent = window
@@ -155,8 +155,8 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		local stars = label(col, UDim2.new(1, -12, 0, 22), UDim2.fromOffset(6, 28), GOLD)
 		stars.TextXAlignment = Enum.TextXAlignment.Left
 		local tiles = Instance.new("ScrollingFrame")
-		tiles.Position = UDim2.fromOffset(6, 52)
-		tiles.Size = UDim2.new(1, -12, 1, -58)
+		tiles.Position = UDim2.fromOffset(6, 50)
+		tiles.Size = UDim2.new(1, -12, 1, -54)
 		tiles.BackgroundTransparency = 1
 		tiles.BorderSizePixel = 0
 		tiles.ScrollBarThickness = 4
@@ -164,7 +164,7 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		tiles.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		tiles.Parent = col
 		local grid = Instance.new("UIGridLayout")
-		grid.CellSize = UDim2.fromOffset(62, 62)
+		grid.CellSize = UDim2.fromOffset(54, 54) -- still above the 44 px touch minimum
 		grid.CellPadding = UDim2.fromOffset(6, 6)
 		grid.Parent = tiles
 		return head, stars, tiles
