@@ -76,7 +76,7 @@ local function rootOf(player: Player): BasePart?
 	return nil
 end
 
-function Trade.start(progress: (Player) -> any?, save: ((Player) -> boolean)?)
+function Trade.start(progress: (Player) -> any?, save: ((Player, Player) -> boolean)?)
 	local net = storage:WaitForChild("Net", 30)
 	if not net then
 		warn("Trade: Net folder missing")
@@ -236,11 +236,11 @@ function Trade.start(progress: (Player) -> any?, save: ((Player) -> boolean)?)
 				table.remove(p.tradeLog, 1)
 			end
 		end,
-		save = function(player: any)
+		save = function(player: any, partner: any)
 			if save == nil then
 				return true -- no durable save wired: the regular autosave persists both wallets
 			end
-			local ok, done = pcall(save, player)
+			local ok, done = pcall(save, player, partner)
 			return ok and done == true
 		end,
 		newId = function()

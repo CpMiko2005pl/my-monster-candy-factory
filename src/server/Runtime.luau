@@ -441,10 +441,11 @@ function Runtime.start()
 	end
 	local trade = script.Parent:FindFirstChild("Trade") -- player trading, see docs/WYMIANA.md
 	if trade and trade:IsA("ModuleScript") then
-		require(trade).start(Runtime.progress, function(player: Player): boolean
+		require(trade).start(Runtime.progress, function(player: Player, partner: Player): boolean
 			-- A finished swap is saved at once for both players, durably, before anyone is told.
 			local e = entries[player]
-			return e ~= nil and e.session.state == "active" and Session.save(e.session, false, true)
+			local peer = entries[partner]
+			return e ~= nil and peer ~= nil and Session.save(e.session, false, true, peer.session)
 		end)
 	end
 	for i = 1, S.plots do

@@ -98,8 +98,8 @@ local function copyProfile(data: any)
 	return copy
 end
 
-function Session.save(s: Session, release: boolean, durable: boolean?): boolean
-	if s.state ~= "active" then
+function Session.save(s: Session, release: boolean, durable: boolean?, peer: Session?): boolean
+	if s.state ~= "active" or (peer and (peer == s or peer.state == "saving")) then
 		return false
 	end
 	s.state = "saving"
@@ -107,6 +107,11 @@ function Session.save(s: Session, release: boolean, durable: boolean?): boolean
 		s.data.offline = Offline.checkpoint(s.data.offline, s.now())
 	end
 	local snapshot = copyProfile(s.data)
+	-- The other wallet must not be spent or released while this write yields.
+	local held = if peer and peer.state == "active" then peer else nil
+	if held then
+		held.state = "saving"
+	end
 	local result, status = transact(s, function(old)
 		if not old or old.owner ~= s.token or old.expires <= s.now() then
 			return nil
@@ -116,6 +121,9 @@ function Session.save(s: Session, release: boolean, durable: boolean?): boolean
 		end
 		return { data = snapshot, owner = s.token, expires = s.now() + s.lease }
 	end, release or s.committingReceipt or durable)
+	if held then
+		held.state = "active"
+	end
 	if result and not release then
 		s.expires = result.expires
 	end

@@ -31,7 +31,7 @@ export type Deps = {
 	mark: (player: any) -> string, -- rebirths/world stamp: any change ends an open trade
 	journalHas: (player: any, id: string) -> boolean,
 	journalAdd: (player: any, id: string) -> (),
-	save: (player: any) -> boolean,
+	save: (player: any, partner: any) -> boolean,
 	newId: () -> string,
 	send: (player: any, kind: string, data: any) -> (),
 }
@@ -243,14 +243,14 @@ function Service.new(deps: Deps)
 		deps.journalAdd(b, id)
 		-- Both saves can yield across another heartbeat or PlayerRemoving.
 		session.phase = "saving"
-		local savedA = deps.save(a)
-		local savedB = savedA and deps.save(b)
+		local savedA = deps.save(a, b)
+		local savedB = savedA and deps.save(b, a)
 		if not savedA or not savedB then
 			-- The journal keeps the id, so this trade can never be replayed; put the wallets back
 			-- and try to persist that too. What stays consistent is each profile on its own.
 			rollback()
-			deps.save(a)
-			deps.save(b)
+			deps.save(a, b)
+			deps.save(b, a)
 			close(session, "reasonSave")
 			return
 		end
