@@ -3,9 +3,13 @@ local players = game:GetService("Players")
 local client = script.Parent.Parent
 local Scope = require(client.App.Scope)
 local A = require(client.Ui.Art)
+local Layout = require(client.Ui.Layout)
+local run = game:GetService("RunService")
+local guiService = game:GetService("GuiService")
 local Language = require(client.Language)
 local text = require(game:GetService("ReplicatedStorage").Shared.Stars.Text)
 local World = { stall = Vector3.new(-33, 0, -6.5) }
+local SIGN_LIFT, SIGN_LIFT_MIN = 5.8, 3.4 -- studs above the counter: normal height and the lowest it slides to
 local V = Vector3.new
 local function part(parent: Instance, cf: CFrame, size: Vector3, color: Color3, ball: boolean?)
 	local p = Instance.new("Part")
@@ -166,7 +170,7 @@ function World.start(gui: PlayerGui, open: () -> ())
 	local sign = Instance.new("BillboardGui")
 	sign.Name = "StarStore"
 	sign.Adornee = counter
-	sign.StudsOffsetWorldSpace = V(0, 5.8, 0)
+	sign.StudsOffsetWorldSpace = V(0, SIGN_LIFT, 0)
 	sign.Size = UDim2.fromOffset(168, 48)
 	sign.MaxDistance = 42
 	sign.AlwaysOnTop = true
@@ -193,6 +197,38 @@ function World.start(gui: PlayerGui, open: () -> ())
 	translate()
 	scope.listen(Language.changed, translate)
 	scope.listen(button.Activated, open)
+	-- On a phone the sign stays smaller and slides down the booth while it would cover the mission card.
+	local lift = SIGN_LIFT
+	scope.listen(run.PreRender, function(dt: number)
+		local camera = workspace.CurrentCamera
+		if not camera or (counter.Position - camera.CFrame.Position).Magnitude > sign.MaxDistance + 6 then
+			return
+		end
+		local view = camera.ViewportSize
+		local inset = guiService:GetGuiInset()
+		local map = Layout.compute(view.X, view.Y - inset.Y)
+		local w, h = if map.phone then 150 else 168, if map.phone then 44 else 48
+		if sign.Size.X.Offset ~= w then
+			sign.Size = UDim2.fromOffset(w, h)
+		end
+		local card = map.mission
+		local want = SIGN_LIFT
+		while want > SIGN_LIFT_MIN do
+			local point, on = camera:WorldToViewportPoint(counter.Position + V(0, want, 0))
+			if
+				not on
+				or not Layout.overlaps(
+					{ x = point.X - w / 2, y = point.Y - h / 2, w = w, h = h },
+					{ x = card.x, y = card.y + inset.Y - 4, w = card.w, h = card.h + 8 }
+				)
+			then
+				break
+			end
+			want -= 0.3
+		end
+		lift += math.clamp(want - lift, -dt * 12, dt * 12)
+		sign.StudsOffsetWorldSpace = V(0, lift, 0)
+	end)
 	scope.add(function()
 		booth:Destroy()
 		sign:Destroy()
