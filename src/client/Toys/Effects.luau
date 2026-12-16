@@ -81,7 +81,13 @@ function Effects.announce(kind: string)
 end
 
 -- A floating label over a toy for `seconds`: tells a child what to do with it. Returns a remover.
+local hideCurrent: (() -> ())? = nil -- one label on the whole screen: the newest replaces the older
+
 function Effects.hint(at: Vector3, key: string, seconds: number): () -> ()
+	if hideCurrent then
+		hideCurrent()
+		hideCurrent = nil
+	end
 	local player = Players.LocalPlayer
 	local gui = player and player:FindFirstChildOfClass("PlayerGui")
 	if not gui then
@@ -101,10 +107,10 @@ function Effects.hint(at: Vector3, key: string, seconds: number): () -> ()
 	board.Name = "ToyHint"
 	board.Adornee = anchor
 	board.AlwaysOnTop = false
-	-- part studs, part pixels: readable up close and far away, never a wall over a phone screen
-	board.Size = UDim2.new(4, 80, 0.8, 16)
+	-- part studs, part pixels: small, readable up close, never a wall over a phone screen
+	board.Size = UDim2.new(3, 70, 0.5, 16)
 	board.StudsOffset = Vector3.zero
-	board.MaxDistance = 90
+	board.MaxDistance = 42 -- only close up: from far away two labels would pile onto each other
 	board.Parent = gui
 	local pill = Instance.new("TextLabel")
 	pill.Size = UDim2.fromScale(1, 1)
@@ -112,6 +118,10 @@ function Effects.hint(at: Vector3, key: string, seconds: number): () -> ()
 	pill.BackgroundTransparency = 0.1
 	pill.TextColor3 = Color3.fromHex("FFF1DC")
 	pill.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = 18
+	cap.MinTextSize = 8
+	cap.Parent = pill
 	local text = Effects.text(key)
 	pill.Text = text
 	pill.Font = Language.font(text)
@@ -132,25 +142,26 @@ function Effects.hint(at: Vector3, key: string, seconds: number): () -> ()
 	stroke.Parent = pill
 	local alive = true
 	local started = os.clock()
+	local function remove()
+		if alive then
+			alive = false
+			board:Destroy()
+			anchor:Destroy()
+			if hideCurrent == remove then
+				hideCurrent = nil
+			end
+		end
+	end
+	hideCurrent = remove
 	task.spawn(function()
 		-- a gentle bob, about once per second (no flashing)
 		while alive and os.clock() - started < seconds do
 			board.StudsOffset = Vector3.new(0, 0.5 * math.abs(math.sin((os.clock() - started) * 3)), 0)
 			task.wait(1 / 20)
 		end
-		if alive then
-			alive = false
-			board:Destroy()
-			anchor:Destroy()
-		end
+		remove()
 	end)
-	return function()
-		if alive then
-			alive = false
-			board:Destroy()
-			anchor:Destroy()
-		end
-	end
+	return remove
 end
 
 return Effects
