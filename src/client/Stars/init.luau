@@ -113,7 +113,7 @@ return function(gui: PlayerGui, net: any)
 		end
 	end
 	local function draw()
-		local size = shade.AbsoluteSize
+		local size = hud.AbsoluteSize
 		local map = Layout.compute(size.X, size.Y)
 		local x, buttonY = map.pets.x + map.pets.w + 10, map.pets.y + 6
 		-- Neighbors reserves two 132 x 48 buttons around the vertical midpoint.
@@ -121,7 +121,7 @@ return function(gui: PlayerGui, net: any)
 			x = 148
 		end
 		toggle.Position = UDim2.fromOffset(x, buttonY)
-		if not shop.Enabled or size.X < 200 then
+		if (not shop.Enabled and not toggle.Visible) or size.X < 200 then
 			return
 		end
 		if dimensions == size and language == Language.get() then
@@ -134,6 +134,7 @@ return function(gui: PlayerGui, net: any)
 		shade:ClearAllChildren()
 		local w, h = math.min(660, size.X - 18), math.min(432, size.Y - 12)
 		local panel = A.box(shade, "Panel", (size.X - w) / 2, (size.Y - h) / 2, w, h, A.cream, 20)
+		panel.Visible = false
 		A.stroke(panel, A.ink, 3)
 		local compact = h < 300
 		local top = if compact then 70 else 80
@@ -158,7 +159,14 @@ return function(gui: PlayerGui, net: any)
 		local cw = math.floor((w - 16) / cols)
 		local rh = math.max(48, math.floor((h - top - 6) / rows))
 		list.CanvasSize = UDim2.fromOffset(0, rh * rows)
+		-- Prepare two cards per frame, usually before the first visit.
 		for i, id in ids do
+			if i % 2 == 1 then
+				task.wait()
+				if not panel.Parent then
+					return
+				end
+			end
 			local item = C.items[id]
 			local card = A.box(
 				list,
@@ -196,6 +204,7 @@ return function(gui: PlayerGui, net: any)
 			end)
 		end
 		updatePrices()
+		panel.Visible = true
 	end
 	local queued = false
 	local function redraw()
@@ -215,7 +224,7 @@ return function(gui: PlayerGui, net: any)
 		draw()
 	end
 	toggle.Activated:Connect(open)
-	scope.listen(shade:GetPropertyChangedSignal("AbsoluteSize"), draw)
+	scope.listen(hud:GetPropertyChangedSignal("AbsoluteSize"), draw)
 	scope.listen(Language.changed, draw)
 	local last = player:GetAttribute("Stars")
 	local function refresh()
