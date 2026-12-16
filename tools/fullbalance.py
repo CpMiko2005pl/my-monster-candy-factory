@@ -171,6 +171,8 @@ def load_config():
     return dict(
         purchases=data,
         feature=feature,
+        stars=dict(luau_numbers(read("Stars", "Config.luau")),
+                   prices={k: int(v) for k, v in re.findall(r"(\w+) = \{ price = (\d+), tradeable = false", read("Stars", "Config.luau"))}),
         feed=luau_numbers(read("Feed", "Config.luau")),
         recipes=recipes,
         pets=dict(bonus=float(re.search(r"bonus = ([\d.]+)", pets).group(1)),
@@ -226,6 +228,9 @@ class Player:
     def __init__(self, cfg, kind, seed, floor="keep"):
         self.cfg, self.kind, self.style = cfg, kind, PROFILES[kind]
         self.rnd = random.Random(seed)
+        self.star_rng = random.Random(seed + 500)
+        self.star_items = set()
+        self.stars = self.stars10 = self.feeds = 0
         self.items = cfg["purchases"]["purchases"]
         self.r = cfg["purchases"]["rebirth"]
         self.f = cfg["feature"]
@@ -435,6 +440,21 @@ class Player:
             m["done"] = math.floor(m["done"] / m["goal"] * goal)
             m["goal"] = goal
 
+    def award_star(self, source):
+        cfg = self.cfg["stars"]
+        if cfg.get("disabled"):
+            return
+        self.stars += cfg[source]
+        self.feeds += int(source == "feed")
+        if self.clock <= 600:
+            self.stars10 += cfg[source]
+        for item, price in cfg["prices"].items():
+            if item not in self.star_items:
+                if self.stars >= price:
+                    self.stars -= price
+                    self.star_items.add(item)
+                break
+
     def click_and_surprise(self, dt):
         """Taps (progress of tap and Frenzy cards) and surprises caught by the average player of this profile."""
         c, st, f = self.cfg["clicks"], self.style, self.frenzy
@@ -463,6 +483,8 @@ class Player:
             self.next_surprise += self.rnd.uniform(sc["minGap"], sc["maxGap"])
             if self.rnd.random() < self.style["catch"]:
                 self.mission_event("catch", 1)
+                if self.star_rng.choice(sc["kinds"]) == "Gourmet":
+                    self.award_star("gourmet")
         self.mission_event("online", dt)
 
     def gourmet_species(self):
@@ -586,11 +608,14 @@ class Player:
                 self.fill = min(self.fill + dt / self.fx["fillMult"], fd["salesShare"] * f["fillSeconds"])
                 if self.fill >= fd["salesShare"] * f["fillSeconds"] - 1e-9:
                     if self.feed_at is None:
-                        taps = (1 - fd["salesShare"]) * f["fillSeconds"] / fd["perTapSeconds"]
+                        taps = (1 - fd["salesShare"]) * f["fillSeconds"] / (fd["perTapSeconds"] + (self.cfg["stars"]["scoopSeconds"] if "scoop" in self.star_items else 0))
                         speed = min(fd["maxTapsPerSecond"], max(2.0, st["taps"]))
                         self.feed_at = t + st["visit"] / 2 + 3 * self.walk() + taps / speed
                     if t >= self.feed_at:
                         self.fill, self.feed_at = 0.0, None
+                        self.award_star("feed")
+                        if self.star_rng.random() < st["catch"]:
+                            self.award_star("catch")
                         self.rain_end = max(t, self.rain_end) + f["rainSeconds"] + self.fx["rainSecondsAdd"]
             if self.machines and (self.next_order is None or t >= self.next_order):
                 if self.next_order is not None and self.rnd.random() < st["tips"]:
@@ -808,6 +833,20 @@ def main():
     print("Najwieksza liczba po 50 rebirth: %s %.3g = %.2g%% z 2^53" % (biggest[0], biggest[1], biggest[1] / MAX_INT * 100))
 
     bad = []
+    # Turbo increases the payout ceiling, never the minting budget. The base model already spends it.
+    sc = cfg["surprises"]
+    boosted = dict(sc, seconds={k: v + (0 if k == "Pinata" else cfg["stars"]["turboSeconds"]) for k, v in sc["seconds"].items()})
+    if surprise_extra(boosted) != surprise_extra(sc):
+        bad.append("Recalculate surprise income for Turbo")
+    baseline = dict(cfg, stars=dict(cfg["stars"], disabled=True))
+    active = results["active"]
+    base = [run_player(baseline, "active", s, args.runs, args.quote_floor) for s in range(args.seeds)]
+    speed = 1 - sum(sum(p.runs) for p in active) / sum(sum(p.runs) for p in base)
+    print("Gwiazdki: %.1f / 10 min, karmienie co %.1f min, pierwsze bez ulepszen %.1f min, skrocenie wszystkich %.2f%%" % (
+        sum(p.stars10 for p in active) / len(active), sum(p.clock for p in active) / max(1, sum(p.feeds for p in active)) / 60,
+        sum(p.runs[0] for p in base) / len(base), speed * 100))
+    if speed > 0.10:
+        bad.append("Stars accelerate rebirth by more than 10%")
 
     def table(kind):
         rows = []

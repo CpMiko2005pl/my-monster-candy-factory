@@ -4,6 +4,8 @@
 -- the soak divides them by 1500, which is fine for saves and money but useless for how the game feels.
 -- Usage: lune run tests/kids/Run.luau <bot> <seed> [minutes]   (bot: klikacz|ulepszacz|zbieracz|roztargniony|maluch)
 -- Prints one JSON line: summary plus a timeline sample every 30 s of game time.
+local Stars = require("../../src/shared/Stars/Config")
+local Feed = require("../../src/shared/Feed/Logic")
 local Harness = require("../abuse_harness")
 local Levels = require("../../src/shared/Levels")
 local Economy = require("../../src/shared/Economy")
@@ -560,6 +562,11 @@ local function stepFeed(): boolean
 		feeding.phase = "feed"
 	elseif feeding.phase == "feed" then
 		if phase ~= "feed" then
+			if phase == "catch" then
+				local x, z = Feed.candyXZ(1)
+				player.root.Position = Vector3.new(x, 3, z)
+				w.fire(player, "FeedCatch", 1)
+			end
 			w.stand(player, w.away())
 			feeding = { phase = "back", at = now() + plazaTime() }
 			readMessages()
@@ -664,6 +671,14 @@ while now() < END do
 		absentTotal += DT
 		continue
 	end
+	for _, id in { "scoop", "magnet", "turbo" } do
+		if not prog.items[id] then
+			if prog.stars >= Stars.items[id].price then
+				w.fire(player, "StarBuy", id)
+			end
+			break
+		end
+	end
 	if stepFeed() then
 		continue
 	end
@@ -716,6 +731,8 @@ stats.beltAt = math.floor(stats.beltAt)
 stats.rebirthAt = math.floor(stats.rebirthAt)
 stats.finalCount = prog and prog.count or 0
 stats.finalLevels = levels
+stats.earned = prog and prog.starsEarned or 0
+stats.spent = stats.earned - (prog and prog.stars or 0)
 stats.finalCoins = prog and math.floor(prog.coins) or 0
 stats.finalPile = prog and math.floor(prog.pile) or 0
 stats.finalRebirths = prog and prog.rebirths or 0

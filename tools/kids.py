@@ -168,7 +168,8 @@ def main():
         print(
             f"{bot}: belt={fmt_min(s['belt'][0])} rebirth={fmt_min(s['rebirth'][0])} "
             f"maxGap={s['max_gap']:.0f}s stuck={s['stuck']:.0f}s stuckRuns={s['stuck_runs']} "
-            f"novelties={s['novelties']:.0f}"
+            f"novelties={s['novelties']:.0f} "
+            f"stars={med([r['earned'] for r in runs])} spent={med([r['spent'] for r in runs])}"
         )
     text = tables(summaries, args.seeds, args.minutes)
     print()
