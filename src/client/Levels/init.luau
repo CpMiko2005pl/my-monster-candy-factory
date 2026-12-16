@@ -17,6 +17,7 @@ local W = require(script.Widgets)
 local Panel = require(script.Panel)
 local Pads = require(script.Pads)
 local Signs = require(script.Signs)
+local UiLayout = require(client.Ui.Layout)
 local interval = S.cooldowns.LevelUp * 1.35
 
 local function progress(m: Model)
@@ -114,6 +115,7 @@ return function(gui: PlayerGui, net: any)
 		viewport:Destroy()
 	end)
 	local reserved = {}
+	local insetNow, seen, live = Vector2.zero, -1, {}
 	local function layout()
 		local hud = hudLayout.compute(entry.AbsoluteSize.X, entry.AbsoluteSize.Y)
 		local rect = hud.upgrade
@@ -121,6 +123,7 @@ return function(gui: PlayerGui, net: any)
 		open.Size = UDim2.fromOffset(rect.w, rect.h)
 		local inset = entry.AbsolutePosition - viewport.AbsolutePosition
 		reserved = Layout.reserve(hud, inset.X, inset.Y)
+		insetNow, seen = inset, -1
 	end
 	layout()
 	scope.listen(entry:GetPropertyChangedSignal("AbsoluteSize"), layout)
@@ -287,6 +290,7 @@ return function(gui: PlayerGui, net: any)
 		group.listen(m.ChildRemoved, refresh)
 		local elapsed = 0
 		local used = {}
+		local forTabs = {}
 		group.listen(run.PreRender, function(dt)
 			elapsed += dt
 			if elapsed < (if Quality.level == 1 then 1 / 20 else 1 / 40) and not dirty then
@@ -308,9 +312,21 @@ return function(gui: PlayerGui, net: any)
 				for _, zone in reserved do
 					table.insert(used, zone)
 				end
+				if seen ~= UiLayout.version then
+					seen, live = UiLayout.version, Layout.transient(insetNow.X, insetNow.Y)
+				end
+				for _, zone in live do
+					table.insert(used, zone)
+				end
 				local hidden = screen.Enabled or not reachable
 				pads(camera, used, player:GetAttribute("Coins") or 0, hidden)
-				step(camera, used, hidden)
+				table.clear(forTabs)
+				for _, zone in used do
+					if not Layout.soft[zone] then
+						table.insert(forTabs, zone)
+					end
+				end
+				step(camera, forTabs, hidden)
 			end
 		end)
 		group.add(function()

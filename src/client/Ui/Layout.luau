@@ -86,7 +86,15 @@ type Map = typeof(Layout.compute(0, 0))
 
 -- Rectangles that modules show only now and then (the feeding bar, the visiting pills). Offers keep out of them.
 Layout.reserved = {} :: { [string]: Rect }
+Layout.version = 0 -- changes whenever a reservation changes, so users can cache what they derive from it
 function Layout.reserve(key: string, zone: Rect?)
+	local old = Layout.reserved[key]
+	if
+		old ~= zone
+		and not (old and zone and old.x == zone.x and old.y == zone.y and old.w == zone.w and old.h == zone.h)
+	then
+		Layout.version += 1
+	end
 	Layout.reserved[key] = zone
 end
 

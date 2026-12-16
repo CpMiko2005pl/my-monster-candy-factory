@@ -10,6 +10,10 @@ function Layout.free(used: { Rect }, r: Rect)
 	end
 	return true
 end
+-- Zones that the price offers avoid but the tabs beside the machines may brush on a phone (the small left row of
+-- stars and neighbors lies in the band where those tabs go; the buttons stay above them by display order).
+Layout.soft = setmetatable({}, { __mode = "k" }) :: { [Rect]: boolean }
+
 function Layout.reserve(hud: any, x: number, y: number): { Rect }
 	local used = {}
 	local width = hud.jump.x + hud.jump.w
@@ -32,21 +36,25 @@ function Layout.reserve(hud: any, x: number, y: number): { Rect }
 		}
 	do
 		local zone = hud[key]
-		-- On a phone the small left row (stars, neighbors) lies in the band where the tabs beside the machines go.
-		-- Tabs there stay under the buttons (lower display order), so they keep their room.
+		local placed = { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h }
 		if hud.phone and (key == "stars" or key == "social") then
-			continue
+			Layout.soft[placed] = true
 		end
-		table.insert(used, { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h })
-	end
-	-- what other modules show right now (feeding bar, plaza sign, tap hint, visiting pills)
-	for key, zone in UiLayout.reserved do
-		if key == "hint" or key == "sign" then
-			continue -- floating hints give way to the tabs, never the other way round
-		end
-		table.insert(used, { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h })
+		table.insert(used, placed)
 	end
 	return used
+end
+
+-- What other modules show right now (feeding bar and button, visiting pills), moved into the same space as `reserve`.
+-- The floating hints (tap hint, plaza sign) give way to the tabs, never the other way round.
+function Layout.transient(x: number, y: number): { Rect }
+	local list = {}
+	for key, zone in UiLayout.reserved do
+		if key ~= "hint" and key ~= "sign" then
+			table.insert(list, { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h })
+		end
+	end
+	return list
 end
 
 -- Slide along obstacle edges to keep the tether short and the avatar visible.

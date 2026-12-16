@@ -1,7 +1,12 @@
 --!strict
 local layout = require("../src/client/Levels/Layout")
 local hud = require("../src/client/Ui/Layout")
-local phone = layout.reserve(hud.compute(705, 280), 47, 58)
+local phone = {}
+for _, zone in layout.reserve(hud.compute(705, 280), 47, 58) do
+	if not layout.soft[zone] then -- tabs may brush the small left row on a phone (see Levels/Layout)
+		table.insert(phone, zone)
+	end
+end
 table.insert(phone, { x = 330, y = 65, w = 150, h = 122 })
 for _, x in { 330, 400 } do
 	local sign = { x = x, y = 157, w = 154, h = 68 }
