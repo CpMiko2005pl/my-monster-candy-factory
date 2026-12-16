@@ -32,6 +32,11 @@ function Layout.reserve(hud: any, x: number, y: number): { Rect }
 		}
 	do
 		local zone = hud[key]
+		-- On a phone the small left row (stars, neighbors) lies in the band where the tabs beside the machines go.
+		-- Tabs there stay under the buttons (lower display order), so they keep their room.
+		if hud.phone and (key == "stars" or key == "social") then
+			continue
+		end
 		table.insert(used, { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h })
 	end
 	-- what other modules show right now (feeding bar, plaza sign, tap hint, visiting pills)

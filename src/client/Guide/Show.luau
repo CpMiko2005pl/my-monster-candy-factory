@@ -30,24 +30,19 @@ local function bounds(machine: Model): { center: Vector3, size: Vector3 }?
 	return nil
 end
 
-function Show.play(machine: Model): boolean
+-- Back off to `far` studs from `center` for a moment, looking at it.
+function Show.at(center: Vector3, far: number): boolean
 	local camera = workspace.CurrentCamera
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if running or not camera or not humanoid or camera.CameraType ~= Enum.CameraType.Custom then
 		return false
 	end
-	local box = bounds(machine)
-	if not box then
-		return false
-	end
-	local center, size = box.center, box.size
 	local home = camera.CFrame
 	local toward = Vector3.new(home.Position.X - center.X, 0, home.Position.Z - center.Z)
 	if toward.Magnitude < 1 then
 		toward = Vector3.new(0, 0, 1)
 	end
-	local far = math.clamp(math.max(size.X, size.Y, size.Z) * 2.6, 22, 40)
 	local goal = CFrame.lookAt(center + toward.Unit * far + Vector3.new(0, far * 0.4, 0), center)
 	local fov = camera.FieldOfView
 	running = true
@@ -88,6 +83,14 @@ function Show.play(machine: Model): boolean
 		end
 	end)
 	return true
+end
+
+function Show.play(machine: Model): boolean
+	local box = bounds(machine)
+	if not box then
+		return false
+	end
+	return Show.at(box.center, math.clamp(math.max(box.size.X, box.size.Y, box.size.Z) * 2.6, 22, 40))
 end
 
 return Show

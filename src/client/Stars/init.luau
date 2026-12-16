@@ -126,6 +126,7 @@ return function(gui: PlayerGui, net: any)
 		local size = hud.AbsoluteSize
 		local map = Layout.compute(size.X, size.Y)
 		toggle.Position = UDim2.fromOffset(map.stars.x, map.stars.y)
+		toggle.Size = UDim2.fromOffset(map.stars.w, map.stars.h)
 		if (not shop.Enabled and not toggle.Visible) or size.X < 200 then
 			return
 		end

@@ -154,6 +154,7 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 	-- The way to the plaza: a sign over the Glutton and arrows from the player while he waits for food or candy rain.
 	local road = Guide.road.new(phase)
 	local firstShown = false
+	local framed = false
 	local lastGo = -9
 
 	local function throwCandy()
@@ -230,6 +231,12 @@ function Feed.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) -
 		if p == "feed" and not firstShown then
 			firstShown = true
 			Juice.banner(GuideText.get(Language.get(), "first"), GOLD)
+		end
+		-- once per feeding, when the player reaches the plaza: the camera backs off so the Glutton fills the view
+		if p == "fill" then
+			framed = false
+		elseif near and not framed and Guide.show.at(Vector3.new(0, 16, 0), 62) then
+			framed = true
 		end
 		button.Visible = p == "feed"
 		button.Text = if near then t("feedMe") else t("goPlaza")

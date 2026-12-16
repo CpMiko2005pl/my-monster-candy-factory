@@ -39,12 +39,13 @@ function Layout.compute(width: number, height: number)
 	-- Left row to the right of the pets button, under the event pill: stars, then neighbors (home and heart take the
 	-- neighbors slot while visiting). One place for each, so nothing lands on the other.
 	local rowY = math.max(pets.y + 6, rain.y + rain.h + 4)
-	local stars = rect(pets.x + pets.w + 10, rowY, 66, 46)
+	local stars = rect(pets.x + pets.w + 10, rowY, if phone then 56 else 66, 46)
 	local socialX = stars.x + stars.w + 6
-	-- on a very narrow phone the pill shrinks to a heart so it stays clear of the character
-	local socialW = math.clamp(math.floor(w * 0.4) - 6 - socialX, 44, if phone then 100 else 132)
-	local social = rect(socialX, rowY, socialW, if phone then 44 else 48)
-	local socialHeart = rect(social.x + social.w + 6, rowY, if phone then 44 else 52, social.h)
+	-- On a phone the neighbors button is just a heart (44 px), so floating tabs next to the machines keep their room;
+	-- while visiting, the wide "back home" pill and the heart take its place (`socialWide`, `socialHeart`).
+	local social = rect(socialX, rowY, if phone then 44 else 132, if phone then 44 else 48)
+	local socialWide = rect(socialX, rowY, if phone then 92 else 132, social.h)
+	local socialHeart = rect(socialWide.x + socialWide.w + 6, rowY, if phone then 44 else 52, social.h)
 	-- Glutton feeding: the shared belly bar below the event row, the big button above the combo bar.
 	local feedW = math.min(if phone then 248 else 320, math.max(1, w - 2 * (stars.x + 4)))
 	local feed = rect((w - feedW) / 2, event.y + event.h + 6, feedW, if phone then 56 else 64)
@@ -64,6 +65,7 @@ function Layout.compute(width: number, height: number)
 		pets = pets,
 		stars = stars,
 		social = social,
+		socialWide = socialWide,
 		socialHeart = socialHeart,
 		feed = feed,
 		feedButton = feedButton,
@@ -94,7 +96,13 @@ function Layout.slide(map: Map, box: Rect, width: number): Rect
 	local out = box
 	for _ = 1, 4 do
 		local moved = false
-		for _, zone in Layout.fixed(map) do
+		local zones = Layout.fixed(map)
+		for key, zone in Layout.reserved do
+			if key ~= "hint" then
+				table.insert(zones, zone)
+			end
+		end
+		for _, zone in zones do
 			if Layout.overlaps(out, zone) then
 				local x = if zone.x + zone.w / 2 < width / 2 then zone.x + zone.w + 6 else zone.x - out.w - 6
 				out = { x = math.clamp(x, 0, math.max(0, width - out.w)), y = out.y, w = out.w, h = out.h }

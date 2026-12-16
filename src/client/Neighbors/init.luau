@@ -107,14 +107,14 @@ function Neighbors.start()
 	-- The slots come from Ui/Layout (left row, right of the stars button); the heart sits beside the home pill.
 	local function place()
 		local map = Layout.compute(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
-		local a, b = map.social, map.socialHeart
-		for _, button in { openButton, homeButton } do
-			button.Position = UDim2.fromOffset(a.x, a.y)
-			button.Size = UDim2.fromOffset(a.w, a.h)
-		end
+		local a, w, b = map.social, map.socialWide, map.socialHeart
+		openButton.Position = UDim2.fromOffset(a.x, a.y)
+		openButton.Size = UDim2.fromOffset(a.w, a.h)
+		homeButton.Position = UDim2.fromOffset(w.x, w.y)
+		homeButton.Size = UDim2.fromOffset(w.w, w.h)
 		heartButton.Position = UDim2.fromOffset(b.x, b.y)
 		heartButton.Size = UDim2.fromOffset(b.w, b.h)
-		Layout.reserve("social", if openButton.Visible then a else nil)
+		Layout.reserve("social", if homeButton.Visible then w else nil)
 		Layout.reserve("socialHeart", if heartButton.Visible then b else nil)
 		openButton.Text = if a.w < 90 then "♥" else "♥ " .. t("neighbors")
 	end
