@@ -11,6 +11,8 @@ local Logic = require(shared:WaitForChild("Feed"):WaitForChild("Logic"))
 local Guard = require(script.Parent.Guard)
 local Service = require(script.Service)
 
+local Stars = require(script.Parent.Stars)
+local StarConfig = require(shared.Stars.Config)
 local Feed = {}
 
 -- paid party budget lives in Surprises; read lazily so a missing module pays 0 instead of crashing.
@@ -66,6 +68,12 @@ function Feed.start(progress: (Player) -> any?, production: any, announceRain: (
 
 	service = Service.new({
 		now = os.clock,
+		bonus = function(player: any)
+			return if progress(player).items.scoop then StarConfig.scoopSeconds else 0
+		end,
+		reward = function(player: any, reason: string)
+			Stars.add(player, StarConfig.rewards[reason], reason)
+		end,
 		allowed = function(player: any)
 			local root = rootOf(player)
 			if not root or not progress(player) then
@@ -89,7 +97,7 @@ function Feed.start(progress: (Player) -> any?, production: any, announceRain: (
 			end
 			local x, z = Logic.candyXZ(candyId)
 			local dx, dz = root.Position.X - x, root.Position.Z - z
-			return math.sqrt(dx * dx + dz * dz)
+			return math.sqrt(dx * dx + dz * dz) - (if progress(player).items.magnet then StarConfig.magnetRadius else 0)
 		end,
 		rate = function(player: any)
 			local income = player:GetAttribute("Income")

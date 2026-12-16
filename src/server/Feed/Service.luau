@@ -9,6 +9,8 @@ local Config = if script
 
 export type Deps = {
 	now: () -> number,
+	bonus: ((any) -> number)?,
+	reward: ((any, string) -> ())?,
 	allowed: (player: any) -> boolean, -- session active, alive, near the plaza
 	fill: () -> number, -- belly fill 0..1, before this tap
 	feed: (amountSeconds: number) -> boolean, -- adds to the belly, true when it just became full
@@ -53,7 +55,13 @@ function Service.new(deps: Deps)
 			return 0, nil
 		end
 		Logic.record(state, player, accepted)
-		if deps.feed(accepted * Config.perTapSeconds) then
+		local extra = if deps.bonus then deps.bonus(player) else 0
+		if deps.feed(accepted * (Config.perTapSeconds + extra)) then
+			if deps.reward then
+				for _, helper in Logic.helpers(state) do
+					deps.reward(helper, "feed")
+				end
+			end
 			local who = names(Logic.helpers(state))
 			Logic.startCatch(state, now)
 			return accepted, who
@@ -71,6 +79,9 @@ function Service.new(deps: Deps)
 		end
 		if not Logic.claim(state, player, candyId, deps.now()) then
 			return 0
+		end
+		if deps.reward then
+			deps.reward(player, "catch")
 		end
 		return deps.payParty(player, Logic.rewardCap(deps.rate(player)))
 	end

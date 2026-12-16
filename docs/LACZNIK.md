@@ -50,3 +50,7 @@ Klient → serwer (RemoteEvent, każdy przez Guard, bez odpowiedzi; skutek wida�
 
 ## Zabawki (Zabawki, docs/ZABAWKI.md)
 - Klient → serwer `Toy`(rodzaj, numer): `"garden"` 1–5 (krzaczek w ogródku), `"lever"` 1 (dźwignia turbo). Guard (`Toys/Config.request.gap`), właściciel, zakup, odległość i dojrzałość sprawdza `src/server/Toys`. Serwer dopisuje sekundy dochodu do `Coins`, bez odpowiedzi. Zabawki bez nagrody (zjeżdżalnia, dzwon, pomocnicy) nic nie wysyłają.
+
+## Cukrowe Gwiazdki
+- Serwer ustawia na graczu Stars (saldo), StarsEarned (suma nagród za grę), Star_<id> (liczba posiadanych sztuk).
+- Klient wysyła StarBuy(id) przez Guard co najmniej 0,4 s od poprzedniego żądania. Serwer sprawdza właściciela, życie, zasięg wyspy, sesję, cenę i brak przedmiotu. Sklep działa także z HUD.

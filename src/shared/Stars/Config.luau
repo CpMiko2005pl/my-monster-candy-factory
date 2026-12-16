@@ -12,5 +12,10 @@ local items: { [string]: { price: number, tradeable: boolean } } = {
 return {
 	items = items,
 	rewards = { feed = 5, catch = 1, gourmet = 1 },
+	cooldown = 0.4,
+	islandRadius = 184,
+	scoopSeconds = 1,
+	magnetRadius = 4,
+	turboSeconds = 1,
 	limit = 2 ^ 53 - 1,
 }

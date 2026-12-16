@@ -1,6 +1,8 @@
 --!strict
 local shared = game:GetService("ReplicatedStorage").Shared.Surprises
 local C = require(shared.Config)
+local Stars = require(script.Parent.Stars)
+local StarConfig = require(shared.Parent.Stars.Config)
 local position = require(shared.Path)
 local nextTime = require(script.Calendar)
 local Net = require(script.Parent.Net)
@@ -77,7 +79,11 @@ local function finish(player: Player, s: any, v: any)
 		and p.rebirths == s.rebirths
 	then
 		local key = if v.kind == "Pinata" then "partyBudget" else "budget"
-		coins = math.floor(math.min(s[key], e.rate * C.seconds[v.kind], C.maxCoins - p.coins))
+		if v.kind == "Gourmet" then
+			Stars.add(player, StarConfig.rewards.gourmet, "gourmet")
+		end
+		local extra = if p.items.turbo and v.kind ~= "Pinata" then StarConfig.turboSeconds else 0
+		coins = math.floor(math.min(s[key], e.rate * (C.seconds[v.kind] + extra), C.maxCoins - p.coins))
 		s[key] -= coins
 		p.coins += coins
 		require(script.Parent.Missions).record(player, e, "catch")

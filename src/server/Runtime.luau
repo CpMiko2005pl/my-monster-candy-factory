@@ -414,6 +414,7 @@ function Runtime.start()
 			actions(player, name, ...)
 		end
 	end)
+	require(script.Parent.Stars.Shop).start(entries, Runtime.progress)
 	local clicks = script.Parent:FindFirstChild("Clicks")
 	if clicks and clicks:IsA("ModuleScript") then
 		require(clicks).start(Runtime.progress)
