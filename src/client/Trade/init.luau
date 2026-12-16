@@ -26,6 +26,18 @@ local TILE_COLORS = {
 	Color3.fromHex("6FC3FF"),
 	Color3.fromHex("FF9E6F"),
 }
+-- Same emoji the Star Shop shows per item (src/client/Stars), so a child sees one picture per thing.
+local ICONS: { [string]: string } = {
+	mint = "🍃",
+	scoop = "🥄",
+	berry = "🍇",
+	magnet = "🧲",
+	bow = "🎀",
+	lamp = "🍭",
+	turbo = "⚡",
+	crown = "👑",
+}
+local GRAY = Color3.fromHex("8B84B8")
 
 local function t(key: string): string
 	return Text.get(Language.get(), key)
@@ -142,21 +154,32 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 	closeButton.Text = "X"
 	closeButton.TextColor3 = Color3.new(1, 1, 1)
 
-	local function column(name: string, xScale: number): (TextLabel, TextLabel, ScrollingFrame)
+	local grids: { UIGridLayout } = {}
+	local colFrames: { Frame } = {}
+	local function column(name: string, xScale: number): (TextLabel, TextLabel, ScrollingFrame, TextLabel, TextLabel)
 		local col = Instance.new("Frame")
 		col.Name = name
 		col.Position = UDim2.new(xScale, 6, 0, 46)
-		col.Size = UDim2.new(0.5, -12, 1, -190)
 		col.BackgroundColor3 = Color3.fromHex("3A3170")
 		col.ClipsDescendants = true
 		col.Parent = window
 		corner(col, 12)
-		local head = label(col, UDim2.new(1, -12, 0, 24), UDim2.fromOffset(6, 3), CREAM)
-		local stars = label(col, UDim2.new(1, -12, 0, 22), UDim2.fromOffset(6, 28), GOLD)
+		table.insert(colFrames, col)
+		local head = label(col, UDim2.new(0.52, 0, 0, 26), UDim2.fromOffset(6, 3), CREAM)
+		head.TextXAlignment = Enum.TextXAlignment.Left
+		-- Ready badge: green check when done picking, gray while still choosing.
+		local badge = label(col, UDim2.new(0.46, -4, 0, 26), UDim2.new(0.54, 0, 0, 3), NAVY)
+		badge.BackgroundTransparency = 0
+		badge.BackgroundColor3 = GRAY
+		corner(badge, 13)
+		local badgeLimit = Instance.new("UITextSizeConstraint")
+		badgeLimit.MaxTextSize = 15
+		badgeLimit.Parent = badge
+		local stars = label(col, UDim2.new(1, -12, 0, 22), UDim2.fromOffset(6, 30), GOLD)
 		stars.TextXAlignment = Enum.TextXAlignment.Left
 		local tiles = Instance.new("ScrollingFrame")
-		tiles.Position = UDim2.fromOffset(6, 50)
-		tiles.Size = UDim2.new(1, -12, 1, -54)
+		tiles.Position = UDim2.fromOffset(6, 54)
+		tiles.Size = UDim2.new(1, -12, 1, -58)
 		tiles.BackgroundTransparency = 1
 		tiles.BorderSizePixel = 0
 		tiles.ScrollBarThickness = 4
@@ -164,52 +187,79 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		tiles.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		tiles.Parent = col
 		local grid = Instance.new("UIGridLayout")
-		grid.CellSize = UDim2.fromOffset(54, 54) -- still above the 44 px touch minimum
 		grid.CellPadding = UDim2.fromOffset(6, 6)
 		grid.Parent = tiles
-		return head, stars, tiles
+		table.insert(grids, grid)
+		local empty = label(col, UDim2.new(1, -20, 1, -64), UDim2.fromOffset(10, 56), CREAM)
+		empty.TextScaled = false
+		empty.TextSize = 16
+		empty.TextWrapped = true
+		empty.TextYAlignment = Enum.TextYAlignment.Center
+		empty.Visible = false
+		return head, stars, tiles, badge, empty
 	end
-	local myHead, myStars, myTiles = column("Mine", 0)
-	local theirHead, theirStars, theirTiles = column("Theirs", 0.5)
+	local myHead, myStars, myTiles, myBadge, myEmpty = column("Mine", 0)
+	local theirHead, theirStars, theirTiles, theirBadge, theirEmpty = column("Theirs", 0.5)
 
-	-- Star stepper and backpack inside my column, below my offer tiles would crowd the grid,
-	-- so they live in a strip under both columns instead.
+	-- Star stepper and backpack live in a strip under both columns: big - / value / + on the
+	-- left (hold to go faster), my things in one scrolling row on the right.
 	local strip = Instance.new("Frame")
-	strip.Position = UDim2.new(0, 8, 1, -120)
-	strip.Size = UDim2.new(1, -16, 0, 56)
 	strip.BackgroundTransparency = 1
 	strip.Parent = window
-	local stepButtons: { [string]: TextButton } = {}
-	local stepDefs = { { "m10", "-10", -10 }, { "m1", "-1", -1 }, { "p1", "+1", 1 }, { "p10", "+10", 10 } }
-	for i, def in stepDefs do
-		local b = button(strip, UDim2.fromOffset(54, 48), UDim2.fromOffset((i - 1) * 60, 6), GOLD)
-		b.Text = def[2]
-		stepButtons[def[1]] = b
-	end
-	local packTiles = Instance.new("Frame")
-	packTiles.Position = UDim2.fromOffset(248, 0)
-	packTiles.Size = UDim2.new(1, -248, 1, 0)
+	local minusButton = button(strip, UDim2.fromOffset(52, 52), UDim2.fromOffset(0, 4), GOLD)
+	minusButton.Text = "−"
+	local starValue = label(strip, UDim2.fromOffset(96, 52), UDim2.fromOffset(56, 4), GOLD)
+	local plusButton = button(strip, UDim2.fromOffset(52, 52), UDim2.fromOffset(156, 4), GOLD)
+	plusButton.Text = "+"
+	local packTiles = Instance.new("ScrollingFrame")
+	packTiles.Position = UDim2.fromOffset(216, 0)
+	packTiles.Size = UDim2.new(1, -216, 1, 0)
 	packTiles.BackgroundTransparency = 1
+	packTiles.BorderSizePixel = 0
+	packTiles.ScrollBarThickness = 4
+	packTiles.ScrollingDirection = Enum.ScrollingDirection.X
+	packTiles.CanvasSize = UDim2.new(0, 0, 0, 0)
+	packTiles.AutomaticCanvasSize = Enum.AutomaticSize.X
 	packTiles.Parent = strip
 	local packGrid = Instance.new("UIGridLayout")
-	packGrid.CellSize = UDim2.fromOffset(56, 56)
 	packGrid.CellPadding = UDim2.fromOffset(6, 6)
+	packGrid.FillDirection = Enum.FillDirection.Vertical -- one row, scrolling sideways
+	packGrid.FillDirectionMaxCells = 1
 	packGrid.Parent = packTiles
-	local statusLabel = label(window, UDim2.new(0.44, 0, 0, 24), UDim2.new(0, 8, 1, -148), GOLD)
-	statusLabel.TextXAlignment = Enum.TextXAlignment.Left
-	local hintLabel = label(window, UDim2.new(0.54, 0, 0, 24), UDim2.new(0.46, 0, 1, -148), CREAM)
-	hintLabel.TextScaled = false
-	hintLabel.TextSize = 12
-	hintLabel.TextWrapped = true
+	table.insert(grids, packGrid)
+	local earnLabel = label(strip, UDim2.new(1, -216, 1, -8), UDim2.fromOffset(216, 4), GOLD)
+	earnLabel.TextScaled = false
+	earnLabel.TextSize = 15
+	earnLabel.TextWrapped = true
+	earnLabel.Visible = false
 	local readyButton = button(window, UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -58), MINT)
 	local cancelButton = button(window, UDim2.fromOffset(130, 50), UDim2.new(1, -138, 1, -58), CREAM)
-	local countdownLabel = label(window, UDim2.fromOffset(120, 90), UDim2.new(0.5, -60, 0.4, -45), GOLD)
+	local countdownLabel = label(window, UDim2.fromOffset(180, 180), UDim2.new(0.5, -90, 0.5, -90), GOLD)
+	countdownLabel.BackgroundTransparency = 0.15
+	countdownLabel.BackgroundColor3 = NAVY
+	corner(countdownLabel, 90)
 	countdownLabel.TextStrokeColor3 = NAVY
 	countdownLabel.TextStrokeTransparency = 0.2
 	countdownLabel.Visible = false
 	local countdownLimit = Instance.new("UITextSizeConstraint")
-	countdownLimit.MaxTextSize = 84
+	countdownLimit.MaxTextSize = 130
 	countdownLimit.Parent = countdownLabel
+
+	-- One layout pass sizes tiles and columns for the screen the window really got.
+	local function layout()
+		local size = window.AbsoluteSize
+		local tile = if size.Y < 430 or size.X < 700 then Config.tilePhone else Config.tilePc
+		for _, grid in grids do
+			grid.CellSize = UDim2.fromOffset(tile, tile)
+		end
+		local stripH = tile + 10
+		strip.Position = UDim2.new(0, 8, 1, -62 - stripH)
+		strip.Size = UDim2.new(1, -16, 0, stripH)
+		for i, col in colFrames do
+			col.Position = UDim2.new(if i == 1 then 0 else 0.5, 6, 0, 46)
+			col.Size = UDim2.new(0.5, -12, 1, -46 - 62 - stripH - 4)
+		end
+	end
 
 	local state: any = nil
 	local candidate: Player? = nil
@@ -219,6 +269,8 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 	local requestsOn = true
 	local gotSettings = false
 	local toastToken = 0
+	local iCancelled = false -- so a partner cancel can say who did it
+	local holdToken = 0
 
 	local function showToast(text: string)
 		toastToken += 1
@@ -235,7 +287,8 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 	end
 
 	-- Item names belong to Gwiazdki: Shared.Stars.Text(code, id). Read lazily and through
-	-- pcall, so a missing Stars module only costs the pretty name, never the window.
+	-- pcall, so a missing Stars module only costs the pretty name, never the window. Only a
+	-- success is cached: the folder may replicate after the first render.
 	local starsText: any = nil
 	local function itemName(info: any, id: string): string
 		if starsText == nil then
@@ -243,9 +296,9 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 			local mod = folder and folder:FindFirstChild("Text")
 			if mod ~= nil and mod:IsA("ModuleScript") then
 				local ok, loaded = pcall(require, mod)
-				starsText = if ok and type(loaded) == "function" then loaded else false
-			else
-				starsText = false
+				if ok and type(loaded) == "function" then
+					starsText = loaded
+				end
 			end
 		end
 		if starsText then
@@ -279,27 +332,40 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		b.Text = ""
 		b.AutoButtonColor = true
 		b.Parent = parent
-		corner(b, 10)
+		corner(b, 12)
 		local entry = info and info[id]
 		if entry and type(entry.icon) == "string" and #entry.icon > 0 then
 			local img = Instance.new("ImageLabel")
-			img.Size = UDim2.fromScale(0.72, 0.62)
-			img.Position = UDim2.fromScale(0.14, 0.04)
+			img.Size = UDim2.fromScale(0.72, 0.55)
+			img.Position = UDim2.fromScale(0.14, 0.02)
 			img.BackgroundTransparency = 1
 			img.Image = entry.icon
 			img.Parent = b
+		else
+			local pic = label(b, UDim2.fromScale(1, 0.55), UDim2.fromScale(0, 0.02), Color3.new(1, 1, 1))
+			pic.Text = ICONS[id] or "🎁"
+			local picLimit = Instance.new("UITextSizeConstraint")
+			picLimit.MaxTextSize = 40
+			picLimit.Parent = pic
 		end
-		local name = label(b, UDim2.new(1, -4, 0, 18), UDim2.new(0, 2, 1, -34), Color3.new(1, 1, 1))
+		local name = label(b, UDim2.new(1, -6, 0.42, 0), UDim2.new(0, 3, 0.56, 0), Color3.new(1, 1, 1))
 		name.Text = itemName(info, id)
 		name.Font = Language.font(name.Text)
-		local nameLimit = Instance.new("UITextSizeConstraint")
-		nameLimit.MaxTextSize = 13
-		nameLimit.Parent = name
-		local amount = label(b, UDim2.new(1, -4, 0, 16), UDim2.new(0, 2, 1, -17), Color3.new(1, 1, 1))
-		amount.Text = "x" .. count
-		local amountLimit = Instance.new("UITextSizeConstraint")
-		amountLimit.MaxTextSize = 14
-		amountLimit.Parent = amount
+		name.TextScaled = false
+		name.TextSize = 13
+		name.TextWrapped = true
+		name.TextStrokeColor3 = NAVY
+		name.TextStrokeTransparency = 0.55
+		if count > 1 then
+			local amount = label(b, UDim2.fromOffset(38, 24), UDim2.new(1, -40, 0, 2), NAVY)
+			amount.BackgroundTransparency = 0
+			amount.BackgroundColor3 = CREAM
+			corner(amount, 12)
+			amount.Text = "×" .. count
+			local amountLimit = Instance.new("UITextSizeConstraint")
+			amountLimit.MaxTextSize = 16
+			amountLimit.Parent = amount
+		end
 		return b
 	end
 
@@ -324,8 +390,8 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		requestsButton.Font = Language.font(requestsButton.Text)
 		cardToggle.Text = requestsButton.Text
 		cardToggle.Font = requestsButton.Font
-		hintLabel.Text = t("tapToAdd")
-		hintLabel.Font = Language.font(hintLabel.Text)
+		earnLabel.Text = "⭐ " .. t("earnStars")
+		earnLabel.Font = Language.font(earnLabel.Text)
 		if state == nil then
 			return
 		end
@@ -333,8 +399,21 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		titleLabel.Font = Language.font(titleLabel.Text)
 		myHead.Text = t("myOffer")
 		theirHead.Text = t("theirOffer")
-		myStars.Text = `{t("stars")}: {state.mine.stars} / {state.myStars}`
-		theirStars.Text = `{t("stars")}: {state.theirs.stars}`
+		myStars.Text = `⭐ {state.mine.stars} / {state.myStars}`
+		theirStars.Text = `⭐ {state.theirs.stars}`
+		starValue.Text = `⭐ {state.mine.stars}`
+		for badge, isReady in { [myBadge] = state.myReady, [theirBadge] = state.theirReady } do
+			badge.BackgroundColor3 = if isReady then MINT else GRAY
+			badge.Text = if isReady then "✔ " .. t("ready") else t("choosing")
+			badge.Font = Language.font(badge.Text)
+		end
+		myEmpty.Text = t("emptyMine") .. "\n⬇"
+		myEmpty.Font = Language.font(myEmpty.Text)
+		myEmpty.Visible = next(state.mine.items) == nil
+		theirEmpty.Text = t("emptyTheirs")
+		theirEmpty.Font = Language.font(theirEmpty.Text)
+		theirEmpty.Visible = next(state.theirs.items) == nil
+		earnLabel.Visible = #state.backpack == 0 and state.myStars == 0
 		clearTiles(myTiles)
 		clearTiles(theirTiles)
 		clearTiles(packTiles)
@@ -365,10 +444,6 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		end
 		readyButton.Text = t("ready")
 		readyButton.BackgroundColor3 = if state.myReady then GOLD else MINT
-		statusLabel.Text = if state.theirReady
-			then string.format(t("partnerReady"), state.partnerName)
-			else string.format(t("waiting"), state.partnerName)
-		statusLabel.Font = Language.font(statusLabel.Text)
 		countdownLabel.Visible = state.phase == "countdown"
 		if countdownLabel.Visible then
 			countdownLabel.Text = tostring(state.countdown)
@@ -421,12 +496,14 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 	table.insert(
 		connections,
 		closeButton.MouseButton1Click:Connect(function()
+			iCancelled = true
 			send("Trade", "cancel")
 		end)
 	)
 	table.insert(
 		connections,
 		cancelButton.MouseButton1Click:Connect(function()
+			iCancelled = true
 			send("Trade", "cancel")
 		end)
 	)
@@ -444,20 +521,35 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 			end
 		end)
 	)
-	for _, def in stepDefs do
-		local delta = def[3]
+	-- Hold - or +: one step at once, then repeats that grow (1, then 5, then 10).
+	local function hold(b: TextButton, sign: number)
 		table.insert(
 			connections,
-			stepButtons[def[1]].MouseButton1Click:Connect(function()
-				if state == nil then
-					return
-				end
-				local offer = { stars = state.mine.stars, items = table.clone(state.mine.items) }
-				offer.stars = math.clamp(offer.stars + delta, 0, math.min(state.myStars, Config.maxStars))
-				sendOffer(offer)
+			b.MouseButton1Down:Connect(function()
+				holdToken += 1
+				local token = holdToken
+				task.spawn(function()
+					local repeats = 0
+					while alive and holdToken == token and state ~= nil do
+						local step = if repeats < 4 then 1 elseif repeats < 9 then 5 else 10
+						local offer = { stars = state.mine.stars, items = table.clone(state.mine.items) }
+						offer.stars = math.clamp(offer.stars + sign * step, 0, math.min(state.myStars, Config.maxStars))
+						sendOffer(offer)
+						repeats += 1
+						task.wait(if repeats == 1 then Config.holdDelay else Config.holdStep)
+					end
+				end)
 			end)
 		)
+		local function stop()
+			holdToken += 1
+		end
+		table.insert(connections, b.MouseButton1Up:Connect(stop))
+		table.insert(connections, b.MouseLeave:Connect(stop))
 	end
+	hold(minusButton, -1)
+	hold(plusButton, 1)
+	table.insert(connections, window:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
 	table.insert(
 		connections,
 		Language.changed:Connect(function()
@@ -497,16 +589,33 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		elseif kind == "state" then
 			card.Visible = false
 			cardMode = ""
+			iCancelled = false
 			state = data
 			window.Visible = true
+			layout()
 			render()
 		elseif kind == "done" then
 			hideAll()
-			showToast(t("done"))
+			showToast("🎉 " .. t("done"))
+			-- A short party through the shared Fx/Juice, no screen flashes.
+			pcall(function()
+				local fx = require(script.Parent.Fx)
+				fx.mission(true)
+				local char = player.Character
+				local root = char and char:FindFirstChild("HumanoidRootPart")
+				if root ~= nil and root:IsA("BasePart") then
+					fx.stage.confetti(root.Position + Vector3.new(0, 3, 0), 40, 14, TILE_COLORS)
+				end
+				require(script.Parent.Juice).banner(t("done"), GOLD)
+			end)
 		elseif kind == "closed" then
+			local key = data.key
+			if key == "reasonCancel" and not iCancelled then
+				key = "partnerCancelled"
+			end
 			hideAll()
-			if type(data.key) == "string" then
-				showToast(t(data.key))
+			if type(key) == "string" then
+				showToast(t(key))
 			end
 		elseif kind == "note" then
 			if type(data.key) == "string" then

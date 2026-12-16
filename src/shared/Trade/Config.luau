@@ -15,4 +15,8 @@ return table.freeze({
 	maxPerItem = 999, -- most copies of one item in one offer
 	maxIdBytes = 32, -- longest accepted item id
 	journalCap = 30, -- trade ids kept in each profile (p.tradeLog)
+	tilePc = 88, -- item tile size in px on a big screen
+	tilePhone = 68, -- item tile size in px on a small screen
+	holdDelay = 0.35, -- press-and-hold on -/+ starts repeating after this
+	holdStep = 0.25, -- repeat gap while holding -/+ (above remoteCooldown)
 })
