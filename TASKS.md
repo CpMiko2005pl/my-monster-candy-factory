@@ -133,7 +133,6 @@
 ## W trakcie
 - Sąsiedzi (tura 2): pastylki na tabliczce zamiast „★0 · 0/24 · ⭐0 · ♥0”, większe fajerwerki wyżej, serce z listy z każdego miejsca, zrzuty telefonu i 2–3 fabryk.
 - [ ] Straż: spójność wymian, gwiazdek, zapisów i serc Sąsiadów.
-- Wydajność (tura 2, 16.12): tańsze FactoryFx i Monsters, emitery cząstek od razu w Quality, pomiar telefonu i scenariusz Szał + deszcz + niespodzianka.
 - Gwiazdki – waluta, sklep i ranking karmicieli.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.
@@ -155,6 +154,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- Wydajność tura 2 (16.12): FactoryFx i Monsters o połowę taniej (poziom 3 przy 6 fabrykach 5,11 → 2,81 ms, poziom 2 2,98 → 1,75 ms), emitery po starcie od razu z Quality, Szał + deszcz + piniata dalej 2,80 ms, symulator iPhone XR 2,0–2,1 ms; liczby i zrzuty w docs/WYDAJNOSC.md.
 - Sąsiedzi (16.12): miasteczko z sześciu fabryk — duża tabliczka nad zajętą fabryką (nick, ★ rebirthy, zakupy/24, ⭐ gdy jest atrybut Stars, ♥ z Social), lista „Sąsiedzi” po 2 min z teleportem pod cudzą bramę i powrotem, serce z odwiedzin raz na 10 min na parę (+10 s dochodu właściciela, ten sam licznik Social, bez rankingu), wolne działki z zaproszeniem i balonami, fajerwerk nad fabryką przy Szale i nowej maszynie (1 na 10 s); Guard i `tests/abuse_neighbors.luau`, w Studio 1 klient PC + Galaxy A06 (`.agenci/zrzuty/sasiedzi/`), opis docs/SASIEDZI.md.
 - [x] Szybkie (16.12): ★1–★5, 8 i 9 z docs/GRYWALNOSC.md (stos przy staniu, album bez powtórek, taśma od 5. zakupu, dotknięcie min. 1 moneta, misje wstępu 60 monet, smaki wcześniej z migracją starych zapisów, `per` 6 i nowe ceny); fullbalance w celach (aktywny 31,1 min, zwykły 49,0), kids.py bez utknięć > ok. 120 s, w Studio sprawdzone stos, taśma, misja 1 i 14 kliknięć = 14 monet; opis w docs/BALANS.md.
 - Zabawki (16.12): GRYWALNOSC pkt 14, pięć zabawek na działce w minutach 13–39 (zjeżdżalnia z trampoliną, przytulanie pomocników, ogródek do zrywania, dźwignia turbo, dzwon na wieży), żądanie `Toy` przez Guard z `tests/abuse_toys.luau` (bot 0,6% dochodu, idealne dziecko 4,9%), sprawdzone w Studio liczbami i zrzutami PC, perf `Toys` 0,03 ms; [opis](docs/ZABAWKI.md). Na telefonie poprawione napisy nieobejrzane po poprawce.

@@ -39,7 +39,7 @@ Instancji ok. 73–74 tys., części ok. 7,1 tys. (FactoryArt 2604, World 1200, 
 Najdroższe u klienta: FactoryFx (BulkMoveTo 1,00 ms na poziomie 3), Monsters (BulkMoveTo 0,69 i apply 0,42), potem Guide, Holiday, Plot. Razem nowe rzeczy z Akcji mieszczą się w budżecie 1,5 ms na poziomie 1 (całość 1,85 ms ze starymi modułami i Robloxem 0,38).
 
 ## Poprawki 16.12 (Wydajność)
-- `Quality.scale(n)` i `Quality.particles()`: poziom 2 pokazuje 60% dekoracji i połowę cząstek, poziom 1 to 35% i zero cząstek (`Pace.scale`, `Pace.particles`, test `tests/quality.luau`). `dress` stosuje to do wszystkich ParticleEmitterów od razu przy starcie i zmianie poziomu; emitery powstałe później łapie dopiero następna zmiana poziomu.
+- `Quality.scale(n)` i `Quality.particles()`: poziom 2 pokazuje 60% dekoracji i połowę cząstek, poziom 1 to 35% i zero cząstek (`Pace.scale`, `Pace.particles`, test `tests/quality.luau`). `dress` stosuje to do wszystkich ParticleEmitterów od razu przy starcie i zmianie poziomu; od tury 2 emitery powstałe później dostają ustawienia od razu po wejściu do workspace.
 - `Candies` (zapasowa taśma): wcześniej co klatkę ruszała do 16 cukierków na fabrykę, także poza ekranem. Teraz pyta `Quality.interval`, skaluje liczbę i rusza przez BulkMoveTo.
 - `WorldFx/Rain`: bufory części i RaycastParams używane ponownie (wcześniej nowe tabele co krok i nowe parametry co start kropli), liczba kropli 84 → 51 (tel.) → 30 (słaby tel.).
 - `Holiday`: śnieg skalowany poziomem (20 → 12 → 7 płatków).
@@ -51,6 +51,22 @@ Najdroższe u klienta: FactoryFx (BulkMoveTo 1,00 ms na poziomie 3), Monsters (B
 - Drobne (Gifts, Toys): Toys Heartbeat kosztuje 0,04 ms stale, także bez zabawek na ekranie; `ToysLocal` to 211 części.
 - Serwer (Runtime, plik wspólny i zajęty): `step` ustawia `Hunger` co 0,1 s i po deszczu wielokrotnie `RainBy` na tę samą wartość. Propozycja: zapisywać Hunger po zaokrągleniu do 0,005 i tylko przy zmianie, a RainBy czyścić raz.
 - Wszyscy: u klienta są 22 pętle PreRender i Heartbeat. Każda nowa ma pytać `Quality.interval` i `Quality.scale`, inaczej poziom 1 przestaje pomagać.
+
+## Tura 2, 16.12 (FactoryFx i Monsters)
+Ta sama sesja pomiarowa przed i po, 6 pełnych fabryk. Pliki: `.agenci/Wydajnosc/przed3.json`, `przed2.json`, `po3b.json`, `po2b.json`, `stres3.json`, `telefon2b.json`.
+
+| 6 fabryk, widok z działki | przed | po |
+| --- | --- | --- |
+| poziom 3, skrypty klienta ms | 5,11 | 2,81 |
+| w tym FactoryFx / Monsters ms | 1,73 / 1,94 | 0,85 / 0,84 |
+| poziom 2, skrypty klienta ms | 2,98 | 1,75 |
+| części ruszane (działka / środek) | 670 / 880 | 506 / 667 (pomiar pośredni, przed krokiem co drugą klatkę) |
+
+- Bliska fabryka rysuje się co drugą klatkę (`Pose.NEAR` 0,02 s; krok taśmy to 1/3 studa), sąsiedzi rzadziej niż dawniej (50/100/180/260 studów). Potwory: poza ekranem idą i kończą akcje, ale nic nie jest wypychane do silnika; dalej niż 80 studów rusza się tylko sylwetka (bez źrenic, błysków, policzków, kłów i języka); dalej niż 15 studów animacja co drugą klatkę, idące i jedzące co najwyżej co 0,06 s. Progi `Pace` dla wszystkich modułów są ostrzejsze (poziom 3: 50/100/190).
+- `Enum.BulkMoveMode.FireNone` w silniku nie istnieje (sprawdzone w Studio); Batch, Monsters i Candies biorą go przez `pcall` z powrotem do `FireCFrameChanged`, więc dziś działa stary tryb, a zysk jest z mniejszej liczby ruchów, nie z trybu.
+- Emitery cząstek powstałe po starcie dostają ustawienia poziomu od razu (`workspace.DescendantAdded` w `Quality`, baza w rejestrze, czysty `Pace.emitter` z testem). Na żywo: nowy emiter Rate 20 na poziomie 2 ma 10, na 1 jest wyłączony, po powrocie na 3 znowu 20.
+- Scenariusz Szał + deszcz + piniata naraz (atrybuty i prawdziwy RemoteEvent `Surprise`, bo `studio.py luau` działa we własnym stanie modułów i `Clicks.fever` z niego nie sięga żywej gry): poziom 3 dalej 2,80 ms (deszcz dokłada WorldFx 0,24). Dowód w interfejsie: `.agenci/zrzuty/wydajnosc/stres_pc.png`.
+- Telefon: symulator iPhone XR (896×414) przez `.agenci/koord/phone.luau`, poziom 2: 2,01–2,14 ms (w tym naturalne Niespodzianki 0,11 i rdzeń dotykowy Robloxa); ten sam poziom w oknie komputera 1,75 ms. Zrzut `.agenci/zrzuty/wydajnosc/telefon_po.png`: fabryki i potwory wyglądają jak przedtem, nic ważnego pod joystickiem ani skokiem.
 
 ## Czego nie wiadomo bez telefonu
 Liczba klatek, nagrzewanie, pamięć i czas karty graficznej. Cienie w Studio nie były rysowane (0 wywołań), więc ich koszt jest nieznany. Próg 24 ms i podział na poziomy to założenia. Pierwsza próba: średni telefon, 6 pełnych fabryk, 10 minut, F9 lub MicroProfiler.
