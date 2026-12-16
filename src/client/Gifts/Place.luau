@@ -15,7 +15,12 @@ function Place.card(map: any, screenWidth: number): Layout.Rect
 		-- under the pets button, on the left
 		{ x = 10, y = math.min(map.pets.y + map.pets.h + 6, map.joystick.y - h - 6), w = w, h = h },
 		-- over the combo bar, in the middle
-		{ x = math.floor((screenWidth - w) / 2), y = map.combo.y - h - 6, w = w, h = h },
+		{
+			x = if map.phone then map.joystick.x + map.joystick.w + 6 else math.floor((screenWidth - w) / 2),
+			y = map.combo.y - h - 6,
+			w = w,
+			h = h,
+		},
 	}
 	for _, rect in candidates do
 		local clear = rect.y >= 0

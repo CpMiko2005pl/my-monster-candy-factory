@@ -170,13 +170,17 @@ function Road.new(getPhase: () -> string): Road
 			x = math.clamp(x, pad, math.max(pad, view.X - pad))
 			board.Visible = Players.LocalPlayer:GetAttribute("StarRoute") == nil
 			y = math.clamp(y, top, bottom)
-			board.Position = UDim2.fromOffset(x, y)
+			-- keep clear of the fixed HUD (menu, quests, left stack): slide sideways
 			local inset = GuiService:GetGuiInset()
 			local size = board.AbsoluteSize
-			Layout.reserve(
-				"sign",
-				{ x = x - size.X / 2 - 26, y = y - size.Y / 2 - inset.Y, w = size.X + 52, h = size.Y }
-			)
+			local map = Layout.compute(view.X, view.Y - inset.Y)
+			local box = { x = x - size.X / 2 - 26, y = y - size.Y / 2 - inset.Y, w = size.X + 52, h = size.Y }
+			if side == 0 then
+				box = Layout.slide(map, box, view.X, "sign")
+				x = box.x + box.w / 2
+			end
+			board.Position = UDim2.fromOffset(x, y)
+			Layout.reserve("sign", box)
 			arrow.Visible = side ~= 0
 			if side ~= 0 then
 				arrow.Text = if side < 0 then "◀" else "▶"

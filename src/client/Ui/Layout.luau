@@ -49,7 +49,11 @@ function Layout.compute(width: number, height: number)
 	-- Glutton feeding: the shared belly bar below the event row, the big button above the combo bar.
 	local feedW = math.min(if phone then 248 else 320, math.max(1, w - 2 * (stars.x + 4)))
 	local feed = rect((w - feedW) / 2, event.y + event.h + 6, feedW, if phone then 56 else 64)
-	local feedButton = rect(x + (comboW - 220) / 2, h - (if phone then 62 else 80) - 68, 220, 60)
+	-- On a phone the button stands on the right of the middle band and the gift card on its left; on a larger
+	-- screen it is centred above the combo bar.
+	local feedButton = if phone
+		then rect(w - side - 6 - 220, h - 62 - 6 - 52, 220, 52)
+		else rect(x + (comboW - 220) / 2, h - 80 - 68, 220, 60)
 	return {
 		phone = phone,
 		scale = scale,
@@ -92,13 +96,13 @@ function Layout.fixed(map: Map): { Rect }
 end
 
 -- Slide a floating box sideways until it leaves the fixed HUD (to the right when it sits in the left half).
-function Layout.slide(map: Map, box: Rect, width: number): Rect
+function Layout.slide(map: Map, box: Rect, width: number, own: string?): Rect
 	local out = box
 	for _ = 1, 4 do
 		local moved = false
 		local zones = Layout.fixed(map)
 		for key, zone in Layout.reserved do
-			if key ~= "hint" then
+			if key ~= own then
 				table.insert(zones, zone)
 			end
 		end

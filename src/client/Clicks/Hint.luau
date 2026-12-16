@@ -129,7 +129,7 @@ function Hint.new(): Hint
 		local bw, bh = board.Size.X.Offset, board.Size.Y.Offset
 		local py = math.max(point.Y, floor)
 		local map = Layout.compute(size.X, size.Y - inset.Y)
-		local box = Layout.slide(map, { x = point.X - bw / 2, y = py - inset.Y - bh, w = bw, h = bh }, size.X)
+		local box = Layout.slide(map, { x = point.X - bw / 2, y = py - inset.Y - bh, w = bw, h = bh }, size.X, "hint")
 		board.Position = UDim2.fromOffset(box.x + bw / 2, py)
 		Layout.reserve("hint", box)
 		hand.Position = UDim2.new(0.5, 0, 0, (1 - bounce) * -(if mobile then 16 else 22) + 6)
