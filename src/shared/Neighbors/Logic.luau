@@ -98,6 +98,19 @@ function Logic.heart(last: { [string]: number }, giver: number, owner: number, n
 	return true
 end
 
+-- Drops the pairs whose cooldown is over (and any broken timestamp). Unexpired pairs
+-- always stay, whoever just left: a rejoin inside the cooldown must not pay again.
+function Logic.pruneHearts(last: { [string]: number }, now: number): number
+	local removed = 0
+	for key, was in last do
+		if was ~= was or now - was >= Config.heartCooldown then
+			last[key] = nil
+			removed += 1
+		end
+	end
+	return removed
+end
+
 -- What a heart pays the owner: whole coins, never above the wallet cap, never negative.
 function Logic.bonus(income: any): number
 	if type(income) ~= "number" or income ~= income or income <= 0 then

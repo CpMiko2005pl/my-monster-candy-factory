@@ -120,9 +120,10 @@ function Service.new(deps: Deps)
 
 	function self.remove(player: any)
 		seen[player] = nil
-		-- The heart pairs stay: leaving and rejoining this server must not hand back a
-		-- fresh heart (and a fresh payout) inside the cooldown. The map is keyed by
-		-- user ids and a server only ever sees a handful of pairs, so it can just keep them.
+		-- Only expired heart pairs go. The leaving player's unexpired pairs stay, so
+		-- rejoining this server inside the cooldown cannot hand back a fresh heart
+		-- (and a fresh payout); pruning on every leave also keeps the map bounded.
+		Logic.pruneHearts(hearts, deps.now())
 	end
 
 	return self

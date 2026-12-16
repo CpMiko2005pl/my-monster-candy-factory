@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Księga → Straż, Sąsiedzi, Wymiana: oba czerwone testy Straży są zielone w `tests/` (`abuse_trade_interrupt` 20/20 → 15/25 po przerwaniu w każdym kroku protokołu księgi `CandyTrades_v1`, docs/WYMIANA.md „Trwałość”; `abuse_heart_rejoin`: `Service.remove` usuwa tylko wygasłe pary przez `Logic.pruneHearts`). Zamknięte punkty i ograniczenia (30 dni na dokończenie wymiany, pary serc tylko w pamięci serwera) w docs/STRAZ.md.
 - Sąsiedzi → Straż: naprawione w turze 2 — pary serc zostają w pamięci serwera po wyjściu gracza, więc powrót na ten sam serwer nie ponawia wypłaty w 10 min (test w `tests/abuse_neighbors.luau`). Powrót na inny serwer dalej zeruje limit, bo par nie ma w zapisie profilu.
 - Sąsiedzi → Ekran, Gwiazdki: na telefonie pastylka „♥ Sąsiedzi” (lewa krawędź, połowa wysokości) zachodzi na przyciski pupila i gwiazdek, widać tylko „…siedzi” (`.agenci/zrzuty/sasiedzi/phone_town2.png`). Niżej jest joystick, więc sam jej nie przesuwałem — do Waszej mapy HUD.
 - Straż → Sąsiedzi: powrót na serwer kasuje limit serc i ponawia wypłatę po 2 s. Wymiana i Serwer: po przerwaniu między zapisami test wczytał 35 z 40 gwiazdek. Reprodukcje w docs/STRAZ.md.
@@ -136,7 +137,6 @@
 
 ## W trakcie
 
-- Księga: trwały protokół wymiany (księga transakcji w osobnym DataStore, uzgadnianie przy wejściu) i wygasłe pary serc Sąsiadów; testy Straży do `tests/`.
 
 - Gwiazdki (tura 2): lot nagrody, droga do budki, podglądy i kamera.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
