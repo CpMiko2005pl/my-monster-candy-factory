@@ -18,6 +18,7 @@ local Juice = require(script.Parent.Juice)
 local Language = require(script.Parent.Language)
 local Hint = require(script.Hint)
 local Meter = require(script.Meter)
+local Slab = require(script.Slab)
 local Text = require(script.Text)
 
 local Clicks = {}
@@ -108,6 +109,25 @@ local function pickOnScreen(factory: Model, camera: Camera, x: number, y: number
 	return best, bestAt
 end
 
+-- The belt is a tap target as well (the text says "belt and machines"). Its parts cannot be hit by a ray, so the
+-- ray is tested against each belt box by hand. Returns the point on the belt.
+local function pickBelt(factory: Model, camera: Camera, x: number, y: number): Vector3?
+	local ray = camera:ScreenPointToRay(x, y)
+	local best: number? = nil
+	for _, d in factory:GetDescendants() do
+		if d.Name == "Belt" and d:IsA("BasePart") then
+			local o = d.CFrame:PointToObjectSpace(ray.Origin)
+			local v = d.CFrame:VectorToObjectSpace(ray.Direction)
+			local s = d.Size / 2
+			local t = Slab.hit(o.X, o.Y, o.Z, v.X, v.Y, v.Z, s.X, s.Y + 0.4, s.Z)
+			if t and (not best or t < best) then
+				best = t
+			end
+		end
+	end
+	return if best then ray.Origin + ray.Direction * best else nil
+end
+
 -- The machine under a screen point of your own factory. Pad and pile are not machines.
 local function pick(factory: Model, input: InputObject): (Model?, Vector3?)
 	local camera = workspace.CurrentCamera
@@ -125,6 +145,10 @@ local function pick(factory: Model, input: InputObject): (Model?, Vector3?)
 	local outlined, at = pickOnScreen(factory, camera, input.Position.X, input.Position.Y)
 	if outlined then
 		return outlined, if hit then hit.Position else at
+	end
+	local onBelt = pickBelt(factory, camera, input.Position.X, input.Position.Y)
+	if onBelt then
+		return nearest(factory, onBelt), onBelt
 	end
 	if not hit then
 		return nil, nil

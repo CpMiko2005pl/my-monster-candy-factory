@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lead = require(script.Parent.Lead)
+local Show = require(script.Parent.Show)
 local Text = require(script.Parent.Text)
 local Language = require(script.Parent.Parent.Language)
 
@@ -69,6 +70,10 @@ function Road.new(getPhase: () -> string): Road
 	local title = label(board, 52, GOLD, 0, 54)
 	local sub = label(board, 24, CREAM, 56, 32)
 	title.Font = Enum.Font.FredokaOne
+	-- points at the plaza when it is off screen or behind the camera
+	local arrow = label(board, 44, GOLD, 0, 60)
+	arrow.Size = UDim2.fromOffset(44, 60)
+	arrow.Visible = false
 
 	local lastLanguage, lastPhase = "", ""
 	local function texts()
@@ -91,10 +96,35 @@ function Road.new(getPhase: () -> string): Road
 		return if r and r:IsA("BasePart") then r else nil
 	end
 
+	-- Once per session, right after the first machine is bought, the arrows lead to the plaza for a while.
+	local tourUntil, toured, sawEmpty = 0, false, false
+	local function ownFactory(): Model?
+		for i = 1, 6 do
+			local plot = workspace:FindFirstChild("Plot" .. i)
+			if plot and plot:GetAttribute("Owner") == Players.LocalPlayer.UserId then
+				local factory = plot:FindFirstChild("Factory")
+				return if factory and factory:IsA("Model") then factory else nil
+			end
+		end
+		return nil
+	end
+	local function ownCount(): number
+		local player = Players.LocalPlayer
+		for i = 1, 6 do
+			local plot = workspace:FindFirstChild("Plot" .. i)
+			if plot and plot:GetAttribute("Owner") == player.UserId then
+				local factory = plot:FindFirstChild("Factory")
+				local count = factory and factory:GetAttribute("Count")
+				return if type(count) == "number" then count else 0
+			end
+		end
+		return 0
+	end
+
 	local lead = Lead(function()
 		local phase = getPhase()
 		local r = rootPart()
-		if phase == "fill" or not r then
+		if (phase == "fill" and os.clock() > tourUntil) or not r then
 			return nil
 		end
 		local flat = Vector3.new(r.Position.X, 0, r.Position.Z)
@@ -110,16 +140,47 @@ function Road.new(getPhase: () -> string): Road
 	local connection = RunService.PreRender:Connect(function(dt)
 		local camera = workspace.CurrentCamera
 		if camera then
-			local point, onScreen = camera:WorldToViewportPoint(anchor.Position)
-			board.Visible = onScreen and point.Z > 0
-			if board.Visible then
-				board.Position = UDim2.fromOffset(point.X, math.max(point.Y, 250))
+			-- In front of the camera the sign always shows: the point is clamped into the free band between the HUD
+			-- strip at the top and the thumbs at the bottom, so it also reads from far away and from low angles.
+			local point = camera:WorldToViewportPoint(anchor.Position)
+			local view = camera.ViewportSize
+			local half = board.AbsoluteSize / 2
+			local top = (if view.Y < 460 then 150 else 175) + half.Y
+			local bottom = math.max(top, view.Y * 0.55)
+			local x, y = point.X, point.Y
+			local side = 0 -- -1 / 1 when the plaza is off to the left / right (or behind the camera)
+			if point.Z <= 0 then
+				side = if camera.CFrame:PointToObjectSpace(anchor.Position).X > 0 then 1 else -1
+				x, y = if side > 0 then view.X else 0, view.Y * 0.45
+			elseif x < half.X + 6 or x > view.X - half.X - 6 then
+				side = if x < view.X / 2 then -1 else 1
+			end
+			local pad = half.X + 6 + (if side ~= 0 then 48 else 0) -- room for the arrow
+			x = math.clamp(x, pad, math.max(pad, view.X - pad))
+			board.Visible = true
+			board.Position = UDim2.fromOffset(x, math.clamp(y, top, bottom))
+			arrow.Visible = side ~= 0
+			if side ~= 0 then
+				arrow.Text = if side < 0 then "◀" else "▶"
+				arrow.Position = UDim2.new(if side < 0 then 0 else 1, if side < 0 then -4 else 4, 0.5, 0)
+				arrow.AnchorPoint = Vector2.new(if side < 0 then 1 else 0, 0.5)
 			end
 		end
 		poll -= dt
 		if poll <= 0 then
 			poll = 0.25
 			texts()
+			local count = ownCount()
+			sawEmpty = sawEmpty or count == 0
+			if not toured and sawEmpty and count >= 1 then
+				toured = true
+				tourUntil = os.clock() + 14
+				local factory = ownFactory()
+				local first = factory and factory:FindFirstChild("strawberry_machine")
+				if first and first:IsA("Model") then
+					Show.play(first)
+				end
+			end
 			-- the sign grows a little with the phase so it reads from the farthest plot
 			local waiting = getPhase() ~= "fill"
 			board.Size = if waiting then UDim2.fromOffset(380, 100) else UDim2.fromOffset(300, 84)
