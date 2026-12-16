@@ -29,4 +29,5 @@ Klatka: tabliczki odświeżają się tylko na sygnały atrybutów; pętla fajerw
 
 ## Sprawdzone / niesprawdzone (16.12)
 - Studio, 1 klient: tabliczka nad własną fabryką z ⭐ 0 i ♥ 0, tablice wolnych działek po polsku, odmowa wizyty na pustą działkę bez ruchu postaci, przycisk po ok. 2 minutach, fajerwerk po sztucznym Szale, konsola bez błędów modułu. Zrzuty: `.agenci/zrzuty/sasiedzi/pc_town.png`, `pc_panel.png`, `pc_firework.png`.
+- Studio, telefon Galaxy A06 (800×360): przycisk odsłonił się sam po czasie, prawdziwe kliknięcie myszą otworzyło panel („Na razie jesteś tu sam.”, „Wróć do siebie” 310×48), panel nie zasłania joysticka ani przycisku skoku. Zrzuty: `.agenci/zrzuty/sasiedzi/phone_town.png`, `phone_panel.png`. Po tej próbie pastylki przesunąłem niżej (na 360 px wolny pas lewej krawędzi to ok. 130–255 px; przycisk listy i „Wróć” dzielą górne miejsce, w czasie odwiedzin widać „Wróć” i „♥”) — tej pozycji nie fotografowałem ponownie, wynika z wymiarów zmierzonych na zrzucie.
 - Szczęśliwa ścieżka wizyty i serca między dwoma graczami: tylko testy Lune na prawdziwym `Service` (w Studio grałem sam). Do sprawdzenia przez Testera/Gracza na dwóch klientach.

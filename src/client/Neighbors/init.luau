@@ -57,11 +57,12 @@ function Neighbors.start()
 		gui:Destroy()
 	end)
 
-	-- Three pills on the left edge, mid height: clear of the joystick and jump button,
-	-- every target at least 48 px tall. Home and heart exist only while visiting.
+	-- Pills on the left edge below the wallet cluster: on a 360 px phone the free band
+	-- runs from about 130 to 255 px (joystick below), so the list button and the home
+	-- button share the upper slot and only two pills ever show at once. Targets are 48 px.
 	local openButton = pill(gui, "Open", A.ink, A.mint)
 	openButton.AnchorPoint = Vector2.new(0, 0.5)
-	openButton.Position = UDim2.new(0, 8, 0.5, -84)
+	openButton.Position = UDim2.new(0, 8, 0.5, -28)
 	openButton.Size = UDim2.fromOffset(132, 48)
 	openButton.Visible = false
 	local homeButton = pill(gui, "Home", A.ink, A.gold)
@@ -112,6 +113,7 @@ function Neighbors.start()
 
 	local remotes: { [string]: RemoteEvent } = {}
 	local visiting: number? = nil
+	local revealed = false
 
 	local function refreshTexts()
 		openButton.Text = "♥ " .. t("neighbors")
@@ -207,6 +209,7 @@ function Neighbors.start()
 	local function showVisiting()
 		homeButton.Visible = visiting ~= nil
 		heartButton.Visible = visiting ~= nil
+		openButton.Visible = revealed and visiting == nil
 	end
 
 	openButton.Activated:Connect(function()
@@ -275,7 +278,8 @@ function Neighbors.start()
 			task.wait(1)
 		end
 		if not stopped then
-			openButton.Visible = true
+			revealed = true
+			showVisiting()
 		end
 	end)
 
