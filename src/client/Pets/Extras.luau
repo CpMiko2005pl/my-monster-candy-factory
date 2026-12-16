@@ -9,6 +9,7 @@ export type Extra = {
 	neon: boolean,
 	pivot: Vector3?, -- the point it swings around
 	swing: number,
+	rigid: boolean?, -- never squashed with the body (cheaper)
 }
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles

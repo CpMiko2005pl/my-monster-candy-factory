@@ -297,6 +297,16 @@ function Pets.start(options: Options)
 		if (root.Position - eye).Magnitude > FAR then
 			every = math.max(every, 1 / 15)
 		end
+		-- The budget is for six pets at once, so the ones standing about get fewer poses a second:
+		-- 12 asleep, 20 awake and still, 30 when somebody else's pet runs. Mine runs at full rate.
+		local m = pet.motion
+		if m.asleep then
+			every = math.max(every, 1 / 12)
+		elseif m.still > 0.5 and m.playT == 0 then
+			every = math.max(every, 1 / 20)
+		elseif pet.player ~= me then
+			every = math.max(every, 1 / 30)
+		end
 		if pet.wait < every then
 			return
 		end
@@ -365,6 +375,9 @@ function Pets.start(options: Options)
 		end
 		stats.parts = #parts
 		stats.ms += ((os.clock() - started) * 1000 - stats.ms) * 0.05
+		if elapsed == 0 then
+			folder:SetAttribute("Ms", math.floor(stats.ms * 1000) / 1000) -- for the performance tools
+		end
 	end)
 	-- The coin catch and the surprise only concern my own pet.
 	local unlisten = Cues.on(function(kind)

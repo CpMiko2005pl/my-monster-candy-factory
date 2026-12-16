@@ -7,7 +7,7 @@ export type Fit = { at: Vector3, scale: number, tilt: number?, yaw: number? }
 export type Spot = { crown: Fit, bow: Fit }
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
-local PINK, PURPLE, GOLD, MINT, CANDY, PEACH = "#FF6FB5", "#965AEB", "#FFCC54", "#5FE3B4", "#FF504B", "#FFD3E6"
+local PINK, PURPLE, GOLD, MINT, CANDY = "#FF6FB5", "#965AEB", "#FFCC54", "#5FE3B4", "#FF504B"
 local UP = A(0, 0, math.pi / 2)
 
 local function sway(list: { Extras.Extra }, pivot: Vector3, swing: number): { Extras.Extra }
@@ -19,7 +19,7 @@ local function sway(list: { Extras.Extra }, pivot: Vector3, swing: number): { Ex
 end
 
 local function piece(shape: string, size: Vector3, color: string, cf: CFrame, neon: boolean?): Extras.Extra
-	return { shape = shape, size = size, color = color, cf = cf, neon = neon == true, swing = 0 }
+	return { shape = shape, size = size, color = color, cf = cf, neon = neon == true, swing = 0, rigid = true }
 end
 
 -- Bow: two loops, a knot and two tails. Faces -Z, `roll` tips it sideways.
@@ -29,8 +29,6 @@ local function bow(fit: Fit): { Extras.Extra }
 	local list = {
 		piece("ball", V(1.15, 0.95, 0.5) * s, PINK, root * C(-0.62 * s, 0.05 * s, 0) * A(0, 0, 0.3)),
 		piece("ball", V(1.15, 0.95, 0.5) * s, PINK, root * C(0.62 * s, 0.05 * s, 0) * A(0, 0, -0.3)),
-		piece("ball", V(0.62, 0.5, 0.3) * s, PEACH, root * C(-0.64 * s, 0.07 * s, -0.17 * s) * A(0, 0, 0.3)),
-		piece("ball", V(0.62, 0.5, 0.3) * s, PEACH, root * C(0.64 * s, 0.07 * s, -0.17 * s) * A(0, 0, -0.3)),
 		piece("block", V(0.3, 0.95, 0.14) * s, PURPLE, root * C(-0.28 * s, -0.6 * s, 0.04 * s) * A(0, 0, 0.35)),
 		piece("block", V(0.3, 0.95, 0.14) * s, PURPLE, root * C(0.28 * s, -0.6 * s, 0.04 * s) * A(0, 0, -0.35)),
 		piece("ball", V(0.52, 0.52, 0.5) * s, GOLD, root * C(0, 0, -0.04 * s)),
@@ -43,12 +41,15 @@ local function crown(fit: Fit): { Extras.Extra }
 	local s = fit.scale
 	local root = C(fit.at) * A(fit.tilt or 0, 0, 0)
 	local list = { piece("cylinder", V(0.45, 1.6, 1.6) * s, GOLD, root * C(0, 0.22 * s, 0) * UP) }
-	local gems = { CANDY, MINT, PINK, PURPLE, MINT }
+	-- Five points, a gem on the three at the front.
+	local gems = { MINT, false, CANDY, false, MINT }
 	for i, gem in gems do
 		local a = -math.pi / 2 + (i - 1) * math.pi * 2 / #gems
 		local x, z = math.cos(a) * 0.67 * s, math.sin(a) * 0.67 * s
 		table.insert(list, piece("ball", V(0.42, 1.05, 0.42) * s, GOLD, root * C(x, 0.6 * s, z)))
-		table.insert(list, piece("ball", V(0.3, 0.3, 0.3) * s, gem, root * C(x * 1.04, 1.14 * s, z * 1.04)))
+		if gem then
+			table.insert(list, piece("ball", V(0.3, 0.3, 0.3) * s, gem, root * C(x * 1.04, 1.14 * s, z * 1.04)))
+		end
 	end
 	return sway(list, fit.at, 0.12)
 end

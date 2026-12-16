@@ -20,6 +20,7 @@ type Spec = {
 	side: number,
 	pivot: Vector3?,
 	swing: number,
+	rigid: boolean?,
 }
 type Piece = { spec: Spec, part: Part, mesh: SpecialMesh, scale: Vector3 }
 type Blueprint = { specs: { Spec }, foot: number, top: number, center: Vector3, half: Vector3 }
@@ -65,6 +66,7 @@ local function addSpec(specs: { Spec }, e: Extras.Extra)
 	end
 	s.pivot = e.pivot
 	s.swing = e.swing
+	s.rigid = e.rigid
 	table.insert(specs, s)
 end
 
@@ -160,6 +162,7 @@ function Rig.pose(rig: Rig, ground: CFrame, p: Motion.Pose, time: number, parts:
 	local lean = CFrame.Angles(p.pitch + 0.1 * p.sit, 0, p.roll)
 	local body = root * CFrame.new(0, (lift + foot * (1 - 0.85 * p.sit)) * k, 0) * lean
 	local closed = p.blink > 0.75
+	local swungPivot: Vector3?, swungBy, swungCf = nil, 0, CFrame.identity
 	for _, piece in rig.pieces do
 		local s = piece.spec
 		local cf = s.cf
@@ -176,14 +179,22 @@ function Rig.pose(rig: Rig, ground: CFrame, p: Motion.Pose, time: number, parts:
 			local turn = CFrame.Angles(p.step * s.side * 0.7, 0, swing)
 			cf = CFrame.new(shoulder.Position) * turn * shoulder.Rotation * CFrame.new(0, -s.size.Y * 0.38, 0)
 		elseif s.pivot then
-			local drag = math.clamp(-p.pitch * 3, 0, 0.6)
-				+ 0.12 * math.sin(time * 2.1)
-				+ p.joy * 0.3 * math.sin(time * 15)
-			local turn = CFrame.Angles(-drag * s.swing, 0, (p.roll + 0.1 * math.sin(time * 1.6)) * s.swing)
-			local pivot = CFrame.new(s.pivot)
-			cf = pivot * turn * pivot:Inverse() * cf
+			-- One swing matrix per ornament, its pieces share the pivot.
+			if s.pivot ~= swungPivot or s.swing ~= swungBy then
+				swungPivot, swungBy = s.pivot, s.swing
+				local drag = math.clamp(-p.pitch * 3, 0, 0.6)
+					+ 0.12 * math.sin(time * 2.1)
+					+ p.joy * 0.3 * math.sin(time * 15)
+				local turn = CFrame.Angles(-drag * s.swing, 0, (p.roll + 0.1 * math.sin(time * 1.6)) * s.swing)
+				local pivot = CFrame.new(s.pivot)
+				swungCf = pivot * turn * pivot:Inverse()
+			end
+			cf = swungCf * cf
 		end
 		cfs[n] = body * CFrame.new(V(cf.X * sx, (cf.Y - foot) * sy, cf.Z * sx) * k) * cf.Rotation
+		if s.rigid then
+			continue
+		end
 
 		local a = s.axes
 		local scale =
