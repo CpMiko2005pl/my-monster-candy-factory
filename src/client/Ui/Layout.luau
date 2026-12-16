@@ -53,7 +53,7 @@ function Layout.compute(width: number, height: number)
 	-- screen it is centred above the combo bar.
 	local feedButton = if phone
 		then rect(w - side - 6 - 190, h - 62 - 6 - 52, 190, 52)
-		else rect(x + (comboW - 220) / 2, h - 80 - 68, 220, 60)
+		else rect(x + (comboW - 220) / 2, h - 82 - 46 - 10 - 60, 220, 60) -- above the Juice banner
 	return {
 		phone = phone,
 		scale = scale,
