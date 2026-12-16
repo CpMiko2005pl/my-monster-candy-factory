@@ -93,6 +93,25 @@ return function(gui: PlayerGui, net: any)
 	local function close()
 		shop.Enabled = false
 	end
+	local dimensions: Vector2? = nil
+	local language = ""
+	local prices: { [string]: TextButton } = {}
+	local balance: TextLabel? = nil
+	local function updatePrices()
+		local bal = player:GetAttribute("Stars") or 0
+		if balance then
+			balance.Text = "⭐ " .. short(bal)
+		end
+		for id, button in prices do
+			local cost = C.items[id].price
+			local owned = (player:GetAttribute("Star_" .. id) or 0) > 0
+			local can = not owned and bal >= cost
+			button.Text = if owned then "✓ " .. cost .. " ⭐" else "⭐ " .. cost
+			button.BackgroundColor3 = if can then A.gold elseif owned then A.mint else Color3.fromHex("E1DBEC")
+			button.AutoButtonColor = can
+			button.Active = can
+		end
+	end
 	local function draw()
 		local size = shade.AbsoluteSize
 		local map = Layout.compute(size.X, size.Y)
@@ -100,17 +119,23 @@ return function(gui: PlayerGui, net: any)
 		if not shop.Enabled or size.X < 200 then
 			return
 		end
+		if dimensions == size and language == Language.get() then
+			updatePrices()
+			return
+		end
+		dimensions = size
+		language = Language.get()
+		table.clear(prices)
 		shade:ClearAllChildren()
 		local w, h = math.min(660, size.X - 18), math.min(432, size.Y - 12)
 		local panel = A.box(shade, "Panel", (size.X - w) / 2, (size.Y - h) / 2, w, h, A.cream, 20)
 		A.stroke(panel, A.ink, 3)
-		local bal = player:GetAttribute("Stars") or 0
 		local compact = h < 300
 		local top = if compact then 70 else 80
 		local y = if compact then 2 else 5
 		local head = A.box(panel, "Header", 0, 0, w, if compact then 48 else 54, A.ink, 17)
 		words(head, "Title", t("shop"), 10, y, w - 174, 44, 28, A.cream, nil)
-		words(head, "Balance", "⭐ " .. short(bal), w - 159, y, 96, 44, 23, A.gold, nil)
+		balance = words(head, "Balance", "⭐", w - 159, y, 96, 44, 23, A.gold, nil) :: TextLabel
 		local exit = words(head, "Close", "×", w - 50, y, 44, 44, 34, A.ink, A.pink) :: TextButton
 		exit.Activated:Connect(close)
 		words(panel, "Hint", t("hint"), 8, top - 22, w - 16, 22, 16, A.dark, nil)
@@ -130,8 +155,6 @@ return function(gui: PlayerGui, net: any)
 		list.CanvasSize = UDim2.fromOffset(0, rh * rows)
 		for i, id in ids do
 			local item = C.items[id]
-			local count = player:GetAttribute("Star_" .. id) or 0
-			local can = count == 0 and bal >= item.price
 			local card = A.box(
 				list,
 				id,
@@ -159,25 +182,15 @@ return function(gui: PlayerGui, net: any)
 				nil
 			)
 			detail.TextXAlignment = Enum.TextXAlignment.Left
-			local price = words(
-				card,
-				"Buy",
-				if count > 0 then "✓ " .. item.price .. " ⭐" else "⭐ " .. item.price,
-				cw - 76,
-				m - 22,
-				66,
-				44,
-				18,
-				A.ink,
-				if can then A.gold elseif count > 0 then A.mint else Color3.fromHex("E1DBEC")
-			) :: TextButton
-			price.AutoButtonColor = can
-			if can then
-				price.Activated:Connect(function()
+			local price = words(card, "Buy", "⭐", cw - 76, m - 22, 66, 44, 18, A.ink, A.gold) :: TextButton
+			prices[id] = price
+			price.Activated:Connect(function()
+				if price.Active then
 					net.send("StarBuy", id)
-				end)
-			end
+				end
+			end)
 		end
+		updatePrices()
 	end
 	local queued = false
 	local function redraw()
