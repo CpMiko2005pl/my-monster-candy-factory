@@ -138,6 +138,7 @@
 
 ## W trakcie
 
+- Utknięcie (16.12): podpowiedź dla dziecka, które utknęło (karta + ręka, `src/client/Nudge`), boty zbieracz/maluch na nią reagują, tabliczka sklepu gwiazdek na telefonie; próby w Studio.
 
 - Gwiazdki (tura 2): lot nagrody, droga do budki, podglądy i kamera.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
