@@ -131,6 +131,8 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+
+- Gwiazdki (tura 2): lot nagrody, droga do budki, podglądy i kamera.
 - Sąsiedzi (tura 2): pastylki na tabliczce zamiast „★0 · 0/24 · ⭐0 · ♥0”, większe fajerwerki wyżej, serce z listy z każdego miejsca, zrzuty telefonu i 2–3 fabryk.
 - [ ] Straż: spójność wymian, gwiazdek, zapisów i serc Sąsiadów.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
