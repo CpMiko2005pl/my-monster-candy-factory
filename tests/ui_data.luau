@@ -21,7 +21,7 @@ local expected = {
 	rain = 49,
 }
 for i, item in catalog do
-	assert(expected[item.id] == item.price and item.robloxId == 0, item.id)
+	assert(expected[item.id] == item.price and (item.robloxId > 0) == (item.enabled ~= false), item.id)
 	assert(item.pass == (i <= 7))
 	assert(locale.en[item.id] and locale.en[item.id .. "Info"])
 	expected[item.id] = nil

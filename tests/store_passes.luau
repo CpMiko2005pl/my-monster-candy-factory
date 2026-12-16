@@ -25,7 +25,12 @@ local function new(list)
 		delays += 1
 	end, settings.attempts, { double = 2, vip = 1.1, speed = 24 })
 end
-local disabled = new(items)
+local unlisted = {}
+for i, v in items do
+	unlisted[i] = table.clone(v)
+	unlisted[i].robloxId = 0
+end
+local disabled = new(unlisted)
 disabled.refresh(42)
 assert(not disabled.finished(42, 0, true) and calls == 0)
 local p = new(catalog)
