@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lead = require(script.Parent.Lead)
 local Show = require(script.Parent.Show)
+local Layout = require(script.Parent.Parent.Ui.Layout)
+local GuiService = game:GetService("GuiService")
 local Text = require(script.Parent.Text)
 local Language = require(script.Parent.Parent.Language)
 
@@ -167,7 +169,14 @@ function Road.new(getPhase: () -> string): Road
 			local pad = half.X + 6 + (if side ~= 0 then 48 else 0) -- room for the arrow
 			x = math.clamp(x, pad, math.max(pad, view.X - pad))
 			board.Visible = Players.LocalPlayer:GetAttribute("StarRoute") == nil
-			board.Position = UDim2.fromOffset(x, math.clamp(y, top, bottom))
+			y = math.clamp(y, top, bottom)
+			board.Position = UDim2.fromOffset(x, y)
+			local inset = GuiService:GetGuiInset()
+			local size = board.AbsoluteSize
+			Layout.reserve(
+				"sign",
+				{ x = x - size.X / 2 - 26, y = y - size.Y / 2 - inset.Y, w = size.X + 52, h = size.Y }
+			)
 			arrow.Visible = side ~= 0
 			if side ~= 0 then
 				arrow.Text = if side < 0 then "◀" else "▶"
@@ -210,6 +219,7 @@ function Road.new(getPhase: () -> string): Road
 		end,
 		destroy = function()
 			connection:Disconnect()
+			Layout.reserve("sign", nil)
 			lead.destroy()
 			gui:Destroy()
 			anchor:Destroy()

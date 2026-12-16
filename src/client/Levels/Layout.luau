@@ -1,4 +1,5 @@
 --!strict
+local UiLayout = if script then require(script.Parent.Parent.Ui.Layout) else require("../Ui/Layout")
 local Layout = {}
 export type Rect = { x: number, y: number, w: number, h: number }
 function Layout.free(used: { Rect }, r: Rect)
@@ -14,9 +15,27 @@ function Layout.reserve(hud: any, x: number, y: number): { Rect }
 	local width = hud.jump.x + hud.jump.w
 	table.insert(used, { x = x + width / 2, y = y / 2, w = width, h = y })
 	for _, key in
-		{ "wallet", "goal", "menu", "mission", "pets", "quests", "center", "joystick", "jump", "combo", "upgrade" }
+		{
+			"wallet",
+			"goal",
+			"menu",
+			"mission",
+			"pets",
+			"stars",
+			"social",
+			"quests",
+			"center",
+			"joystick",
+			"jump",
+			"combo",
+			"upgrade",
+		}
 	do
 		local zone = hud[key]
+		table.insert(used, { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h })
+	end
+	-- what other modules show right now (feeding bar, plaza sign, tap hint, visiting pills)
+	for _, zone in UiLayout.reserved do
 		table.insert(used, { x = x + zone.x + zone.w / 2, y = y + zone.y + zone.h / 2, w = zone.w, h = zone.h })
 	end
 	return used

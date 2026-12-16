@@ -102,11 +102,13 @@ function Hint.new(): Hint
 		local camera = workspace.CurrentCamera
 		if not part or not camera then
 			gui.Enabled = false
+			Layout.reserve("hint", nil)
 			return
 		end
 		local point, onScreen = camera:WorldToViewportPoint(part.Position + Vector3.new(0, height + 1, 0))
 		if not onScreen then
 			gui.Enabled = false
+			Layout.reserve("hint", nil)
 			return
 		end
 		gui.Enabled = true
@@ -129,6 +131,7 @@ function Hint.new(): Hint
 		local map = Layout.compute(size.X, size.Y - inset.Y)
 		local box = Layout.slide(map, { x = point.X - bw / 2, y = py - inset.Y - bh, w = bw, h = bh }, size.X)
 		board.Position = UDim2.fromOffset(box.x + bw / 2, py)
+		Layout.reserve("hint", box)
 		hand.Position = UDim2.new(0.5, 0, 0, (1 - bounce) * -(if mobile then 16 else 22) + 6)
 		hand.Rotation = -8 + bounce * 6
 		hand.TextSize = (if mobile then 56 else 70) * (if boost > 0 then 1.3 else 1)
@@ -145,6 +148,7 @@ function Hint.new(): Hint
 		boost = 2.5
 	end
 	function self.destroy()
+		Layout.reserve("hint", nil)
 		gui:Destroy()
 	end
 	return self
