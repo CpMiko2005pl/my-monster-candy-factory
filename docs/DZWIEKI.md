@@ -88,3 +88,47 @@ W próbie naliczono **2 foldery `FxAudio`**, bo skrypt wykonywany przez Studio m
 
 Czego próba nie dowodzi: jak to brzmi. Ton, przyjemność i męczliwość po 20 minutach oceni tylko
 człowiek z głośnikiem; nikt z agentów tych dźwięków nie słyszał.
+
+## Pomiar obiektywny 16.12 (Dzwieki2, `.agenci/dzwieki2/measure.luau` i `verify.luau`)
+
+**Nie słychać, liczy się tylko miernik.** Każdy dźwięk puszczony osobno na szynie efektów (muzyka na swojej) przy głośności z katalogu;
+`AudioAnalyzer`: szczyt (`PeakLevel`), średnia RMS powyżej progu 0,01 i czas, po którym znika sygnał. (Dla `AudioPlayer` nie ma `PlaybackLoudness`, stąd analizator.)
+Wszystkie 13 plików `IsLoaded = true`; `work` jest tworzony na żądanie (nie ma go w raporcie wczytań), zmierzony przez `Fx.work` tuż przy kamerze.
+
+| Dźwięk | Vol przed → po | Długość s | Dźwięczy s | Szczyt | RMS | Uwaga |
+| --- | --- | --- | --- | --- | --- | --- |
+| click | 0,6 | 0,37 | 0,08 | 0,303 | 0,031 | w normie |
+| tick | 0,5 → 0,8 | 0,13 | 0,02 | 0,122 (przed) | 0,008 | był za cichy, najcichszy z efektów |
+| pop | 0,7 | 2,70 | 0,48 | 0,356 | 0,016 | długi plik, ale ogon cichy |
+| purchase | 0,7 | 0,87 | 0,55 | 0,297 | 0,013 | w normie |
+| stinger | 0,7 | 1,47 | 0,73 | 0,354 | 0,028 | w normie |
+| coin | 0,7 → 0,4 | 1,66 | 0,42 | 0,626 (przed) | 0,013 | był najgłośniejszy szczyt, 2x ponad resztę |
+| denied | 0,6 → 0,8 | 0,38 | 0,15 | 0,225 (przed) | 0,028 | był trochę cichy |
+| notify | 0,6 | 1,52 | 0,62 | 0,346 | 0,021 | w normie |
+| sweep | 0,6 | 0,61 | 0,33 | 0,300 | 0,015 | w normie |
+| aura | 0,7 | 2,17 | 2,18 | 0,298 | 0,036 | jedyny długi (>2 s) dźwięczący, używany tylko w rzadkich chwilach (próg, Szał, rebirth, deszcz) |
+| whoosh | 0,7 | 1,10 | 0,70 | 0,348 | 0,025 | w normie |
+| hello | 0,7 | 4,04 | 2,18 | 0,354 | 0,018 | długi, tylko w ważnych chwilach |
+| work | 0,9 | 2,4 (pętla) | ciągły | 0,033 | 0,005 | cichy szum tła przy kamerze, OK |
+| music | 0,42 → 0,25 | 95,5 (pętla) | ciągła | 0,204 (przed) | 0,033 (przed) | średnia głośność równa efektom; ścięta do 0,25, żeby była tłem |
+
+Po zmianie: szczyty efektów mieszczą się w 0,25 do 0,36 (pojedyncze), zdarzenia ważne 0,45 do 0,60.
+Zmiana to tylko `volume` w `SoundCatalog`; `tests/sounds.luau` pilnuje, że ważne chwile są głośniejsze od powtarzalnych.
+
+## Nowe wywołania (Gwiazdki, Wymiana, Sąsiedzi), bez nowych plików dźwiękowych
+
+Nowe wzory składają się z tych samych 14 zasobów (licencja i źródło w `ASSETS.md`), więc nie doszedł żaden nowy zasób.
+
+| Zdarzenie | Cue | Wywołanie | Szczyt |
+| --- | --- | --- | --- |
+| Gwiazdka dolatuje do licznika | `starLand` (tik + wysoka moneta, `minGap` 0,1 s) | `Stars/Reward` → `Fx.starLand` | 0,17 |
+| Zakup w Gwiazdkowym sklepie | `starBuy` | `Stars/init` → `Fx.starBuy` | 0,28 |
+| Zaproszenie do wymiany | `invite` (dwa wznoszące powiadomienia) | `Trade` → `Fx.invite` | 0,35 |
+| Udana wymiana | `tradeDone` (sygnał + moneta + przywitanie) | `Trade` → `Fx.tradeDone` | 0,45 |
+| Serduszko wysłane / dostane | `heartSent` / `heartGot` | `Neighbors` → `Fx.heart(false/true)` | 0,25 |
+| Fajerwerk sąsiada | `firework` (daleki świst i cichy huk) | `Neighbors` → `Fx.firework` | 0,19 |
+| „Ulepsz” przytrzymany | `levelUp`, `minGap` z 0,09 do 0,22 s | bez zmian wywołania | 0,39 |
+
+Limity: wszystkie nowe cue mają własny `minGap`; przy 3 s przyciskania pięciu cue naraz co 0,05 s szyna trzymała się twardego limitu 12 głosów (komputer), nie więcej.
+Opcje: `Efekty` = 0 dało szczyt 0,0000, = 0,5 dało 0,138 (połowa 0,276), więc nowe dźwięki słuchają szyny. W grze są przełączniki, nie suwaki (jak wyżej).
+Niesprawdzone: jak to brzmi, czy zaproszenie nie męczy przy wielu zaproszeniach, czy `heartGot` nie nakłada się z banerem w odbiorze; nowe hooki sprawdzono tylko na poziomie `Fx` (próba wołała `Fx.*`, nie klikała prawdziwego zaproszenia ani serduszka).
