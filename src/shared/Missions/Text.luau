@@ -3,7 +3,7 @@ local Locales = if script then require(script.Parent.Parent.Locales) else requir
 local lines: { [string]: { [string]: string } } = {
 	en = {
 		start = "Get a free machine",
-		tap = "Tap belt and machines",
+		tap = "Tap belt, machines",
 		level = "Upgrade",
 		collect = "Collect coins",
 		buy = "Buy an item",
@@ -33,7 +33,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	pt = {
 		start = "Máquina grátis",
-		tap = "Toque esteira e máquinas",
+		tap = "Toque esteira, máquinas",
 		level = "Melhore máquinas",
 		collect = "Colete moedas",
 		buy = "Compre algo",
@@ -43,7 +43,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	fr = {
 		start = "Machine gratuite",
-		tap = "Touche tapis et machines",
+		tap = "Touche tapis, machines",
 		level = "Améliore",
 		collect = "Ramasse les pièces",
 		buy = "Achète un objet",
@@ -53,7 +53,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	de = {
 		start = "Gratis-Maschine holen",
-		tap = "Band und Maschinen antippen",
+		tap = "Band, Maschinen tippen",
 		level = "Verbessern",
 		collect = "Münzen sammeln",
 		buy = "Etwas kaufen",
@@ -63,7 +63,7 @@ local lines: { [string]: { [string]: string } } = {
 	},
 	tr = {
 		start = "Ücretsiz makine al",
-		tap = "Banda ve makinelere dokun",
+		tap = "Banda, makineye dokun",
 		level = "Makine yükselt",
 		collect = "Para topla",
 		buy = "Bir şey al",
