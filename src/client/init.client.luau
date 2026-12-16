@@ -46,6 +46,10 @@ local toys = script:FindFirstChild("Toys") -- slide, garden and other toys of th
 if toys and toys:IsA("ModuleScript") then
 	scope.add(require(toys).start(net.send))
 end
+local trade = script:FindFirstChild("Trade") -- trading stars and items with nearby players, see docs/WYMIANA.md
+if trade and trade:IsA("ModuleScript") then
+	scope.add(require(trade).start(net.send, net.on))
+end
 local neighbors = script:FindFirstChild("Neighbors") -- factory plates, visits and hearts, see docs/SASIEDZI.md
 if neighbors and neighbors:IsA("ModuleScript") then
 	scope.add(require(neighbors).start())
