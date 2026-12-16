@@ -1214,6 +1214,18 @@ function Monsters.create(speciesId: string, parent: Instance?, cframe: CFrame?):
 	return handle :: Handle
 end
 
+-- A monster jumps once for joy (the idle "hop"). Does nothing while it walks or eats.
+function Monsters.hop(model: Instance)
+	for _, m in monsters do
+		if m.model == model and m.alive and not m.walk and not m.action then
+			m.fidget = "hop"
+			m.fidgetAt = m.t
+			m.fidgetSide = 1
+			return
+		end
+	end
+end
+
 -- 0 freezes every monster and effect (handy for previews), 1 is normal speed.
 function Monsters.setTimeScale(s: number)
 	timeScale = math.max(0, s)

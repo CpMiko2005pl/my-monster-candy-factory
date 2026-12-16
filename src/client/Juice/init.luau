@@ -528,6 +528,28 @@ function Juice.cheer(plot: Instance)
 	end
 end
 
+-- The monsters on a plot jump for joy, one after another (the pose is made by Monsters, this only asks for it).
+function Juice.hop(plot: Instance)
+	if typeof(plot) ~= "Instance" then
+		return
+	end
+	local ok, Monsters = pcall(require, script.Parent.Monsters)
+	if not ok or type((Monsters :: any).hop) ~= "function" then
+		return
+	end
+	local limit = if mobile then 3 else 6
+	for i, monster in monstersOf(plot) do
+		if i > limit then
+			break
+		end
+		task.delay((i - 1) * 0.1, function()
+			if monster:IsDescendantOf(workspace) then
+				(Monsters :: any).hop(monster)
+			end
+		end)
+	end
+end
+
 local function ownPlot(): Model?
 	for _, item in workspace:GetChildren() do
 		if item:IsA("Model") and item:GetAttribute("Owner") == player.UserId and item:FindFirstChild("Factory") then
@@ -576,8 +598,15 @@ function Juice.reborn(plot: Model)
 	local to = Plan.multiplier(count, purchases.rebirth.incomeBonus, purchases.rebirth.rebirthCap)
 	local look = Plan.hasNewLook(count, settings.styleMilestones)
 	local center = plot:GetPivot().Position
-	local cap = if mobile then 20 else 40
-	local offsets = { Vector3.new(-18, 8, 0), Vector3.new(18, 10, 0), Vector3.new(0, 14, -10) }
+	-- the pools (SoundCatalog limits: 90 confetti on desktop, 36 on a phone) stay the hard ceiling for parts
+	local cap = if mobile then 20 else 48
+	local offsets = {
+		Vector3.new(-18, 8, 0),
+		Vector3.new(18, 10, 0),
+		Vector3.new(0, 14, -10),
+		Vector3.new(-10, 12, 9),
+		Vector3.new(10, 9, 9),
+	}
 	local function perform(step: Plan.Step)
 		local kind = step.kind
 		if kind == "banner" then
@@ -590,8 +619,16 @@ function Juice.reborn(plot: Model)
 			Juice.cheer(plot)
 		elseif kind == "burst" then
 			local n = step.n or 1
-			stage.confetti(center + offsets[n], math.min(cap, math.floor(34 * share())), 36, palette, 1.1)
-			stage.ring(center + Vector3.new(0, 1, 0), 3, 10 + n * 3, 1, palette[n])
+			stage.confetti(
+				center + offsets[(n - 1) % #offsets + 1],
+				math.min(cap, math.floor(46 * share())),
+				36,
+				palette,
+				1.1
+			)
+			stage.ring(center + Vector3.new(0, 1, 0), 3, 10 + n * 2, 1, palette[(n - 1) % #palette + 1])
+		elseif kind == "hop" then
+			Juice.hop(plot)
 		elseif kind == "counter" then
 			Counter.play(ensure(), {
 				title = string.format(texts.number, count),
@@ -609,7 +646,7 @@ function Juice.reborn(plot: Model)
 			local n = step.n or 1
 			stage.confetti(
 				center + Vector3.new((n - 3) * 3, 2, 0),
-				math.min(cap, math.floor(22 * share())),
+				math.min(cap, math.floor(30 * share())),
 				30 + n * 3,
 				palette,
 				1.2

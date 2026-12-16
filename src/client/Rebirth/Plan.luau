@@ -22,14 +22,19 @@ Plan.bright = table.freeze({
 })
 
 function Plan.steps(withLook: boolean): { Step }
+	-- Five confetti waves (0.7, 1.6, 1.9, 5.6 and 6.0 s) on top of the first throw of Fx.rebirth and the fountain.
+	-- "hop" (the monsters jump) is body motion, not a light, so it is not in Plan.bright.
 	local steps: { Step } = {
 		{ at = 0, kind = "banner" },
 		{ at = 0, kind = "shake", n = 1 },
 		{ at = 0, kind = "cheer" },
+		{ at = 0, kind = "hop" },
 		{ at = 0.7, kind = "burst", n = 1 },
 		{ at = Plan.counterStart, kind = "counter" },
-		{ at = 1.9, kind = "burst", n = 2 },
+		{ at = 1.6, kind = "burst", n = 2 },
+		{ at = 1.9, kind = "burst", n = 3 },
 		{ at = 2.5, kind = "cheer" },
+		{ at = 2.5, kind = "hop" },
 		{ at = 2.5, kind = "shake", n = 0.6 },
 	}
 	if withLook then
@@ -39,7 +44,9 @@ function Plan.steps(withLook: boolean): { Step }
 		table.insert(steps, { at = 3.3 + i * 0.5, kind = "fountain", n = i + 1 })
 	end
 	table.insert(steps, { at = 4.4, kind = "cheer" })
-	table.insert(steps, { at = 5.6, kind = "burst", n = 3 })
+	table.insert(steps, { at = 4.4, kind = "hop" })
+	table.insert(steps, { at = 5.6, kind = "burst", n = 4 })
+	table.insert(steps, { at = 6.0, kind = "burst", n = 5 })
 	table.sort(steps, function(a, b)
 		return a.at < b.at
 	end)
