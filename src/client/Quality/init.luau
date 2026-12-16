@@ -15,12 +15,37 @@ local listeners: { [(number) -> ()]: boolean } = {}
 local connections: { RBXScriptConnection } = {}
 local undo: { () -> () } = {}
 
+-- Emitters keep their base settings here, so a level change can put them back exactly.
+-- Emitters born after the start are dressed the moment they enter the workspace.
+local emitters: { [ParticleEmitter]: { enabled: boolean, rate: number } } = {}
+
+local function dressEmitter(item: ParticleEmitter, level: number)
+	local base = emitters[item]
+	if not base then
+		base = { enabled = item.Enabled, rate = item.Rate }
+		emitters[item] = base
+	end
+	local enabled, rate = Pace.emitter(level, base.rate)
+	item.Enabled = base.enabled and enabled
+	item.Rate = rate
+end
+
+local function undressEmitters()
+	for item, base in emitters do
+		if item.Parent then
+			item.Enabled = base.enabled
+			item.Rate = base.rate
+		end
+	end
+end
+
 -- What lower levels take away from the picture. Put back as soon as the level rises.
 local function dress(level: number)
 	for _, restore in undo do
 		restore()
 	end
 	table.clear(undo)
+	undressEmitters()
 	if level >= 3 then
 		return
 	end
@@ -33,14 +58,9 @@ local function dress(level: number)
 			end)
 		end
 	end
-	local factor = Pace.particles(level)
 	for _, item in workspace:GetDescendants() do
 		if item:IsA("ParticleEmitter") then
-			if factor <= 0 then
-				set(item, "Enabled", false)
-			else
-				set(item, "Rate", item.Rate * factor)
-			end
+			dressEmitter(item, level)
 		end
 	end
 	if level > 1 then
@@ -119,6 +139,16 @@ function Quality.start()
 	listen(workspace:GetAttributeChangedSignal("QualityLevel"), pin)
 	pin()
 	dress(Quality.level)
+	listen(workspace.DescendantAdded, function(item: Instance)
+		if item:IsA("ParticleEmitter") and Quality.level < 3 then
+			dressEmitter(item, Quality.level)
+		end
+	end)
+	listen(workspace.DescendantRemoving, function(item: Instance)
+		if item:IsA("ParticleEmitter") then
+			emitters[item] = nil
+		end
+	end)
 	-- Studio holds a window without focus at 15 frames per second, so it must not judge.
 	if RunService:IsStudio() then
 		return

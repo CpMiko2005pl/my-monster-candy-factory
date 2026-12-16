@@ -56,4 +56,8 @@ assert(Pace.guests(3, 15) == 15 and Pace.guests(2, 15) == 9 and Pace.guests(1, 1
 assert(Pace.scale(3, 84) == 84 and Pace.scale(2, 84) == 51 and Pace.scale(1, 84) == 30, "decorations scale down")
 assert(Pace.scale(1, 1) == 1 and Pace.scale(2, 0) == 0, "scale keeps one, never invents")
 assert(Pace.particles(3) == 1 and Pace.particles(2) == 0.5 and Pace.particles(1) == 0, "particle factors")
+local on3, rate3 = Pace.emitter(3, 20)
+local on2, rate2 = Pace.emitter(2, 20)
+local on1, rate1 = Pace.emitter(1, 20)
+assert(on3 and rate3 == 20 and on2 and rate2 == 10 and not on1 and rate1 == 0, "a new emitter is dressed at once")
 print("quality ok")

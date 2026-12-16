@@ -261,7 +261,7 @@ function FactoryFx.attach(factory: Model): Handle
 					b.rig.update(view, if b.gate then t - b.gate.passed else 0, 0)
 				end
 			end
-			if ribs and interval < 0.1 and total > 0 then
+			if ribs and interval < 0.06 and total > 0 then
 				ribs(distance)
 			end
 		end,

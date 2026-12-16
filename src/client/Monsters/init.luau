@@ -146,6 +146,11 @@ end
 local monsters: { Monster } = {}
 local parts: { BasePart } = {}
 local cfs: { CFrame } = {}
+-- FireNone where the engine has it (the linter's and test mocks' Enum copies lag behind).
+local okMode, fireNone = pcall(function(): any
+	return (Enum.BulkMoveMode :: any).FireNone
+end)
+local bulkMode: Enum.BulkMoveMode = if okMode and fireNone then fireNone else Enum.BulkMoveMode.FireCFrameChanged
 local timeScale = 1
 local connection: RBXScriptConnection? = nil
 local costSum, costFrames, lastCost = 0, 0, 0
@@ -731,7 +736,9 @@ local function setLooks(m: Monster, P: Pose)
 	end
 end
 
-local function apply(m: Monster, P: Pose, t: number)
+-- Far away (lite) only the silhouette moves: pupils, glints, cheeks, fangs and the tongue
+-- are a few pixels there, so they are scaled away instead of pushed every update.
+local function apply(m: Monster, P: Pose, t: number, lite: boolean)
 	local R, H = m.R, m.H
 	local s = math.clamp(P.sy, 0.45, 1.8)
 	local g = P.inflate
@@ -776,7 +783,7 @@ local function apply(m: Monster, P: Pose, t: number)
 			if spec.frame == "body" then
 				frame, ext = bodyCF, bodyExt
 			end
-			if spec.sway == 0 and spec.flap == 0 then
+			if lite or (spec.sway == 0 and spec.flap == 0) then
 				cf = frame * CFrame.new(surface(spec.dir, ext)) * d.tail
 			else
 				local idle = 0.05 * math.sin(t * 1.8 + i)
@@ -790,7 +797,7 @@ local function apply(m: Monster, P: Pose, t: number)
 		d.cf = cf
 		if spec.follow then
 			scaleTo(d.piece, V(sx * g, s * g, sx * g))
-		elseif spec.flicker > 0 then
+		elseif spec.flicker > 0 and not lite then
 			local f = 1 + spec.flicker * math.sin(t * 13 + i * 1.7)
 			scaleTo(d.piece, V(2 - f, f, 2 - f))
 		end
@@ -824,7 +831,7 @@ local function apply(m: Monster, P: Pose, t: number)
 			e.love = love
 			e.pupil.part.Color = if love then LOVE else INK
 		end
-		if squeeze and e.side ~= 0 then
+		if squeeze and not lite and e.side ~= 0 then
 			-- Squeezed shut: the white and the pupil become the two strokes of ">" or "<".
 			local a, sd = math.min(P.eyeTilt, 0.8), e.side
 			local h = e.d * 0.3 * math.sin(a)
@@ -833,7 +840,7 @@ local function apply(m: Monster, P: Pose, t: number)
 			scaleTo(e.pupil, V(1.2, 0.29, 1.4))
 			push(e.pupil.part, cf * CFrame.new(0, -h, -e.d * 0.2) * CFrame.Angles(0, 0, -sd * a))
 			scaleTo(e.glint, Vector3.zero)
-		elseif closed then
+		elseif closed or lite then
 			scaleTo(e.white, eyeScale)
 			push(e.white.part, cf)
 			scaleTo(e.pupil, Vector3.zero)
@@ -866,7 +873,7 @@ local function apply(m: Monster, P: Pose, t: number)
 	local mxs = math.max(P.mouthW, 0.2)
 	scaleTo(m.mouth, V(mxs, mys, 1))
 	push(m.mouth.part, mouthCF * CFrame.new(0, 0, inset))
-	local tongueOn = mys > 0.35 or P.tongue > 0.05
+	local tongueOn = not lite and (mys > 0.35 or P.tongue > 0.05)
 	if tongueOn then
 		local ty = -M.Y * mys * 0.25 - P.tongue * M.Y * 0.95
 		scaleTo(m.tongue, V(math.min(1, mxs * 1.1), (0.7 + P.tongue * 1.5) * math.min(1, mys), 1))
@@ -874,7 +881,7 @@ local function apply(m: Monster, P: Pose, t: number)
 	else
 		scaleTo(m.tongue, Vector3.zero)
 	end
-	local fangOn = mys > 0.28
+	local fangOn = not lite and mys > 0.28
 	for i, f in m.fangs do
 		local side = if i == 1 then -1 else 1
 		local fy = M.Y * mys * 0.5 - M.Y * 0.12
@@ -884,7 +891,7 @@ local function apply(m: Monster, P: Pose, t: number)
 		end
 	end
 	for i, c in m.cheeks do
-		local b = math.clamp(P.blush, 0, 1.4)
+		local b = if lite then 0 else math.clamp(P.blush, 0, 1.4)
 		scaleTo(c, V(b, b, b))
 		if b <= 0.01 then
 			continue
@@ -1037,7 +1044,8 @@ local function candyStep(m: Monster, P: Pose, t: number)
 	end
 end
 
-local function update(m: Monster, dt: number, camPos: Vector3)
+-- Off screen (draw = false) the monster still walks and finishes its action, but nothing is pushed.
+local function update(m: Monster, dt: number, camPos: Vector3, draw: boolean, lite: boolean)
 	m.t += dt
 	local t = m.t
 	local Q = m.Q
@@ -1068,9 +1076,12 @@ local function update(m: Monster, dt: number, camPos: Vector3)
 		end
 	end
 	springs(m, P, dt)
+	if not draw then
+		return
+	end
 	blinkAndLook(m, P, t, dt, camPos)
 	setLooks(m, P)
-	apply(m, P, t)
+	apply(m, P, t, lite)
 	candyStep(m, P, t)
 end
 
@@ -1087,16 +1098,24 @@ local function advance(d: number)
 			continue -- resting in a pool
 		end
 		local every = 0.03 -- previews in the interface
+		local draw, lite = true, false
 		if cam and m.model:IsDescendantOf(workspace) then
-			every = Quality.interval(cam, m.pos, 6) or AWAY
+			local seen = Quality.interval(cam, m.pos, 6)
+			draw = seen ~= nil
+			every = seen or AWAY
+			local dist = (m.pos - camPos).Magnitude
+			lite = dist > 80
+			if draw and (m.action or m.walk) then
+				every = math.min(every, 0.06) -- a walking or eating monster must not step in jumps
+			end
 			local calm = not m.action and not m.walk and m.fidget == ""
-			if calm and every < 0.03 and (m.pos - camPos).Magnitude > 25 then
+			if calm and every < 0.03 and dist > 25 then
 				every = 0.03
 			end
 		end
 		m.wait += d
 		if m.wait >= every then
-			update(m, m.wait, camPos)
+			update(m, m.wait, camPos, draw, lite)
 			m.wait = 0
 		end
 	end
@@ -1104,7 +1123,8 @@ local function advance(d: number)
 	Fx.step(d, parts, cfs)
 	local moveStart = os.clock()
 	if #parts > 0 then
-		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		-- Nobody listens to CFrame changes of these anchored, client-only parts.
+		workspace:BulkMoveTo(parts, cfs, bulkMode)
 	end
 	local done = os.clock()
 	fxSum += (moveStart - fxStart) * 1000
@@ -1143,7 +1163,7 @@ function Monsters.create(speciesId: string, parent: Instance?, cframe: CFrame?):
 	m.yaw = yawOf(cf)
 	table.clear(parts)
 	table.clear(cfs)
-	update(m, 0, cf.Position + cf.LookVector * 20)
+	update(m, 0, cf.Position + cf.LookVector * 20, true, false)
 	for i, p in parts do
 		p.CFrame = cfs[i]
 	end

@@ -3,6 +3,11 @@ local S = require(game:GetService("ReplicatedStorage").Shared.Settings)
 local config = require(game:GetService("ReplicatedStorage").Shared.Purchases)
 local run = game:GetService("RunService")
 local Quality = require(script.Parent.Quality)
+-- FireNone where the engine has it (the linter's and test mocks' Enum copies lag behind).
+local okMode, fireNone = pcall(function(): any
+	return (Enum.BulkMoveMode :: any).FireNone
+end)
+local bulkMode: Enum.BulkMoveMode = if okMode and fireNone then fireNone else Enum.BulkMoveMode.FireCFrameChanged
 local colors = { "FF6FB5", "B7EA50", "FF504B", "55CDFF", "5FE3B4", "FF8F46", "FFCA44", "965AEB" }
 local palette: { Color3 } = {}
 for i, hex in colors do
@@ -77,7 +82,7 @@ return function(m: Model)
 			table.insert(frames, origin * CFrame.new(x, 2.25, 0))
 		end
 		if #parts > 0 then
-			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+			workspace:BulkMoveTo(parts, frames, bulkMode)
 		end
 	end)
 	return {

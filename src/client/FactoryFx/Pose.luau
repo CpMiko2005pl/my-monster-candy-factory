@@ -46,12 +46,14 @@ function Pose.interval(distance: number, ahead: number, side: number, reach: num
 	if ahead < -reach or side > math.max(ahead, 0) * 1.5 + reach then
 		return nil
 	end
-	if distance < 72 then
+	if distance < 50 then
 		return 0
-	elseif distance < 145 then
-		return 1 / 22
+	elseif distance < 100 then
+		return 1 / 24
+	elseif distance < 180 then
+		return 0.09
 	elseif distance < 260 then
-		return 1 / 9
+		return 0.2
 	end
 	return nil
 end

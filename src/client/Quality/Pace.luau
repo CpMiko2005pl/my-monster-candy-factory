@@ -7,9 +7,9 @@ type Tier = { reach: { number }, every: { number }, beyond: number }
 -- `reach`: distance in studs up to which the matching `every` (seconds between moves) applies.
 -- Values are a little under 2, 4, 6 and 12 frames at 60 per second, so a late frame does not skip a turn.
 local tiers: { Tier } = {
-	{ reach = { 45, 85, 170 }, every = { 0.03, 0.06, 0.19 }, beyond = 0.5 },
-	{ reach = { 45, 85, 170 }, every = { 0, 0.03, 0.06 }, beyond = 0.25 },
-	{ reach = { 75, 130, 260 }, every = { 0, 0.03, 0.06 }, beyond = 0.12 },
+	{ reach = { 35, 70, 140 }, every = { 0.03, 0.08, 0.16 }, beyond = 0.5 },
+	{ reach = { 40, 80, 150 }, every = { 0, 0.05, 0.1 }, beyond = 0.3 },
+	{ reach = { 50, 100, 190 }, every = { 0, 0.045, 0.09 }, beyond = 0.18 },
 }
 
 -- ahead, side: position in camera space; slope: half of the picture's width at distance 1; radius: size of the thing.
@@ -57,6 +57,12 @@ end
 -- Particle rate factor: a weak phone shows no ambient particles, a phone half.
 function Pace.particles(level: number): number
 	return if level >= 3 then 1 elseif level == 2 then 0.5 else 0
+end
+
+-- How one emitter with the given base rate runs at a level: (enabled, rate).
+function Pace.emitter(level: number, rate: number): (boolean, number)
+	local factor = Pace.particles(level)
+	return factor > 0, rate * factor
 end
 
 return Pace

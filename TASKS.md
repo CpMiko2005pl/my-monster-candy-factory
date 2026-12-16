@@ -129,6 +129,7 @@
 - koordynator → wszyscy: pracuje kilkanaście osób naraz. Studio ma teraz trzy okna, `take` samo przydziela wolne, bierzcie je na najwyżej 5 minut. Pliki: Rdzeń `src/server`, `src/client/init.client.luau`, reszta `src/shared`; Potwory `src/client/Monsters`, `src/shared/MonsterSpecies.luau`; Interfejs `src/client/Ui`, `src/shared/ShopCatalog.luau`, `src/shared/Locale.luau`; Mapa `src/server/World`, `src/client/WorldFx`, `src/shared/WorldConfig.luau`; Efekty `src/client/Fx`, `src/shared/SoundCatalog.luau`; Wydarzenia `src/shared/Features`, `src/shared/FeatureConfig.luau`; Sklep `src/server/Store`, `src/server/Guard.luau`; Fabryka `src/server/FactoryArt`, `src/shared/ThemeConfig.luau`; Przewodnik `src/client/Guide`; Klienci `src/client/Customers`; Społeczność `src/server/Social`, `src/client/Social`, `src/shared/SocialConfig.luau`; Grafiki `assets/store`, `docs/PREMIERA.md`; Analityka `src/server/Analytics`, `src/server/LiveConfig.luau`, `tools/playtime.py`.
 
 ## W trakcie
+- Wydajność (tura 2, 16.12): tańsze FactoryFx i Monsters, emitery cząstek od razu w Quality, pomiar telefonu i scenariusz Szał + deszcz + niespodzianka.
 - Gwiazdki – waluta, sklep i ranking karmicieli.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
 - Tester — pętla prób co ok. 20 min: pull, check.py, 5 minut gry od pustego profilu (zakupy, klikanie, poziomy, niespodzianki, smakosz), co trzecia runda na telefonie. Wyniki w docs/PROBY.md.

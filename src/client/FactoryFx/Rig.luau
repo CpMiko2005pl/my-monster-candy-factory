@@ -179,11 +179,15 @@ function Rig.machine(model: Instance, pivot: CFrame, spec: Line.Machine, seed: n
 		end
 	end
 	local still, shutBefore = false, false
+	local lastSquash = 9
 
 	local function pose(now: number, s: number, kick: number, shut: boolean, idle: boolean)
 		local drop = -4 * s
 		if vat then
-			vat.part.Size = V(vat.size.X * (1 - s), vat.size.Y * (1 + s * 0.6), vat.size.Z * (1 + s * 0.6))
+			if math.abs(s - lastSquash) > 0.005 then
+				lastSquash = s
+				vat.part.Size = V(vat.size.X * (1 - s), vat.size.Y * (1 + s * 0.6), vat.size.Z * (1 + s * 0.6))
+			end
 			Batch.push(vat.part, origin * CF(0, drop / 2, 0) * vat.at)
 		end
 		local lift = origin * CF(0, drop, 0)
