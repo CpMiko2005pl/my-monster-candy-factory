@@ -177,6 +177,59 @@ function Social.like(voter: Player, index: any): boolean
 	return true
 end
 
+-- A heart given while visiting (Neighbors, docs/SASIEDZI.md): same saved counter and sign
+-- as the plot-sign heart, but measured to the plot origin and paced by the caller's own
+-- per-pair cooldown instead of the daily voter rule. Still no ranking and no coins here.
+function Social.visitHeart(voter: Player, index: any, maxDistance: number): boolean
+	if
+		type(index) ~= "number"
+		or index % 1 ~= 0
+		or index < 1
+		or index > settings.plots
+		or not progress(voter)
+		or maxDistance ~= maxDistance
+		or maxDistance <= 0
+	then
+		return false
+	end
+	local plot = workspace:FindFirstChild("Plot" .. index)
+	if not plot then
+		return false
+	end
+	local id = plot:GetAttribute("Owner")
+	if type(id) ~= "number" or id == voter.UserId then
+		return false
+	end
+	local owner = players:GetPlayerByUserId(id)
+	local part = owner and signs[owner]
+	local char = voter.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local human = char and char:FindFirstChildOfClass("Humanoid")
+	if
+		not owner
+		or not part
+		or part.Parent ~= plot
+		or not root
+		or not root:IsA("BasePart")
+		or not human
+		or human.Health <= 0
+	then
+		return false
+	end
+	if not ((root.Position - plot:GetPivot().Position).Magnitude <= maxDistance) then
+		return false
+	end
+	local data = progress(owner)
+	if not data or not data.social then
+		return false
+	end
+	local result = Logic.bump(data.social)
+	data.social = result
+	part:SetAttribute("Hearts", result.total)
+	plot:SetAttribute("Likes", result.total)
+	return true
+end
+
 function Social.sync(p: Player, plot: Model, data: any, rate: number, full: boolean?)
 	if plot:GetAttribute("Owner") ~= p.UserId or not Logic.valid(data.social) then
 		return

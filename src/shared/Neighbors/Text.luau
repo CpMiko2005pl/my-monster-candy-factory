@@ -1,0 +1,88 @@
+--!strict
+local Locales = if script then require(script.Parent.Parent.Locales) else require("../Locales")
+local lines: { [string]: { [string]: string } } = {
+	en = {
+		neighbors = "Neighbors",
+		visit = "Visit",
+		backHome = "Back to my factory",
+		likedYou = "%s liked your factory!",
+		heartSent = "Heart sent!",
+		freePlot = "Free spot – invite a friend!",
+		alone = "You are the only one here for now.",
+	},
+	pl = {
+		neighbors = "Sąsiedzi",
+		visit = "Odwiedź",
+		backHome = "Wróć do siebie",
+		likedYou = "%s lubi Twoją fabrykę!",
+		heartSent = "Serduszko wysłane!",
+		freePlot = "Wolne miejsce – zaproś znajomego!",
+		alone = "Na razie jesteś tu sam.",
+	},
+	es = {
+		neighbors = "Vecinos",
+		visit = "Visitar",
+		backHome = "Volver a mi fábrica",
+		likedYou = "¡A %s le gustó tu fábrica!",
+		heartSent = "¡Corazón enviado!",
+		freePlot = "Sitio libre: ¡invita a un amigo!",
+		alone = "Por ahora estás solo aquí.",
+	},
+	pt = {
+		neighbors = "Vizinhos",
+		visit = "Visitar",
+		backHome = "Voltar à minha fábrica",
+		likedYou = "%s adorou a sua fábrica!",
+		heartSent = "Coração enviado!",
+		freePlot = "Lugar livre – convide um amigo!",
+		alone = "Por enquanto, só você está aqui.",
+	},
+	fr = {
+		neighbors = "Voisins",
+		visit = "Visiter",
+		backHome = "Retour à mon usine",
+		likedYou = "%s aime ton usine !",
+		heartSent = "Cœur envoyé !",
+		freePlot = "Place libre – invite un ami !",
+		alone = "Pour l'instant, tu es seul ici.",
+	},
+	de = {
+		neighbors = "Nachbarn",
+		visit = "Besuchen",
+		backHome = "Zurück zu meiner Fabrik",
+		likedYou = "%s mag deine Fabrik!",
+		heartSent = "Herz gesendet!",
+		freePlot = "Freier Platz – lade einen Freund ein!",
+		alone = "Du bist im Moment allein hier.",
+	},
+	tr = {
+		neighbors = "Komşular",
+		visit = "Ziyaret Et",
+		backHome = "Fabrikama Dön",
+		likedYou = "%s fabrikanı beğendi!",
+		heartSent = "Kalp gönderildi!",
+		freePlot = "Boş yer – bir arkadaşını çağır!",
+		alone = "Şimdilik burada yalnızca sen varsın.",
+	},
+	id = {
+		neighbors = "Tetangga",
+		visit = "Kunjungi",
+		backHome = "Kembali ke Pabrikku",
+		likedYou = "%s menyukai pabrikmu!",
+		heartSent = "Hati terkirim!",
+		freePlot = "Tempat kosong – undang teman!",
+		alone = "Saat ini hanya kamu di sini.",
+	},
+	it = {
+		neighbors = "Vicini",
+		visit = "Visita",
+		backHome = "Torna alla mia fabbrica",
+		likedYou = "A %s piace la tua fabbrica!",
+		heartSent = "Cuore inviato!",
+		freePlot = "Posto libero – invita un amico!",
+		alone = "Per ora sei solo qui.",
+	},
+}
+return function(code: string, kind: string): string
+	return lines[Locales.resolve(nil, code)][kind] or ""
+end

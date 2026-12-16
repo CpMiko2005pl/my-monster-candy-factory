@@ -64,6 +64,14 @@ function Logic.heart(s: Data, voter: number, owner: number, actual: any, distanc
 	return result
 end
 
+-- A visit heart (Neighbors): the caller enforces its own per-pair cooldown, so the saved
+-- counter simply grows by one. The daily voters of the sign heart stay untouched.
+function Logic.bump(s: Data): Data
+	local result = table.clone(s)
+	result.total += 1
+	return result
+end
+
 function Logic.earned(count: number, maxCount: number, rebirths: number, feast: boolean, page: boolean, album: boolean)
 	local flags: { [string]: boolean } = {
 		purchase = count > 0 or rebirths > 0,
