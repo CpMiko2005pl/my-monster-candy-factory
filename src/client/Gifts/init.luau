@@ -81,8 +81,8 @@ function Gifts.start()
 	card.Text = ""
 	card.Parent = gui
 	A.round(card, 14)
-	A.stroke(card, A.cream, 2)
-	local badge = A.box(card, "Badge", 5, 5, 36, 36, A.pink, 12)
+	A.stroke(card, A.mint, 2)
+	local badge = A.box(card, "Badge", 5, 5, 36, 36, A.gold, 12)
 	A.icon(badge, "gift", 1, 1, 34)
 	local head = Instance.new("TextLabel")
 	head.Name = "Head"
