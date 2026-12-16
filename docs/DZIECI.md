@@ -52,6 +52,32 @@ Stan 16.12 (Balans3): boty przytrzymują „Ulepsz” 2 s (klikacz, roztargniony
 
 Mediana liczby nowych rzeczy w 45 min: klikacz 1430, ulepszacz 1482, maluch 604, roztargniony 276 (w czasie obecności), zbieracz 105.
 
+## Utknięcie: łagodna podpowiedź (16.12, Utknięcie)
+
+Zbieracz po 8. zakupie czekał ok. 25 min na 9. (630000 przy dochodzie ok. 190/s), bo nie kupuje poziomów; maluch kupuje losowo i ma przerwy do 7–9 min. Prawdziwe dzieci grają podobnie, więc gra sama pokazuje, co robić, bez nacisku na wydawanie Robuxów.
+
+- **Reguły** (`src/shared/Nudge/init.luau`, czysta funkcja `Nudge.decide`, ta sama w kliencie i w botach): „utknął” = nic nie kupione (płytka, poziom maszyny, rzecz ze sklepu gwiazdek) od `idle` = 40 s. Najwyżej jedna podpowiedź naraz i nie częściej niż co `gap` = 60 s, bez reakcji znika po `hold` = 25 s. Kolejność: poziom, na który starcza monet („⬆ Ulepsz maszynę!”) → rzecz w sklepie gwiazdek, na którą starcza gwiazdek → „Idź nakarmić Głodomora!”, gdy trwa karmienie → „Klikaj taśmę, żeby szybciej zarobić!” (tylko gdy nie widać już ręki „Klikaj taśmę i maszyny!”). Nic nie mówi o pieniądzach ani Robuxach.
+- **Klient** (`src/client/Nudge`, wpięty w `init.client.luau`): co 0,25 s liczy sygnaturę zakupów (liczba zakupów, poziomy `Lv_*`, `Star_*`, rebirthy), a „stać na poziom” bierze z `Levels/Offers.list` (to samo „Najbardziej się opłaca” co w panelu; `Offers.snapshot` jest wspólny z `Levels`). Karta pod kartą misji (pod rzędem `event`, przy karmieniu pod paskiem brzucha), zgłoszona do `Ui/Layout` jako `nudge`. Ręka (ciemne kółko z 👆/👇) wskazuje przycisk „⬆ Ulepsz” przy najbardziej opłacalnej maszynie, gdy ta tabliczka jest na ekranie, a inaczej przycisk „↑ Ulepsz” przy HUD. Znika po kupnie, po dotknięciu taśmy (Combo > 0, rodzaj „tap”), gdy skończy się karmienie, albo po 25 s. Bez migania, tylko łagodne pojawienie się i podskok ręki.
+- **Teksty** w 9 językach: `src/shared/Nudge/Text.luau` (test `tests/nudge.luau`: reguły, priorytet, 9 języków, brak zapasowego angielskiego).
+- **Boty** (`tests/kids/Run.luau`, `stepNudge`): zbieracz i maluch (`nudge = 0.5`) reagują na podpowiedź z szansą 50% po 1–5 s: „poziom” = przytrzymują „⬆ Ulepsz” najbardziej opłacalnej maszyny 6 s (`HINT_HOLD`), „karmienie” = idą na plac, „taśma” = 15 s klikają 3/s. Pozostałe boty bez zmian (ich liczby po zmianie są identyczne). Maluch nigdy nie czeka 40 s z poziomem w zasięgu, więc podpowiedź prawie go nie rusza (jego przerwy to czekanie na zakup płytki).
+
+Zbieracz, mediana 10 ziaren po 45 min (przed = tabele z commitu b7faeb7):
+
+| | przed | po |
+| --- | --- | --- |
+| zakupy fabryki / poziomy | 8 / 12 | 15 / 440 |
+| czekanie po ostatnim zakupie do końca | 1538 s (najgorzej 1563) | 84 s (najgorzej 356) |
+| najdłuższa przerwa między zakupami fabryki | 316 s (najgorzej 376) | 394 s (najgorzej 520) |
+| najdłuższa nuda (nic nowego) | 110 s (najgorzej 174) | 91 s (najgorzej 163) |
+| nud >30 s w 45 min | 36 | 30 |
+| taśma do kasy | 7,4 min | 5,9 min |
+
+Cel „najdłuższa przerwa zbieracza poniżej ok. 5 min” jest spełniony dla czekania po ostatnim zakupie (25 min → 1,4 min), ale nie dla przerw między zakupami: zbieracz dochodzi teraz do 15 zakupów zamiast 8, a przerwa przed 9. zakupem (630 tys.) to dalej 6–7 min (przerwy 8. → 9. w próbach: 344–433 s). Próbowałem `idle` 35, `gap` 40, reakcji 80% i przytrzymania 8 s: ok. 370–480 s, więc to ściana cen, nie zachowania; tańszy zakup 9. to decyzja Balansu. `tools/fullbalance.py`: wszystkie cele spełnione, bez zmian (nie ruszałem cen ani modelu).
+
+Sprawdzone w Studio (PC 1450 × 764 i iPhone XR): karta „Ulepsz maszynę!” po ok. 40 s bez zakupów z ręką na przycisku „↑ Ulepsz” (`.agenci/zrzuty/utkniecie/pc_a.png`, `pc_b.png`, `sheet_ph_c.jpg`, `sheet_ph_d.jpg`), konsola bez błędów. Nie widziałem: rodzajów „gwiazdki”, „karmienie” i „taśma” w grze (pokrywa je tylko test reguł), ręki na tabliczce przy maszynie (w próbie tabliczek nie było na ekranie, zadziałał zapasowy przycisk HUD), prawdziwego dziecka ani telefonu.
+
+**Tabliczka „⭐ Gwiazdkowy sklep” na telefonie** (`src/client/Stars/World.luau`, tylko rozmiar i wysokość): na telefonie ma 150 × 44 zamiast 168 × 48, a co klatkę zsuwa się po budce (z 5,8 do najniżej 3,4 studa nad ladą, najwyżej 12 studów/s), gdy zasłaniałaby kartę misji. Pomiar na 24 pozach kamery w odległości 12 studów od gracza przy straganie, iPhone XR: dawniej (168 × 48, 5,8) zachodziła na kartę w 4 z 15 widocznych ujęć, teraz w 0 z 15. Zrzutów samej tabliczki nie ma: BillboardGui nie rysuje się w zrzutach Studio (jak w sekcji Jasno), więc wynik pochodzi z pomiaru rzutowania.
+
 ## Taśma do kasy: przed i po
 
 Przy `levels.beltAt = 9` ten sam pomiar dawał taśmę po: klikacz 10,4 min, ulepszacz 10,7 min, zbieracz nigdy (0/10), roztargniony 29,3 min, maluch 15,6 min — przy celu z AKCJA.md „ok. 4 minut" i 4,4 min u mądrego gracza modelu. Dziecko kupujące poziomy dochodzi do 9. zakupu znacznie później niż model. W trakcie tej pracy Szybkie wdrożył `beltAt 9 → 5` (76ba0db, ta sama zmiana, którą proponował Projektant w `docs/GRYWALNOSC.md`); tabela wyżej jest już po zmianie: 3,1 / 3,6 / 9,3 / 6,9 / 4,9 min. Mój pomiar przed/po potwierdza ją niezależnie (uwaga: pomiar „po" objął też równoległą poprawkę Szybkie „dotknięcie warte co najmniej 1 monetę" w `Clicks`, która weszła między pomiarami jako abdc081, więc część przyspieszenia klikacza na starcie jest jej). `tools/fullbalance.py` taśmy nie modeluje, więc jego wyniki są bez zmian (aktywny klikający 32,3 min, wszystkie cele spełnione), `tools/check.py` i soak (ziarna 1 i 33 pełne, do tego `soak_short` w check.py) przechodzą.

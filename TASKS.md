@@ -138,7 +138,6 @@
 
 ## W trakcie
 
-- Utknięcie (16.12): podpowiedź dla dziecka, które utknęło (karta + ręka, `src/client/Nudge`), boty zbieracz/maluch na nią reagują, tabliczka sklepu gwiazdek na telefonie; próby w Studio.
 
 - Gwiazdki (tura 2): lot nagrody, droga do budki, podglądy i kamera.
 - Ekran – mapa HUD, menu i główna płytka, próby na Galaxy A06 i PC.
@@ -161,6 +160,8 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+
+- [x] Utknięcie (16.12): karta + ręka „Ulepsz maszynę!” (`src/client/Nudge`, reguły w `src/shared/Nudge`), zbieracz: czekanie po ostatnim zakupie 1538 → 84 s, tabliczka sklepu gwiazdek nie zachodzi na kartę misji na telefonie; opis w docs/DZIECI.md.
 - Pupile2 (16.12): pupil bawi się, zasypia po 30 s z „z z z”, tańczy w Szale, łapie monety, dziwi się, cieszy z ⭐, głaskanie (serduszka, `Fx.heart`); kokarda i korona to prawdziwe części każdego z 8 pupili (`Pets/Decor`), pętla pupili tańsza niż przed zmianą (docs/TOWARZYSZE.md).
 - Księga (16.12): trwały protokół wymiany — księga transakcji `CandyTrades_v1` (`src/server/Trade/Ledger.luau`), zatwierdzenie przed ruchem portfeli i uzgadnianie przy wejściu w Runtime, przypadek Straży 20/20 → 15/25 zielony w `tests/abuse_trade_interrupt.luau`; `Service.remove` Sąsiadów usuwa tylko wygasłe pary serc, `tests/abuse_heart_rejoin.luau` zielony. Opisy: docs/WYMIANA.md „Trwałość”, docs/STRAZ.md.
 - Sąsiedzi tura 2 (16.12): tabliczka z dużym nickiem i pastylkami ze słowami w 9 językach („🔄 Receptura 2”, „🏭 12/24”, „⭐ 5”, „♥ 3”, zera pomijane), większe kształty cukierków w fajerwerkach wyżej (29 studów, bez błysków, 1 na 10 s), serce z listy działa z każdego miejsca (limit 1 na 10 min na parę, bez zerowania po powrocie na serwer); zrzuty PC z 3 fabrykami i telefonu w `.agenci/zrzuty/sasiedzi/` (`pc_town2`, `pc_firework2`, `phone_town2`), opis docs/SASIEDZI.md.
