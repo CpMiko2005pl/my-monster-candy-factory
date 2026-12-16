@@ -183,9 +183,9 @@ function Trade.start(progress: (Player) -> any?, save: ((Player) -> boolean)?)
 			if entry == nil then
 				return nil
 			end
-			-- name keys follow the Locales convention of the other item names: "s_" .. id
+			-- item names live in Shared.Stars.Text (keyed by item id); the client reads them there
 			return {
-				nameKey = if type(entry.nameKey) == "string" then entry.nameKey else "s_" .. id,
+				nameKey = if type(entry.nameKey) == "string" then entry.nameKey else nil,
 				icon = if type(entry.icon) == "string" then entry.icon else nil,
 			}
 		end,
@@ -258,14 +258,8 @@ function Trade.start(progress: (Player) -> any?, save: ((Player) -> boolean)?)
 	remote.Parent = net
 
 	-- /wymiana nick and /trade nick: exact player name or display name on this server.
-	local function onCommand(textSource: any, unfilteredText: string)
-		local userId = textSource and textSource.UserId
-		if type(userId) ~= "number" or type(unfilteredText) ~= "string" then
-			return
-		end
-		local player = Players:GetPlayerByUserId(userId)
-		local wanted = string.match(unfilteredText, "^/%S+%s+(.+)$")
-		if player == nil or wanted == nil or not guard.allow(player.UserId, "Trade") then
+	local function askByName(player: Player, wanted: string)
+		if not guard.allow(player.UserId, "Trade") then
 			return
 		end
 		wanted = string.gsub(wanted, "^%s+", "")
@@ -281,18 +275,51 @@ function Trade.start(progress: (Player) -> any?, save: ((Player) -> boolean)?)
 			end
 		end
 	end
-	pcall(function()
-		if TextChatService.ChatVersion ~= Enum.ChatVersion.TextChatService then
+	local function onCommand(textSource: any, unfilteredText: string)
+		local userId = textSource and textSource.UserId
+		if type(userId) ~= "number" or type(unfilteredText) ~= "string" then
 			return
 		end
-		local command = Instance.new("TextChatCommand")
-		command.Name = "TradeCommand"
-		command.PrimaryAlias = "/trade"
-		command.SecondaryAlias = "/wymiana"
-		command.AutocompleteVisible = false
-		command.Triggered:Connect(onCommand)
-		command.Parent = TextChatService
-	end)
+		local player = Players:GetPlayerByUserId(userId)
+		local wanted = string.match(unfilteredText, "^/%S+%s+(.+)$")
+		if player ~= nil and wanted ~= nil then
+			askByName(player, wanted)
+		end
+	end
+	if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+		pcall(function()
+			local command = Instance.new("TextChatCommand")
+			command.Name = "TradeCommand"
+			command.PrimaryAlias = "/trade"
+			command.SecondaryAlias = "/wymiana"
+			command.AutocompleteVisible = false
+			command.Triggered:Connect(onCommand)
+			command.Parent = TextChatService
+		end)
+	else
+		-- This place still runs the legacy chat: the same two commands arrive as plain
+		-- chat lines. Only an exact "/wymiana nick" or "/trade nick" counts, nothing else.
+		local function onChatted(player: Player)
+			player.Chatted:Connect(function(message: string)
+				if type(message) ~= "string" or #message > 64 then
+					return
+				end
+				local wanted = string.match(string.lower(message), "^/wymiana%s+(.+)$")
+					or string.match(string.lower(message), "^/trade%s+(.+)$")
+				if wanted ~= nil then
+					-- names keep their case in the match below, so re-cut from the original
+					local original = string.match(message, "^/%S+%s+(.+)$")
+					if original ~= nil then
+						askByName(player, original)
+					end
+				end
+			end)
+		end
+		Players.PlayerAdded:Connect(onChatted)
+		for _, player in Players:GetPlayers() do
+			onChatted(player)
+		end
+	end
 
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)

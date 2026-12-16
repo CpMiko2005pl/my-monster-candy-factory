@@ -234,7 +234,26 @@ function Trade.start(send: (string, ...any) -> (), on: (string, (...any) -> ()) 
 		end)
 	end
 
+	-- Item names belong to Gwiazdki: Shared.Stars.Text(code, id). Read lazily and through
+	-- pcall, so a missing Stars module only costs the pretty name, never the window.
+	local starsText: any = nil
 	local function itemName(info: any, id: string): string
+		if starsText == nil then
+			local folder = shared:FindFirstChild("Stars")
+			local mod = folder and folder:FindFirstChild("Text")
+			if mod ~= nil and mod:IsA("ModuleScript") then
+				local ok, loaded = pcall(require, mod)
+				starsText = if ok and type(loaded) == "function" then loaded else false
+			else
+				starsText = false
+			end
+		end
+		if starsText then
+			local ok, name = pcall(starsText, Language.get(), id)
+			if ok and type(name) == "string" and #name > 0 then
+				return name
+			end
+		end
 		local entry = info and info[id]
 		local key = entry and entry.nameKey
 		if type(key) == "string" then

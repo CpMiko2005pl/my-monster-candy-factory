@@ -5,7 +5,7 @@ Wymiana działa tylko między graczami na tym samym serwerze. Wymienia się wył
 ## Jak zacząć
 
 - **Obok gracza:** gdy inny gracz stoi w promieniu 20 studów (`requestRadius`), na dole ekranu pojawia się przycisk „Wymień się: nick”. Dotknięcie lub kliknięcie postaci innego gracza wybiera właśnie ją (gdy w pobliżu stoi kilka osób).
-- **Komenda czatu:** `/wymiana nick` albo `/trade nick` (TextChatService, nazwa gracza lub nazwa wyświetlana, dokładnie). Komenda działa z daleka, ale przyjęcie zaproszenia wymaga odległości co najwyżej 60 studów.
+- **Komenda czatu:** `/wymiana nick` albo `/trade nick` (nazwa gracza lub nazwa wyświetlana, dokładnie). Przy TextChatService serwer rejestruje prawdziwą komendę `TextChatCommand`; to miejsce używa na razie starego czatu (`ChatVersion = LegacyChatService`, sprawdzone w Studio 16.12), więc te same dwie komendy serwer rozpoznaje też jako zwykłe linie czatu (`Player.Chatted`). Komenda działa z daleka, ale przyjęcie zaproszenia wymaga odległości co najwyżej 60 studów.
 - Drugi gracz widzi kartę zaproszenia z przyciskami Przyjmij / Nie, dziękuję i paskiem czasu. Zaproszenie wygasa po 20 s (`inviteSeconds`).
 
 Limity próśb liczy serwer: jedna prośba na 5 s od jednego gracza (`requestCooldown`) i najwyżej 3 do tej samej osoby w ciągu minuty (`pairLimit`/`pairWindow`). Ponowienie prośby do tej samej osoby nie odnawia zaproszenia. Przełącznik „Prośby o wymianę: wł./wył.” jest na karcie zaproszenia i w oknie wymiany; wybór zapisuje się w profilu (`p.settings.tradeRequests`, domyślnie włączone). Po wyłączeniu serwer odrzuca nowe prośby i zamyka czekające zaproszenie.
@@ -42,7 +42,7 @@ Gdy modułów Gwiazdek brakuje, adapter w [init.luau](../src/server/Trade/init.l
 ## Pliki i testy
 
 - `src/shared/Trade/Config.luau` — wszystkie liczby (promienie, czasy, limity, maksima).
-- `src/shared/Trade/Logic.luau` — czyste reguły oferty i limitu próśb, `src/shared/Trade/Text.luau` — teksty w 9 językach (wybór przez `Language`, nazwy przedmiotów z konfiguracji Gwiazdek, klucz `s_<id>` w Locales albo samo id).
+- `src/shared/Trade/Logic.luau` — czyste reguły oferty i limitu próśb, `src/shared/Trade/Text.luau` — teksty w 9 językach (wybór przez `Language`; nazwy przedmiotów czyta klient z `Shared.Stars.Text` Gwiazdek, w ostateczności pokazuje samo id).
 - `src/server/Trade/Service.luau` — maszyna stanów i zamiana; `src/server/Trade/init.luau` — remot, Guard, komendy czatu, adapter Gwiazdek, dziennik.
 - `src/client/Trade/init.luau` — przycisk przy graczu, karta zaproszenia, okno wymiany. Pętla kliencka działa 4 razy na sekundę i tylko szuka najbliższego gracza oraz przesuwa pasek zaproszenia; kafelki budują się wyłącznie przy zmianie stanu od serwera.
 - Testy Lune: `tests/trade_logic.luau` (oferty, limity, kompletność tekstów), `tests/trade_service.luau` (pełny przebieg na atrapie portfela Gwiazdek, wycofanie po błędzie zapisu), `tests/abuse_trade.luau` (sfałszowane żądania: NaN, ułamki, ujemne, nieznane i niewymienne przedmioty, wymiana z sobą, dwie wymiany, spam „Gotowe”, zalew próśb, powtórzony identyfikator wymiany).
