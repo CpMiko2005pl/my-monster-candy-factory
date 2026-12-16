@@ -9,6 +9,8 @@ return function(net: typeof(Network()), hud: any)
 	local scope = Scope.new()
 	scope.add(require(client.Surprises)(net))
 	local gui = player:WaitForChild("PlayerGui") :: PlayerGui
+	local stars = require(client.Stars)(gui, net)
+	scope.add(stars.destroy)
 	local levels = require(client.Levels)(gui, net)
 	scope.add(levels.destroy)
 	local function language()
@@ -121,6 +123,7 @@ return function(net: typeof(Network()), hud: any)
 	}).destroy)
 	-- One window at a time: whichever opens last closes the others.
 	local closers: { [string]: () -> () } = {
+		stars = stars.close,
 		levels = levels.close,
 		pets = pets.close,
 		recipes = recipes.close,
@@ -146,6 +149,7 @@ return function(net: typeof(Network()), hud: any)
 			end)
 		end
 	end
+	watchGui("stars", "StarShop")
 	watchGui("levels", "LevelUI")
 	watchGui("pets", "PetBackdrop")
 	watchGui("recipes", "RecipeUI")

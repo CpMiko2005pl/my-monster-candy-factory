@@ -1,0 +1,223 @@
+--!strict
+local player = game:GetService("Players").LocalPlayer
+local shared = game:GetService("ReplicatedStorage").Shared
+local C = require(shared.Stars.Config)
+local text = require(shared.Stars.Text)
+local short = require(shared.Format)
+local client = script.Parent
+local Scope = require(client.App.Scope)
+local Language = require(client.Language)
+local A = require(client.Ui.Art)
+local Layout = require(client.Ui.Layout)
+local Flag = require(client.Reveal.Flag)
+local World = require(script.World)
+local ids = {}
+for id in C.items do
+	table.insert(ids, id)
+end
+table.sort(ids, function(a, b)
+	return C.items[a].price < C.items[b].price
+end)
+local icons = {
+	mint = "🍃",
+	scoop = "🥄",
+	berry = "🫐",
+	magnet = "🧲",
+	bow = "🎀",
+	lamp = "🍭",
+	turbo = "⚡",
+	crown = "👑",
+}
+local function t(key: string)
+	return text(Language.get(), key)
+end
+
+local function words(
+	parent: Instance,
+	name: string,
+	value: string,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	size: number,
+	color: Color3,
+	background: Color3?
+)
+	local b = if background then Instance.new("TextButton") else Instance.new("TextLabel")
+	b.Name = name
+	b.Position = UDim2.fromOffset(x, y)
+	b.Size = UDim2.fromOffset(w, h)
+	b.Text = value
+	b.TextColor3 = color
+	b.Font = Language.font(value)
+	b.TextScaled = true
+	b.AutoLocalize = false
+	b.BackgroundTransparency = if background then 0 else 1
+	if background then
+		b.BackgroundColor3 = background
+		A.round(b, 12)
+	end
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = size
+	cap.Parent = b
+	b.Parent = parent
+	return b
+end
+
+return function(gui: PlayerGui, net: any)
+	local scope = Scope.new()
+	local function screen(name: string, order: number)
+		local g = Instance.new("ScreenGui")
+		g.Name = name
+		g.DisplayOrder = order
+		g.ResetOnSpawn = false
+		g.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+		g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		g.Parent = gui
+		scope.add(function()
+			g:Destroy()
+		end)
+		return g
+	end
+	local hud = screen("StarButton", 18)
+	local toggle = words(hud, "Stars", "⭐", 0, 0, 66, 46, 19, A.ink, A.gold) :: TextButton
+	A.stroke(toggle, A.ink, 2)
+	toggle.Visible = false
+	local shop = screen("StarShop", 28)
+	shop.Enabled = false
+	local shade = A.box(shop, "Shade", 0, 0, 0, 0, A.ink)
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BackgroundTransparency = 0.25
+	shade.Active = true
+	local function close()
+		shop.Enabled = false
+	end
+	local function draw()
+		local size = shade.AbsoluteSize
+		local map = Layout.compute(size.X, size.Y)
+		toggle.Position = UDim2.fromOffset(map.pets.x + map.pets.w + 10, map.pets.y + 6)
+		if not shop.Enabled or size.X < 200 then
+			return
+		end
+		shade:ClearAllChildren()
+		local w, h = math.min(660, size.X - 18), math.min(432, size.Y - 12)
+		local panel = A.box(shade, "Panel", (size.X - w) / 2, (size.Y - h) / 2, w, h, A.cream, 20)
+		A.stroke(panel, A.ink, 3)
+		local bal = player:GetAttribute("Stars") or 0
+		local head = A.box(panel, "Header", 0, 0, w, 54, A.ink, 17)
+		words(head, "Title", t("shop"), 10, 5, w - 174, 44, 28, A.cream, nil)
+		words(head, "Balance", "⭐ " .. short(bal), w - 159, 5, 96, 44, 23, A.gold, nil)
+		local exit = words(head, "Close", "×", w - 50, 5, 44, 44, 34, A.ink, A.pink) :: TextButton
+		exit.Activated:Connect(close)
+		words(panel, "Hint", t("hint"), 8, 55, w - 16, 24, 16, A.dark, nil)
+		local list = Instance.new("ScrollingFrame")
+		list.Name = "Items"
+		list.BackgroundTransparency = 1
+		list.BorderSizePixel = 0
+		list.Position = UDim2.fromOffset(6, 80)
+		list.Size = UDim2.fromOffset(w - 12, h - 86)
+		list.ScrollBarThickness = 4
+		list.ScrollBarImageColor3 = A.purple
+		list.Parent = panel
+		local cols = if w >= 498 then 2 else 1
+		local rows = math.ceil(#ids / cols)
+		local cw = math.floor((w - 16) / cols)
+		local rh = math.max(52, math.floor((h - 86) / rows))
+		list.CanvasSize = UDim2.fromOffset(0, rh * rows)
+		for i, id in ids do
+			local item = C.items[id]
+			local count = player:GetAttribute("Star_" .. id) or 0
+			local can = count == 0 and bal >= item.price
+			local card = A.box(
+				list,
+				id,
+				((i - 1) % cols) * cw,
+				math.floor((i - 1) / cols) * rh,
+				cw - 5,
+				rh - 4,
+				if item.tradeable then A.white else A.pastel,
+				12
+			)
+			local m = (rh - 4) / 2
+			words(card, "Icon", icons[id], 3, m - 19, 34, 38, 27, A.ink, nil)
+			local label = words(card, "Name", t(id), 39, m - 22, cw - 119, 25, 19, A.ink, nil)
+			label.TextXAlignment = Enum.TextXAlignment.Left
+			local detail = words(
+				card,
+				"Kind",
+				t(if item.tradeable then "trade" else "permanent"),
+				39,
+				m + 3,
+				cw - 119,
+				17,
+				14,
+				A.dark,
+				nil
+			)
+			detail.TextXAlignment = Enum.TextXAlignment.Left
+			local price = words(
+				card,
+				"Buy",
+				if count > 0 then "✓ " .. short(count) else "⭐ " .. item.price,
+				cw - 76,
+				m - 22,
+				66,
+				44,
+				18,
+				A.ink,
+				if can then A.gold elseif count > 0 then A.mint else Color3.fromHex("E1DBEC")
+			) :: TextButton
+			price.AutoButtonColor = can
+			if can then
+				price.Activated:Connect(function()
+					net.send("StarBuy", id)
+				end)
+			end
+		end
+	end
+	local queued = false
+	local function redraw()
+		if queued then
+			return
+		end
+		queued = true
+		task.defer(function()
+			queued = false
+			if shop.Parent then
+				draw()
+			end
+		end)
+	end
+	local function open()
+		shop.Enabled = true
+		draw()
+	end
+	toggle.Activated:Connect(open)
+	scope.listen(shade:GetPropertyChangedSignal("AbsoluteSize"), draw)
+	scope.listen(Language.changed, draw)
+	local last = player:GetAttribute("Stars")
+	local function refresh()
+		local n = player:GetAttribute("Stars") or 0
+		toggle.Text = "⭐ " .. short(n)
+		if not toggle.Visible and (n > 0 or (player:GetAttribute("StarsEarned") or 0) > 0) then
+			toggle.Visible = true
+			if last == 0 and player:GetAttribute("Ready") then
+				Flag.mark(toggle, false, true)
+			end
+		end
+		if last and n > last and player:GetAttribute("Ready") then
+			require(client.Juice).banner("+" .. short(n - last) .. " ⭐", A.gold)
+		end
+		last = n
+		redraw()
+	end
+	scope.listen(player:GetAttributeChangedSignal("Stars"), refresh)
+	scope.listen(player:GetAttributeChangedSignal("StarsEarned"), refresh)
+	for _, id in ids do
+		scope.listen(player:GetAttributeChangedSignal("Star_" .. id), redraw)
+	end
+	scope.add(World.start(gui, open))
+	refresh()
+	return { close = close, destroy = scope.destroy }
+end

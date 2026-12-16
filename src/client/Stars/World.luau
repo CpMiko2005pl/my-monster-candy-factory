@@ -1,0 +1,232 @@
+--!strict
+local players = game:GetService("Players")
+local client = script.Parent.Parent
+local Scope = require(client.App.Scope)
+local A = require(client.Ui.Art)
+local Language = require(client.Language)
+local text = require(game:GetService("ReplicatedStorage").Shared.Stars.Text)
+local World = {}
+local V = Vector3.new
+local function part(parent: Instance, cf: CFrame, size: Vector3, color: Color3, ball: boolean?)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CanCollide = false
+	p.Material = Enum.Material.SmoothPlastic
+	p.Size = size
+	p.Color = color
+	p.CFrame = cf
+	if ball then
+		p.Shape = Enum.PartType.Ball
+	end
+	p.Parent = parent
+	return p
+end
+local function badge(parent: Instance, anchor: BasePart, value: string, height: number, size: number)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "StarBadge"
+	gui.Adornee = anchor
+	gui.Size = UDim2.fromScale(size, size)
+	gui.MaxDistance = 80
+	gui.StudsOffsetWorldSpace = V(0, height, 0)
+	gui.LightInfluence = 0
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundTransparency = 1
+	l.TextScaled = true
+	l.Text = value
+	l.AutoLocalize = false
+	l.Parent = gui
+	gui.Parent = parent
+	return gui
+end
+
+local function decorate(folder: Instance, belt: BasePart, owner: Player)
+	local function has(id: string)
+		return (owner:GetAttribute("Star_" .. id) or 0) > 0
+	end
+	local cf = belt.CFrame
+	local half = belt.Size.X / 2
+	for _, side in { -1, 1 } do
+		local edge = cf * CFrame.new(0, 0, side * (belt.Size.Z / 2 + 0.13))
+		if has("mint") or has("berry") then
+			local colors = if has("mint") and has("berry")
+				then { A.mint, A.pink }
+				elseif has("mint") then { A.mint, A.blue }
+				else { A.pink, A.purple }
+			for i = 1, 6 do
+				part(
+					folder,
+					edge * CFrame.new(half * ((i - 0.5) / 3 - 1), 0, 0),
+					V(half / 3 - 0.04, 1.3, 0.28),
+					colors[1 + i % 2]
+				)
+			end
+		end
+		local endPost = cf * CFrame.new(half - 1, 0, side * 3)
+		if has("lamp") then
+			part(folder, endPost * CFrame.new(0, 2, 0), V(0.35, 5, 0.35), A.purple)
+			part(folder, endPost * CFrame.new(0, 4.7, 0), V(2.3, 2.3, 2.3), A.gold, true).Material = Enum.Material.Neon
+			part(folder, endPost * CFrame.new(0, 5.9, 0), V(1, 1, 1), A.pink, true)
+		end
+		local id = if side == 1 then "crown" else "bow"
+		if has(id) then
+			local globe = part(folder, cf * CFrame.new(-half, 2, 3 * side), V(2, 2, 2), A.purple, true)
+			badge(folder, globe, if side == 1 then "👑" else "🎀", 1.3, 2.6)
+		end
+	end
+end
+
+function World.start(gui: PlayerGui, open: () -> ())
+	local scope = Scope.new()
+	local booth = Instance.new("Model")
+	booth.Name = "StarStall"
+	local at = CFrame.new(-35, 0, 5.3) * CFrame.Angles(0, -math.pi / 2, 0)
+	part(booth, at * CFrame.new(0, 1.6, 0), V(8, 3.2, 4), A.purple)
+	part(booth, at * CFrame.new(0, 3.3, 0), V(8.6, 0.4, 4.5), A.gold)
+	for _, s in { -1, 1 } do
+		part(booth, at * CFrame.new(3.6 * s, 5, 0), V(0.4, 4, 0.4), A.mint)
+		part(booth, at * CFrame.new(2.5 * s, 4.15, 0), V(1.3, 1.3, 1.3), A.pink, true)
+	end
+	for i = -3, 3 do
+		local color = if i % 2 == 0 then A.pink else A.cream
+		part(booth, at * CFrame.new(1.25 * i, 7, 0), V(1.25, 0.55, 5), color)
+		part(booth, at * CFrame.new(1.25 * i, 6.7, -2.25), V(1.25, 1.25, 1.25), color, true)
+	end
+	local counter = part(booth, at * CFrame.new(0, 4.8, 0), V(2.8, 2.8, 2.8), A.ink, true)
+	badge(booth, counter, "⭐", 3.9, 3.6)
+	booth.Parent = workspace
+	local sign = Instance.new("BillboardGui")
+	sign.Name = "StarStore"
+	sign.Adornee = counter
+	sign.Size = UDim2.fromOffset(168, 48)
+	sign.MaxDistance = 42
+	sign.AlwaysOnTop = true
+	sign.Active = true
+	sign.ResetOnSpawn = false
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.fromScale(1, 1)
+	button.BackgroundColor3 = A.ink
+	button.TextColor3 = A.gold
+	button.TextScaled = true
+	button.AutoLocalize = false
+	A.round(button, 16)
+	A.stroke(button, A.gold, 2)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 7)
+	pad.PaddingRight = UDim.new(0, 7)
+	pad.Parent = button
+	button.Parent = sign
+	sign.Parent = gui
+	local function translate()
+		button.Text = "⭐ " .. text(Language.get(), "shop")
+		button.Font = Language.font(button.Text)
+	end
+	translate()
+	scope.listen(Language.changed, translate)
+	scope.listen(button.Activated, open)
+	scope.add(function()
+		booth:Destroy()
+		sign:Destroy()
+	end)
+
+	local function watch(owner: Player)
+		local sub = Scope.new()
+		local folder = Instance.new("Folder")
+		folder.Name = "StarDecor"
+		local function refresh()
+			folder:ClearAllChildren()
+			folder.Parent = nil
+			for _, plot in workspace:GetChildren() do
+				if
+					plot:IsA("Model")
+					and plot:GetAttribute("Owner") == owner.UserId
+					and string.match(plot.Name, "^Plot%d+$")
+				then
+					local belt = plot:FindFirstChild("Belt", true)
+					if belt and belt:IsA("BasePart") then
+						decorate(folder, belt, owner)
+						folder.Parent = workspace
+					end
+				end
+			end
+		end
+		for _, id in { "mint", "berry", "lamp", "bow", "crown" } do
+			sub.listen(owner:GetAttributeChangedSignal("Star_" .. id), refresh)
+		end
+		for _, plot in workspace:GetChildren() do
+			if plot:IsA("Model") and string.match(plot.Name, "^Plot%d+$") then
+				sub.listen(plot:GetAttributeChangedSignal("Owner"), refresh)
+				sub.listen(plot.DescendantAdded, function(o)
+					if o.Name == "Belt" then
+						refresh()
+					end
+				end)
+				sub.listen(plot.DescendantRemoving, function(o)
+					if o.Name == "Belt" and plot:GetAttribute("Owner") == owner.UserId then
+						folder:ClearAllChildren()
+					end
+				end)
+			end
+		end
+		refresh()
+		sub.add(function()
+			folder:Destroy()
+		end)
+		return sub.destroy
+	end
+	local owners: { [Player]: () -> () } = {}
+	local function join(owner: Player)
+		owners[owner] = watch(owner)
+	end
+	for _, owner in players:GetPlayers() do
+		join(owner)
+	end
+	scope.listen(players.PlayerAdded, join)
+	scope.listen(players.PlayerRemoving, function(owner)
+		if owners[owner] then
+			owners[owner]()
+			owners[owner] = nil
+		end
+	end)
+	scope.add(function()
+		for _, remove in owners do
+			remove()
+		end
+	end)
+
+	scope.observe(workspace, "Pets", function(pets)
+		local sub = Scope.new()
+		local me = players.LocalPlayer
+		local function hats()
+			for _, pet in pets:GetChildren() do
+				if not pet:IsA("Model") or pet:FindFirstChild("Tag") then
+					continue
+				end
+				local head = pet:FindFirstChild("Head") or pet.PrimaryPart
+				if not head or not head:IsA("BasePart") then
+					continue
+				end
+				for _, child in pet:GetChildren() do
+					if child.Name == "StarBadge" then
+						child:Destroy()
+					end
+				end
+				if (me:GetAttribute("Star_crown") or 0) > 0 then
+					badge(pet, head, "👑", head.Size.Y / 2 + 0.16, 1.1)
+				end
+				if (me:GetAttribute("Star_bow") or 0) > 0 then
+					badge(pet, head, "🎀", -head.Size.Y / 3, 0.72)
+				end
+			end
+		end
+		sub.listen(pets.ChildAdded, hats)
+		sub.listen(me:GetAttributeChangedSignal("Star_crown"), hats)
+		sub.listen(me:GetAttributeChangedSignal("Star_bow"), hats)
+		hats()
+		return sub.destroy
+	end)
+	return scope.destroy
+end
+return World
