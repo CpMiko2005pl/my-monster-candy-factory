@@ -57,3 +57,37 @@ Surowy wynik: `.agenci/tester/runda_1215_2321_pc.txt`, arkusz: `.agenci/zrzuty/t
 - **Liczby:** 3 zakupy i 11 poziomów w 120 s samej gry, na końcu 1397 monet przy cenie następnej maszyny ok. 1,9 tys. To jest zgodne z nowym modelem Balansu (zwykły gracz 7 zakupów i 12 poziomów w 10 minut, pierwszy rebirth 52 min; aktywny klikający 32 min), ale po przestrojeniu cen fabryka rośnie wolniej niż w rundzie 1, gdzie w podobnym czasie było 7 zakupów. Poziomów dalej wpada dużo, więc „co chwilę coś do kupienia” trzyma się na ulepszeniach, nie na nowych maszynach.
 - **Dalej niesprawdzone:** złapanie niespodzianki kliknięciem (w tej rundzie żadna nie była w zasięgu między kawałkami, choć prowadzenie do złotego smakosza było widać), taśma od 9. zakupu (przy tym tempie automat w 5-minutowym oknie do niej nie dochodzi), klik myszą i palcem w maszynę.
 - **Wygląd:** karty misji zmieniają się czytelnie, smakosz z napisem „Podaj” stoi przy okienku, pasek kombo i przycisk ulepszeń są zawsze pod ręką. Przy 3 zakupach fabryka wygląda jednak chudo: jedna maszyna, okienko i prawie pusta taśma, a za nią gołe wzgórze. Ocena **4/5** za tempo naciskania, z tą samą uwagą o pustej taśmie na początku.
+
+## Gracz, runda 1 (punkt odniesienia) — 16.12, komputer + telefon (Galaxy A06 800×360), zrzuty `.agenci/zrzuty/gracz2/r1_*`
+
+Grał Gracz (7–9 lat, od pustego profilu, tylko to, co rzuca się w oczy, ok. 4 min na komputerze i 2 min na telefonie). Kod: `966b597` plus niezatwierdzone prace Jasno, Gwiazdek i Wymiany z folderu (agenci nic jeszcze nie wypchnęli, więc to wersja sprzed Akcji 2). Pomocnicze skrypty: `.agenci/gracz2/g.py` (zrzut, klik, klawisz), `phone.py` (symulator telefonu).
+
+**Błędy:** konsola serwera i klienta czysta w obu przejściach (0 błędów, 0 ostrzeżeń). Dwie rzeczy do sprawdzenia przez kogoś z prawdziwą myszą: (1) po kliku w przycisk „+1” na dymku „Poz. 1 → 2 / 10” przy maszynie nie widziałem zmiany liczby monet (196 stało w miejscu), a dymek dalej pokazywał „Poz. 1 → 2”; w „Zadaniach dziennych” było potem 1/7 ulepszeń, więc mogło zadziałać, tylko nic tego nie pokazało; (2) klik w ciemny blok i w taśmę obok maszyny nie liczył się do misji „Klikaj maszyny” (0/30 po 4+3 klikach), dopiero klik w samą czerwoną maszynę (6/30). Syntetyczna mysz Studio nie jest dowodem na dotyk palcem.
+
+**Co robi dziecko, krok po kroku:**
+- 0:00 widzi różową działkę, zielone strzałki, napis „Weź darmową maszynę” i zieloną tabliczkę „Maszyna truskawkowa GRATIS”. Strzałki prowadzą dobrze, ale idę prosto i **przechodzę za płytkę** (strzałki są za mną i widać pustą fioletową podłogę). Kupno wyszło dopiero po cofnięciu się i stanięciu na zielonym owalu.
+- Klik w tabliczkę i w różową maszynę przed kupnem: nic się nie dzieje (nie ma jeszcze maszyny, ale napis „GRATIS” wygląda jak przycisk).
+- Po kupnie kamera stoi tuż za postacią i **maszyny prawie nie widać** (czarny blok i kawałek taśmy). Napis „Dotykaj maszyn!” z ręką pojawia się dopiero po oddaleniu kamery kółkiem myszy i wskazuje małą czerwoną maszynę w tle. Na telefonie nie ma kółka: maszyna jest na lewej krawędzi ekranu i ledwo widoczna.
+- Klik w czerwoną maszynę: działa, misja 6/30, wyskakuje dymek „Poz. 1 → 2, 10 monet, +1”. „+1” nie mówi dziecku, co to jest, ale prosta liczba przy monecie dała się zrozumieć lepiej niż „1 / 10 / MAX”.
+- Za 140 monet jest Okienko: widać tabliczkę „Okienko 140” i pasek „Okienko: Limonka za 2 zakupy” w lewym górnym rogu. Wiadomo, po co zbierać.
+- Plac i Głodomór: z działki widać plac dopiero z lotu ptaka (zrzut `r1_t03_plac.png`: łuk, czerwony miś, choinka). Na ekranie jest tylko „Piniata na placu ×7” i „Złoty smakosz >” na krawędzi, ale **ani słowa o Głodomorze**; dziecko nie wie, że ma do niego iść.
+- Przyciski: „Prezent” i „Zadania” pojawiają się z „Nowe!”; jednocześnie wisi karta „Prezent czeka! Otwórz” pod nimi, więc są dwa prezenty naraz (jak zauważył koordynator). Zadania dzienne mają „Odkryj 2 nowe potwory”, czego nie rozumiem.
+
+**Oceny 1–5:**
+| Pytanie | Komputer | Telefon |
+| --- | --- | --- |
+| Wiem, co klikać | 3 (strzałki dobre, ale „kliknij maszynę” widzę za późno) | 2 (maszyny nie widać) |
+| Ciągle coś się dzieje | 4 (balon, piniata, smakosz, kombo) | 4 |
+| Jest co kupić | 4 (Okienko 140 i limonka za 2 zakupy) | 4 |
+| Widzę Głodomora i plac | 1 | 1 |
+| Nowe rzeczy (gwiazdki, wymiana, sąsiedzi) | 2: jest tylko „★ 0 · 1/24” nad głową, bez wyjaśnienia | 2 |
+| Psuje się lub tnie | 5 (czysto, bez zacięć) | 5 |
+
+**5 najważniejszych poprawek:**
+1. Droga na plac i do Głodomora: strzałki jak do pierwszej maszyny, napis z nazwą, wskaźnik na krawędzi ekranu (`src/client/Guide/*`, `src/client/Feed/init.luau`).
+2. Kamera po zakupie pierwszej maszyny ma pokazać maszynę (odsunąć albo obrócić na chwilę), na telefonie też; „Dotykaj maszyn!” od razu nad nią (`src/client/Guide/*`, `src/client/Clicks/Hint.luau`).
+3. Klik w całą fabrykę (taśma, blok, napis maszyny) ma liczyć się jak klik w maszynę albo dać podpowiedź „kliknij maszynę” (`src/client/Clicks/init.luau`, funkcja `pick`).
+4. Jedna karta prezentu zamiast dwóch i bez „+0 monet” (`src/client/Gifts`, `src/client/App/Interface.luau`).
+5. Dymek ulepszenia „Poz. 1 → 2 / +1”: po kliku niech od razu zmienia liczby i miga, a przy „+1/+10/MAX” dopisać „ulepsz o…” (`src/client/Levels`).
+
+**Niesprawdzone:** prawdziwy dotyk (mysz syntetyczna), gwiazdki w sklepie, wymiana, sąsiedzi, taśma do kasy (za krótka gra), Głodomór po dojściu. Trzy podejścia do kliku w taśmę/blok nie dały licznika, więc zapisuję to jako obserwację, nie jako pewny błąd.
