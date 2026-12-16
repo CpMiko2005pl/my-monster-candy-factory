@@ -115,3 +115,14 @@ Nagrywaj prawdziwą rozgrywkę w pionie, po 8–15 sekund. Oznacz przyspieszenie
 3. **Gdzie jest klient?** Pokaż gazowany cukierek, a potem poprowadź kamerę za odlatującym potworem.
 4. **Od truskawki do złotego komina.** Ten sam kadr działki co kilka zakupów, szybki montaż i finał z pełną taśmą.
 5. **Jeszcze jeden cukierek.** Przeplataj sprzedaż u sąsiadów z brzuchem Głodomora. Zakończ deszczem i prawdziwym wskaźnikiem podwojenia dochodu.
+
+## Miniatury 16.12
+
+Cztery nowe miniatury 1920x1080 (assets/store/thumb_*.jpg) i dwie ikony A/B (icon2.jpg, icon3.jpg). Sprawdzone w 480x270 i 64x64: napisy i postacie czytelne. Pokazują tylko to, co jest w grze (wymiana, Głodomór, pupile i budka gwiazdek, taśma fabryki). Napisy są nałożone osobno, więc łatwo je zmienić.
+
+Proponowana kolejność na stronie głównej Robloxa:
+1. thumb_build.jpg: najjaśniejsza i najjaśniej tłumaczy gatunek (tycoon, taśma, monety), pasuje do wyszukiwań „candy tycoon”.
+2. thumb_glutton.jpg: wielka postać i tłum potworków, widać zabawę społeczną w gromadzie.
+3. thumb_trade.jpg: dwie duże postacie i napis czytelny nawet na małym kafelku, zachęca do grania ze znajomymi.
+4. thumb_pets.jpg: najspokojniejsza, trafia w dzieci lubiące kolekcjonowanie.
+Ikona do testu A/B z chili.jpg: icon3.jpg (twarz zajmuje cały kadr, czytelna w 64x64); icon2.jpg gorsza, bo twarz jest mała. Kolejność trzeba potwierdzić testem A/B, to hipoteza.

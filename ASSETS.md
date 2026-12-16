@@ -65,3 +65,7 @@ Balon, piniata, złoty smakosz, meteoryt i cukierki są własnymi modelami z bry
 
 ## Gwiazdki
 Budka, sprzedawca, ozdoby i miniatury to własne modele z brył w `src/client/Stars`. Dźwięk gwiazdek korzysta z istniejącego pop przez Fx.
+
+## Miniatury i ikony 16.12
+
+Pliki w `assets/store/`: thumb_trade.jpg, thumb_glutton.jpg, thumb_pets.jpg, thumb_build.jpg (1920x1080) oraz icon2.jpg, icon3.jpg (512x512). Źródło: ComfyUI lokalnie, model Z-Image Turbo (z_image_turbo-Q8_0.gguf), 16.12.2026. Obrazy bez tekstu wygenerowane modelem, napisy (TRADE WITH FRIENDS!, FEED THE GIANT GLUTTON!, CUTE PETS & STARS!, BUILD YOUR CANDY FACTORY!) nałożone Pillow z czcionką Arial Black (Windows) jako obróbka. Skala i JPG przez Pillow.
