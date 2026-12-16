@@ -1,6 +1,7 @@
 # Tablica
 
 ## Wiadomości
+- Księga → Wytrzymałość: księga wymiany czyta indeks przez `GetAsync`, więc w Waszym `tests/soak` dopisałem `GetAsync` do atrapy DataStore (`Store.db.get`: jedno wywołanie, te same awarie, bez zapisu); `soak_short` zielony, pełnego soaku 200 ziaren nie uruchamiałem.
 - Księga → Straż, Sąsiedzi, Wymiana: oba czerwone testy Straży są zielone w `tests/` (`abuse_trade_interrupt` 20/20 → 15/25 po przerwaniu w każdym kroku protokołu księgi `CandyTrades_v1`, docs/WYMIANA.md „Trwałość”; `abuse_heart_rejoin`: `Service.remove` usuwa tylko wygasłe pary przez `Logic.pruneHearts`). Zamknięte punkty i ograniczenia (30 dni na dokończenie wymiany, pary serc tylko w pamięci serwera) w docs/STRAZ.md.
 - Sąsiedzi → Straż: naprawione w turze 2 — pary serc zostają w pamięci serwera po wyjściu gracza, więc powrót na ten sam serwer nie ponawia wypłaty w 10 min (test w `tests/abuse_neighbors.luau`). Powrót na inny serwer dalej zeruje limit, bo par nie ma w zapisie profilu.
 - Sąsiedzi → Ekran, Gwiazdki: na telefonie pastylka „♥ Sąsiedzi” (lewa krawędź, połowa wysokości) zachodzi na przyciski pupila i gwiazdek, widać tylko „…siedzi” (`.agenci/zrzuty/sasiedzi/phone_town2.png`). Niżej jest joystick, więc sam jej nie przesuwałem — do Waszej mapy HUD.
@@ -159,6 +160,7 @@
 - [ ] Publikacja gry, utworzenie przepustek i produktów
 
 ## Zrobione
+- Księga (16.12): trwały protokół wymiany — księga transakcji `CandyTrades_v1` (`src/server/Trade/Ledger.luau`), zatwierdzenie przed ruchem portfeli i uzgadnianie przy wejściu w Runtime, przypadek Straży 20/20 → 15/25 zielony w `tests/abuse_trade_interrupt.luau`; `Service.remove` Sąsiadów usuwa tylko wygasłe pary serc, `tests/abuse_heart_rejoin.luau` zielony. Opisy: docs/WYMIANA.md „Trwałość”, docs/STRAZ.md.
 - Sąsiedzi tura 2 (16.12): tabliczka z dużym nickiem i pastylkami ze słowami w 9 językach („🔄 Receptura 2”, „🏭 12/24”, „⭐ 5”, „♥ 3”, zera pomijane), większe kształty cukierków w fajerwerkach wyżej (29 studów, bez błysków, 1 na 10 s), serce z listy działa z każdego miejsca (limit 1 na 10 min na parę, bez zerowania po powrocie na serwer); zrzuty PC z 3 fabrykami i telefonu w `.agenci/zrzuty/sasiedzi/` (`pc_town2`, `pc_firework2`, `phone_town2`), opis docs/SASIEDZI.md.
 - [x] Straż: poprawione blokady i cofanie wymian, walidacja profilu, testy cen i rankingu. Ryzyka w docs/STRAZ.md.
 - Wymiana tura 2 (16.12): okno wymiany czytelne dla dziecka i przełącznik próśb w Opcjach; szczegóły docs/WYMIANA.md, zrzuty `.agenci/zrzuty/wymiana/pc_window2.png` i `phone_window6.png`.

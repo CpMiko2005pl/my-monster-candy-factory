@@ -78,6 +78,16 @@ local function new(stats: any)
 		end
 		return result
 	end
+	-- A plain GetAsync: one call, the same outages as update, never a write.
+	function db.get(_w: any, name: string, key: string)
+		stats.calls += 1
+		if db.fail > 0 then
+			db.fail -= 1
+			stats.errors += 1
+			error("simulated outage")
+		end
+		return copy((stores[name] or {})[key])
+	end
 	function db.read(w: any, id: number)
 		return (stores[w.settings.storeName] or {})[tostring(id)]
 	end

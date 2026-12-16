@@ -178,6 +178,9 @@ function Harness.new(db: any, slot: number)
 				UpdateAsync = function(_, key, fn)
 					return db.update(world, name, key, fn)
 				end,
+				GetAsync = function(_, key)
+					return db.get(world, name, key)
+				end,
 			}
 		end,
 	}
